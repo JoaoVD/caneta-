@@ -1,0 +1,9 @@
+# CLAUDE.local.md (modelo)
+
+Copie este arquivo para `CLAUDE.local.md` e ajuste. Ele não vai para o Git.
+
+- Meu nome / como me chamar:
+- Caminho do Flutter nesta máquina (se não estiver no PATH):
+- Dispositivo/simulador que uso para testar:
+- Projeto Supabase de desenvolvimento (ref):
+- Preferências pessoais (ex.: "explique em linguagem simples", "sempre rode os testes antes de commitar"):
