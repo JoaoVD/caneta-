@@ -37,7 +37,7 @@ reset role;
 -- médico não insere linha de outro
 select tests.como('00000000-0000-0000-0000-0000000000b4');
 set local role authenticated;
-select tests.espera_erro($q$insert into medicos (id, crm, uf, especialidade) values ('00000000-0000-0000-0000-0000000000b2', '9', 'RJ', 'x')$q$, 'perfil não é de médico'); -- trigger roda antes do RLS; perfil alheio é invisível
+select tests.espera_erro($q$insert into medicos (id, crm, uf, especialidade) values ('00000000-0000-0000-0000-0000000000b2', '9', 'RJ', 'x')$q$, 'row-level security');
 insert into medicos (id, crm, uf, especialidade) values (auth.uid(), '777', 'RJ', 'Clínica');
 do $$ begin
   assert (select codigo from medicos where id=auth.uid()) like 'DR-JOSE-%', 'acento removido';
@@ -59,5 +59,21 @@ do $$ begin
   assert (select verificado_em from medicos where id='00000000-0000-0000-0000-0000000000b4') is not null;
 end $$;
 select tests.espera_erro($q$select admin_verificar_medico('00000000-0000-0000-0000-0000000000ff', true)$q$, 'médico não encontrado');
+reset role;
+
+-- crm/uf alterados após aprovação voltam para pendente
+select tests.como('00000000-0000-0000-0000-0000000000b2');
+set local role authenticated;
+update medicos set especialidade='Cardiologia' where id=auth.uid();
+do $$ begin
+  assert (select status from medicos where id=auth.uid()) = 'verificado', 'especialidade não afeta verificação';
+  assert (select verificado_em from medicos where id=auth.uid()) is not null;
+end $$;
+update medicos set crm='54321' where id=auth.uid();
+do $$ begin
+  assert (select status from medicos where id=auth.uid()) = 'pendente', 'crm alterado volta a pendente';
+  assert (select verificado_em from medicos where id=auth.uid()) is null;
+  assert (select codigo from medicos where id=auth.uid()) like 'DR-ANA-%', 'codigo mantido';
+end $$;
 reset role;
 rollback;

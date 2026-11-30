@@ -35,8 +35,10 @@ begin
   return v_codigo;
 end $$;
 
+revoke execute on function public.gerar_codigo_medico(text) from public, anon, authenticated;
+
 create function public.preparar_medico() returns trigger
-language plpgsql
+language plpgsql security definer
 set search_path = public, extensions, pg_temp
 as $$
 declare
@@ -46,7 +48,8 @@ begin
   if v_perfil.id is null or v_perfil.papel <> 'medico' then
     raise exception 'perfil não é de médico';
   end if;
-  if current_user in ('authenticated', 'anon') then
+  -- security definer: current_user é o dono; o papel da sessão vem de current_setting('role')
+  if current_setting('role') in ('authenticated', 'anon') then
     new.status := 'pendente';
     new.verificado_em := null;
     new.codigo := public.gerar_codigo_medico(v_perfil.nome);
@@ -71,6 +74,11 @@ begin
      and current_user in ('authenticated', 'anon')
      and not public.e_admin() then
     raise exception 'apenas o admin altera status e código';
+  end if;
+  if (new.crm is distinct from old.crm or new.uf is distinct from old.uf)
+     and current_user in ('authenticated', 'anon') then
+    new.status := 'pendente';
+    new.verificado_em := null;
   end if;
   return new;
 end $$;
