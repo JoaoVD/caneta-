@@ -75,11 +75,11 @@ app/
   - `parametros` e `sinais_alarme`: leitura por `authenticated`; escrita só `service_role`. Leitura em produção filtrada por `status='revisado'` **no app** só a partir da etapa 7 (até lá o app lê tudo, como rascunho).
   - Trigger `before insert or update on public.sintomas`: todo código em `alarmes` precisa existir em `sinais_alarme` (`'sinal de alarme desconhecido'`).
 
-- [ ] **Step 1: Escrever `07_preferencias_conteudo.sql`**: paciente grava e lê as próprias preferências; outro paciente vê 0; médico vinculado vê, desvinculado não; médico não altera; `duracao_treino = 25` → erro de check; `parametros` e `sinais_alarme` legíveis por paciente com os seeds exatos; paciente não altera `parametros`; `insert into sintomas (... alarmes) values (..., '{inexistente}')` → `'sinal de alarme desconhecido'`; com `'{dor_abdominal_forte}'` → aceito.
-- [ ] **Step 2:** `bash supabase/tests/run.sh` → FAIL em `07`.
-- [ ] **Step 3:** Implementar a migração.
-- [ ] **Step 4:** `bash supabase/tests/run.sh` → todos OK.
-- [ ] **Step 5:** Commit `feat(db): preferências, parâmetros e sinais de alarme`.
+- [x] **Step 1: Escrever `07_preferencias_conteudo.sql`**: paciente grava e lê as próprias preferências; outro paciente vê 0; médico vinculado vê, desvinculado não; médico não altera; `duracao_treino = 25` → erro de check; `parametros` e `sinais_alarme` legíveis por paciente com os seeds exatos; paciente não altera `parametros`; `insert into sintomas (... alarmes) values (..., '{inexistente}')` → `'sinal de alarme desconhecido'`; com `'{dor_abdominal_forte}'` → aceito.
+- [x] **Step 2:** `bash supabase/tests/run.sh` → FAIL em `07`.
+- [x] **Step 3:** Implementar a migração.
+- [x] **Step 4:** `bash supabase/tests/run.sh` → todos OK.
+- [x] **Step 5:** Commit `feat(db): preferências, parâmetros e sinais de alarme`.
 
 ---
 
@@ -298,6 +298,11 @@ app/
 ## Fora desta etapa
 
 Alimentação e treino (etapa 3), painel do médico e alertas (etapa 4), relatórios (etapa 5), assinatura e bloqueio premium (etapa 6), exclusão/exportação de conta, revisão profissional do conteúdo e publicação (etapa 7).
+
+## Andamento
+
+- Task 1 concluída e revisada em 30/11/2026 (commit `5f8d374`).
+- Tasks 2–12 aguardam um ambiente com Flutter (ver abaixo).
 
 ## Ambiente necessário
 
