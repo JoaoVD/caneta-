@@ -47,7 +47,7 @@ set local role authenticated;
 insert into aplicacoes (paciente_id, aplicada_em, dose_texto, local)
   values (auth.uid(), now(), '0,25 mg', 'abdome_esq'), (auth.uid(), now() - interval '7 days', '0,25 mg', 'coxa_dir');
 insert into sintomas (paciente_id, dia, nausea, azia, alarmes, nota)
-  values (auth.uid(), date '2026-11-01', 2, 0, '{dor_abdominal_intensa}', 'ok');
+  values (auth.uid(), date '2026-11-01', 2, 0, '{dor_abdominal_forte}', 'ok');
 insert into pesos (paciente_id, medido_em, peso_kg, cintura_cm) values (auth.uid(), date '2026-11-01', 92.4, 101.5);
 insert into agua (paciente_id, ml) values (auth.uid(), 300), (auth.uid(), 500);
 reset role;
