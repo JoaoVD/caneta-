@@ -6,6 +6,13 @@ do $$ begin
   assert (select papel from perfis where id='00000000-0000-0000-0000-0000000000a3') = 'paciente', 'cadastro nunca cria admin';
   assert (select papel from perfis where id='00000000-0000-0000-0000-0000000000a2') = 'medico';
 end $$;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000a4', 'g@x.com', '{"full_name":"Gabi Google"}'),
+  ('00000000-0000-0000-0000-0000000000a5', 'a@x.com', '{"name":"Apple Ana"}');
+do $$ begin
+  assert (select nome from perfis where id='00000000-0000-0000-0000-0000000000a4') = 'Gabi Google', 'OAuth full_name';
+  assert (select nome from perfis where id='00000000-0000-0000-0000-0000000000a5') = 'Apple Ana', 'OAuth name';
+end $$;
 select tests.como('00000000-0000-0000-0000-0000000000a1');
 set local role authenticated;
 do $$ begin assert (select count(*) from perfis) = 1, 'paciente vê só o próprio perfil'; end $$;
@@ -16,7 +23,7 @@ do $$ begin assert (select nome from perfis where id='00000000-0000-0000-0000-00
 update perfis set papel='admin' where id='00000000-0000-0000-0000-0000000000a3';
 select tests.como('00000000-0000-0000-0000-0000000000a3');
 set local role authenticated;
-do $$ begin assert (select count(*) from perfis) = 3, 'admin vê todos os perfis'; end $$;
+do $$ begin assert (select count(*) from perfis) = 5, 'admin vê todos os perfis'; end $$;
 update perfis set papel='medico' where id=auth.uid();
 reset role;
 do $$ begin assert (select papel from perfis where id='00000000-0000-0000-0000-0000000000a3') = 'medico', 'admin passa pelo guard de papel'; end $$;

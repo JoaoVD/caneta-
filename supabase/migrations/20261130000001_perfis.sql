@@ -34,7 +34,12 @@ begin
   values (
     new.id,
     case when v_papel in ('paciente', 'medico') then v_papel::public.papel else 'paciente'::public.papel end,
-    coalesce(new.raw_user_meta_data ->> 'nome', '')
+    coalesce(
+      new.raw_user_meta_data ->> 'nome',
+      new.raw_user_meta_data ->> 'full_name',
+      new.raw_user_meta_data ->> 'name',
+      ''
+    )
   );
   return new;
 end $$;

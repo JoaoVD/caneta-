@@ -159,6 +159,30 @@ select set_config('request.jwt.claim.sub', '', true);
 select tests.espera_erro($q$select registrar_consentimento('uso_app', 'v1')$q$, 'permission denied');
 reset role;
 
+-- médico vinculado lê pacientes/tratamentos do paciente, só leitura
+insert into tratamentos (paciente_id, medicamento, dose_texto, frequencia, horario, inicio)
+values ('00000000-0000-0000-0000-0000000000d1', 'Mounjaro', '5 mg', 'diaria', '08:00', current_date);
+select tests.como('00000000-0000-0000-0000-0000000000d3');
+set local role authenticated;
+do $$ begin
+  assert (select count(*) from pacientes where id='00000000-0000-0000-0000-0000000000d1') = 1, 'médico vinculado lê pacientes';
+  assert (select count(*) from tratamentos where paciente_id='00000000-0000-0000-0000-0000000000d1') = 1, 'médico vinculado lê tratamentos';
+end $$;
+update pacientes set altura_cm = 100 where id='00000000-0000-0000-0000-0000000000d1';
+update tratamentos set medicamento = 'X' where paciente_id='00000000-0000-0000-0000-0000000000d1';
+reset role;
+do $$ begin
+  assert (select altura_cm from pacientes where id='00000000-0000-0000-0000-0000000000d1') = 165, 'médico não altera pacientes';
+  assert (select medicamento from tratamentos where paciente_id='00000000-0000-0000-0000-0000000000d1') = 'Mounjaro', 'médico não altera tratamentos';
+end $$;
+select tests.como('00000000-0000-0000-0000-0000000000d6');
+set local role authenticated;
+do $$ begin
+  assert (select count(*) from pacientes where id='00000000-0000-0000-0000-0000000000d1') = 0, 'médico não vinculado não lê pacientes';
+  assert (select count(*) from tratamentos where paciente_id='00000000-0000-0000-0000-0000000000d1') = 0, 'médico não vinculado não lê tratamentos';
+end $$;
+reset role;
+
 -- desvincular
 select tests.como('00000000-0000-0000-0000-0000000000d1');
 set local role authenticated;
@@ -176,6 +200,8 @@ set local role authenticated;
 do $$ begin
   assert medico_ve_paciente('00000000-0000-0000-0000-0000000000d1') = false;
   assert (select count(*) from perfis where id='00000000-0000-0000-0000-0000000000d1') = 0, 'médico não lê perfil após desvínculo';
+  assert (select count(*) from pacientes where id='00000000-0000-0000-0000-0000000000d1') = 0, 'médico não lê pacientes após desvínculo';
+  assert (select count(*) from tratamentos where paciente_id='00000000-0000-0000-0000-0000000000d1') = 0, 'médico não lê tratamentos após desvínculo';
 end $$;
 select tests.espera_erro($q$select definir_retorno('00000000-0000-0000-0000-0000000000d1', date '2027-02-01')$q$, 'sem vínculo ativo com o paciente');
 reset role;

@@ -65,6 +65,12 @@ create policy perfis_select_vinculados on public.perfis
   for select to authenticated
   using (public.medico_ve_paciente(id) or public.paciente_ve_medico(id));
 
+-- Médico vinculado e verificado lê o cadastro e o tratamento do paciente (somente leitura).
+create policy pacientes_select_medico on public.pacientes
+  for select to authenticated using (public.medico_ve_paciente(id));
+create policy tratamentos_select_medico on public.tratamentos
+  for select to authenticated using (public.medico_ve_paciente(paciente_id));
+
 create function public.registrar_consentimento(
   p_finalidade public.finalidade_consentimento, p_versao text
 ) returns uuid

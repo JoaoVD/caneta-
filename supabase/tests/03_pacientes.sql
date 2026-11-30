@@ -86,6 +86,14 @@ set local role authenticated;
 select tests.espera_erro(format($q$insert into pacientes (id, data_nascimento, sexo, altura_cm) values (auth.uid(), %L, 'outro', 170)$q$, (current_date - interval '17 years')::date), 'Caneta+ é para maiores de 18 anos');
 reset role;
 
+-- helper com datas fixas (independe de hoje)
+do $$ begin
+  assert e_maior_de_idade(date '2008-12-31', date '2026-12-30') = false, '31/12: véspera dos 18 rejeitada';
+  assert e_maior_de_idade(date '2008-12-31', date '2026-12-31') = true, '31/12: faz 18 aceito';
+  assert e_maior_de_idade(date '2008-02-29', date '2026-02-28') = false, '29/02: véspera rejeitada';
+  assert e_maior_de_idade(date '2008-02-29', date '2026-03-01') = true, '29/02: depois aceito';
+end $$;
+
 -- fronteira: faz 18 hoje é aceito
 select tests.como('00000000-0000-0000-0000-0000000000c5');
 set local role authenticated;

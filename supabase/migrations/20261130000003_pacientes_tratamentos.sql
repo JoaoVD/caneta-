@@ -21,6 +21,14 @@ create policy pacientes_insert_proprio on public.pacientes
 create policy pacientes_update_proprio on public.pacientes
   for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 
+-- Evita age()/interval: comparação de interval trata mês como 30 dias e erra no dia 31.
+create function public.e_maior_de_idade(p_nascimento date, p_hoje date) returns boolean
+language sql immutable
+set search_path = public, extensions, pg_temp
+as $$
+  select p_nascimento <= (p_hoje - interval '18 years')::date
+$$;
+
 -- Não é security definer: current_user é o papel do cliente, que lê o próprio perfil via RLS.
 create function public.validar_paciente() returns trigger
 language plpgsql
@@ -30,7 +38,7 @@ begin
   if not exists (select 1 from public.perfis where id = new.id and papel = 'paciente') then
     raise exception 'perfil não é de paciente';
   end if;
-  if age(current_date, new.data_nascimento) < interval '18 years' then
+  if not public.e_maior_de_idade(new.data_nascimento, current_date) then
     raise exception 'Caneta+ é para maiores de 18 anos';
   end if;
   if current_user in ('authenticated', 'anon') then
