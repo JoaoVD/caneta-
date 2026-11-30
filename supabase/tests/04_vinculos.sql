@@ -194,10 +194,48 @@ set local role authenticated;
 do $$ begin
   assert medico_ve_paciente('00000000-0000-0000-0000-0000000000d1') = true;
   assert (select count(*) from vinculos where ativo) = 1, 'um vínculo ativo';
-  assert (select count(*) from vinculos) = 2, 'médico vê o histórico dos próprios vínculos';
+  assert (select count(*) from vinculos) = 1, 'médico vê só vínculos ativos';
 end $$;
 reset role;
 do $$ begin
   assert (select count(*) from consentimentos where medico_id='00000000-0000-0000-0000-0000000000d3' and revogado_em is null and versao_texto='v2') = 1;
 end $$;
+
+-- versão de consentimento vazia
+select tests.como('00000000-0000-0000-0000-0000000000d2');
+set local role authenticated;
+select tests.espera_erro($q$select registrar_consentimento('uso_app', '  ')$q$, 'versão do consentimento obrigatória');
+select tests.espera_erro(format($q$select vincular_medico(%L, '')$q$, current_setting('t.cod4')), 'versão do consentimento obrigatória');
+reset role;
+
+-- médico que perde a verificação perde o acesso (vínculo permanece)
+-- (d1 está vinculada a d3, d4, d5)
+select tests.como('00000000-0000-0000-0000-0000000000d7');
+set local role authenticated;
+select admin_verificar_medico('00000000-0000-0000-0000-0000000000d3', false);
+reset role;
+select tests.como('00000000-0000-0000-0000-0000000000d3');
+set local role authenticated;
+do $$ begin
+  assert medico_ve_paciente('00000000-0000-0000-0000-0000000000d1') = false, 'recusado não vê paciente';
+  assert (select count(*) from perfis where id='00000000-0000-0000-0000-0000000000d1') = 0, 'recusado não lê perfil';
+end $$;
+select tests.espera_erro($q$select definir_retorno('00000000-0000-0000-0000-0000000000d1', date '2027-03-01')$q$, 'sem vínculo ativo com o paciente');
+reset role;
+select tests.como('00000000-0000-0000-0000-0000000000d7');
+set local role authenticated;
+select admin_verificar_medico('00000000-0000-0000-0000-0000000000d3', true);
+reset role;
+select tests.como('00000000-0000-0000-0000-0000000000d3');
+set local role authenticated;
+do $$ begin
+  assert medico_ve_paciente('00000000-0000-0000-0000-0000000000d1') = true, 'reverificado volta a ver';
+end $$;
+select definir_retorno('00000000-0000-0000-0000-0000000000d1', date '2027-03-01');
+-- editar o próprio CRM volta a pendente
+update medicos set crm = '99999' where id = auth.uid();
+do $$ begin
+  assert medico_ve_paciente('00000000-0000-0000-0000-0000000000d1') = false, 'crm alterado → pendente → sem acesso';
+end $$;
+reset role;
 rollback;

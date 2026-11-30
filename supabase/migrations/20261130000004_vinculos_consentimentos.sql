@@ -33,8 +33,10 @@ language sql stable security definer
 set search_path = public, extensions, pg_temp
 as $$
   select exists (
-    select 1 from public.vinculos
-     where paciente_id = p_paciente and medico_id = auth.uid() and ativo
+    select 1 from public.vinculos v
+      join public.medicos m on m.id = v.medico_id
+     where v.paciente_id = p_paciente and v.medico_id = auth.uid() and v.ativo
+       and m.status = 'verificado'
   )
 $$;
 
@@ -51,7 +53,7 @@ $$;
 -- Escrita só pelas funções: sem policies de insert/update/delete.
 create policy vinculos_select on public.vinculos
   for select to authenticated
-  using (paciente_id = auth.uid() or medico_id = auth.uid());
+  using (paciente_id = auth.uid() or (medico_id = auth.uid() and ativo));
 
 create policy consentimentos_select on public.consentimentos
   for select to authenticated using (usuario_id = auth.uid());
@@ -78,6 +80,9 @@ begin
   if p_finalidade <> 'uso_app' then
     raise exception 'use vincular_medico para compartilhar com médico';
   end if;
+  if nullif(btrim(p_versao), '') is null then
+    raise exception 'versão do consentimento obrigatória';
+  end if;
   insert into public.consentimentos (usuario_id, finalidade, versao_texto)
   values (auth.uid(), p_finalidade, p_versao)
   returning id into v_id;
@@ -93,6 +98,9 @@ declare
   v_medico uuid;
   v_id uuid;
 begin
+  if nullif(btrim(p_versao_consentimento), '') is null then
+    raise exception 'versão do consentimento obrigatória';
+  end if;
   -- trava a linha do paciente: chamadas concorrentes se serializam e o limite vale
   select id into v_paciente from public.pacientes where id = auth.uid() for update;
   if v_paciente is null then
@@ -152,9 +160,11 @@ language plpgsql security definer
 set search_path = public, extensions, pg_temp
 as $$
 begin
-  update public.vinculos
+  update public.vinculos v
      set proximo_retorno = p_data
-   where paciente_id = p_paciente and medico_id = auth.uid() and ativo;
+   where v.paciente_id = p_paciente and v.medico_id = auth.uid() and v.ativo
+     and exists (select 1 from public.medicos m
+                  where m.id = v.medico_id and m.status = 'verificado');
   if not found then
     raise exception 'sem vínculo ativo com o paciente';
   end if;
