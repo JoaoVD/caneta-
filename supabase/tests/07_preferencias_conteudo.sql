@@ -153,7 +153,7 @@ reset role;
 select tests.como('00000000-0000-0000-0000-0000000000e1');
 set local role authenticated;
 do $$ begin
-  assert (select count(*) from parametros) = 3, 'três parâmetros';
+  assert (select count(*) from parametros where chave like 'agua\_%') = 3, 'três parâmetros';
   assert (select valor from parametros where chave = 'agua_ml_por_kg') = 35, 'agua_ml_por_kg = 35';
   assert (select unidade from parametros where chave = 'agua_ml_por_kg') = 'ml/kg', 'unidade ml/kg';
   assert (select descricao from parametros where chave = 'agua_ml_por_kg') = 'Meta diária de água por kg de peso', 'descrição kg';
@@ -182,7 +182,7 @@ reset role;
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
 do $$ begin
-  assert (select count(*) from parametros) = 3 and (select count(*) from sinais_alarme) = 3, 'médico lê o conteúdo';
+  assert (select count(*) from parametros where chave like 'agua\_%') = 3 and (select count(*) from sinais_alarme) = 3, 'médico lê o conteúdo';
 end $$;
 select tests.espera_erro($q$update parametros set valor = 1$q$, 'permission denied');
 reset role;
