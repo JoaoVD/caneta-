@@ -1,6 +1,4 @@
 -- Simula o minimo do Supabase (roles e schema auth). SO PARA TESTES LOCAIS.
-create extension if not exists pgcrypto;
-create extension if not exists unaccent;
 
 create role anon nologin;
 create role authenticated nologin;
@@ -25,3 +23,7 @@ grant usage on schema public to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+
+-- Schema extensions como no Supabase (as migrations criam as extensoes nele).
+create schema extensions;
+grant usage on schema extensions to anon, authenticated, service_role;
