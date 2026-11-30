@@ -89,6 +89,9 @@ begin
 end $$;
 
 -- ===== aplicacao_atrasada =====
+-- A tomou a dose de quinta 3/12 (a de 10/12 ainda não venceu o prazo nos dois primeiros casos)
+insert into aplicacoes (paciente_id, aplicada_em, dose_texto, local)
+values ('00000000-0000-0000-0000-0000000000e1', timestamptz '2026-12-03 20:00-03', '0,25 mg', 'abdome_esq');
 -- agora = sexta 21h: 1 dia depois da quinta 20h -> não alerta
 select gerar_alertas(timestamptz '2026-12-11 21:00-03');
 do $$ begin
@@ -107,6 +110,7 @@ do $$ begin
   assert (select paciente_id from alertas where tipo = 'aplicacao_atrasada') = '00000000-0000-0000-0000-0000000000e1', 'alerta é de A';
 end $$;
 delete from alertas;
+delete from aplicacoes;
 -- aplicação feita 1 dia antes da prevista conta
 insert into aplicacoes (paciente_id, aplicada_em, dose_texto, local)
 values ('00000000-0000-0000-0000-0000000000e1', timestamptz '2026-12-09 20:00-03', '0,25 mg', 'abdome_esq');
@@ -135,6 +139,34 @@ end $$;
 delete from alertas;
 delete from aplicacoes;
 
+-- diária: sem aplicação há 3 dias alerta; com aplicação ontem não; aplicação futura não conta (paciente B)
+insert into tratamentos (paciente_id, medicamento, dose_texto, frequencia, horario, inicio)
+values ('00000000-0000-0000-0000-0000000000e2', 'Caneta Y', '1 mg', 'diaria', '08:00', '2026-10-01');
+select gerar_alertas(timestamptz '2026-12-13 12:00-03');
+do $$ begin
+  assert (select count(*) from alertas where tipo = 'aplicacao_atrasada' and paciente_id = '00000000-0000-0000-0000-0000000000e2') = 1, 'diária sem aplicação alerta';
+  assert (select referencia from alertas where tipo = 'aplicacao_atrasada' and paciente_id = '00000000-0000-0000-0000-0000000000e2') = date '2026-12-11', 'diária: referência = prevista com 2 dias de atraso';
+end $$;
+delete from alertas;
+insert into aplicacoes (paciente_id, aplicada_em, dose_texto, local) values
+  ('00000000-0000-0000-0000-0000000000e2', timestamptz '2026-12-09 10:00-03', '1 mg', 'abdome_esq'),
+  ('00000000-0000-0000-0000-0000000000e2', timestamptz '2026-12-14 10:00-03', '1 mg', 'abdome_esq');
+select gerar_alertas(timestamptz '2026-12-13 12:00-03');
+do $$ begin
+  assert (select count(*) from alertas where tipo = 'aplicacao_atrasada' and paciente_id = '00000000-0000-0000-0000-0000000000e2') = 1, 'diária: aplicação de 4 dias atrás e futura não contam';
+end $$;
+delete from alertas;
+delete from aplicacoes where paciente_id = '00000000-0000-0000-0000-0000000000e2';
+insert into aplicacoes (paciente_id, aplicada_em, dose_texto, local)
+values ('00000000-0000-0000-0000-0000000000e2', timestamptz '2026-12-12 10:00-03', '1 mg', 'abdome_esq');
+select gerar_alertas(timestamptz '2026-12-13 12:00-03');
+do $$ begin
+  assert (select count(*) from alertas where tipo = 'aplicacao_atrasada' and paciente_id = '00000000-0000-0000-0000-0000000000e2') = 0, 'diária com aplicação ontem não alerta';
+end $$;
+delete from alertas;
+delete from aplicacoes where paciente_id = '00000000-0000-0000-0000-0000000000e2';
+delete from tratamentos where paciente_id = '00000000-0000-0000-0000-0000000000e2';
+
 -- ===== sintoma_persistente (hoje = 2026-12-13) =====
 insert into sintomas (paciente_id, dia, nausea) values
   ('00000000-0000-0000-0000-0000000000e1', '2026-12-12', 2),
@@ -154,6 +186,8 @@ do $$ begin
   assert (select count(*) from alertas where tipo = 'sintoma_persistente') = 1, 'intensidade 2 por 3 dias alerta';
   assert (select referencia from alertas where tipo = 'sintoma_persistente') = date '2026-12-13', 'referência = hoje';
   assert (select detalhe from alertas where tipo = 'sintoma_persistente') = '{"sintomas": ["nausea"]}'::jsonb, 'detalhe com a coluna';
+  assert public.gerar_alertas(timestamptz '2026-12-13 12:00-03') = 0, 'sintoma_persistente idempotente';
+  assert (select count(*) from alertas where tipo = 'sintoma_persistente') = 1, 'sintoma_persistente sem duplicata';
 end $$;
 delete from alertas;
 -- dois sintomas qualificam: um alerta, ambos no detalhe
@@ -188,6 +222,18 @@ select gerar_alertas(timestamptz '2026-12-13 12:00-03');
 do $$ begin
   assert (select count(*) from alertas where tipo = 'perda_peso_rapida') = 1, 'perda de 2% alerta';
   assert (select referencia from alertas where tipo = 'perda_peso_rapida') = date '2026-12-13', 'referência = peso mais recente';
+  assert public.gerar_alertas(timestamptz '2026-12-13 12:00-03') = 0, 'perda_peso_rapida idempotente';
+  assert (select count(*) from alertas where tipo = 'perda_peso_rapida') = 1, 'perda_peso_rapida sem duplicata';
+end $$;
+delete from alertas;
+delete from pesos;
+-- exatamente 10 dias de distância compara (2,5% em 10 dias = 1,75% por semana)
+insert into pesos (paciente_id, medido_em, peso_kg) values
+  ('00000000-0000-0000-0000-0000000000e1', '2026-12-03', 80.0),
+  ('00000000-0000-0000-0000-0000000000e1', '2026-12-13', 78.0);
+select gerar_alertas(timestamptz '2026-12-13 12:00-03');
+do $$ begin
+  assert (select count(*) from alertas where tipo = 'perda_peso_rapida') = 1, '10 dias de distância compara';
 end $$;
 delete from alertas;
 delete from pesos;
@@ -239,6 +285,18 @@ do $$ begin
   assert (select referencia from alertas where tipo = 'sem_registros') = date '2026-10-01', 'referência = início';
 end $$;
 delete from alertas;
+-- registros anteriores ao início do tratamento não contam: início 2026-10-01, aplicação em 2026-09-20
+insert into aplicacoes (paciente_id, aplicada_em, dose_texto, local)
+values ('00000000-0000-0000-0000-0000000000e1', timestamptz '2026-09-20 10:00-03', 'x', 'abdome_esq');
+select gerar_alertas(timestamptz '2026-10-14 12:00-03');
+do $$ begin assert (select count(*) from alertas where tipo = 'sem_registros') = 0, 'dado anterior ao início não dispara (13 dias do início)'; end $$;
+select gerar_alertas(timestamptz '2026-10-15 12:00-03');
+do $$ begin
+  assert (select count(*) from alertas where tipo = 'sem_registros') = 1, '14 dias do início alerta';
+  assert (select referencia from alertas where tipo = 'sem_registros') = date '2026-10-01', 'referência = início';
+end $$;
+delete from alertas;
+delete from aplicacoes;
 -- água em 2026-12-10 (local) a 3 dias: não alerta
 insert into agua (paciente_id, registrado_em, ml) values ('00000000-0000-0000-0000-0000000000e1', timestamptz '2026-12-10 22:00-03', 200);
 select gerar_alertas(timestamptz '2026-12-13 12:00-03');
@@ -312,6 +370,9 @@ do $$ begin assert (select count(*) from alertas) = 0, 'paciente não vê os pr�
 select tests.espera_erro($q$select gerar_alertas()$q$, 'permission denied');
 select tests.espera_erro($q$delete from alertas$q$, 'permission denied');
 reset role;
+set local role anon;
+select tests.espera_erro($q$select public.ultima_aplicacao_prevista(null::public.tratamentos, now())$q$, 'permission denied');
+reset role;
 
 select tests.como('00000000-0000-0000-0000-0000000000e2');
 set local role authenticated;
@@ -368,6 +429,35 @@ reset role;
 set local role service_role;
 select gerar_alertas(timestamptz '2026-12-13 21:00-03');
 reset role;
+
+-- ===== segundo sinal de alarme no mesmo dia reabre o alerta para o médico =====
+select tests.como('00000000-0000-0000-0000-0000000000e1');
+set local role authenticated;
+insert into sintomas (paciente_id, dia, alarmes) values (auth.uid(), '2026-12-20', '{dor_abdominal_forte}');
+reset role;
+select set_config('t.alerta_alarme', (select id::text from alertas where tipo = 'sinal_alarme'), false);
+select tests.como('00000000-0000-0000-0000-0000000000e3');
+set local role authenticated;
+select marcar_alerta_visto(current_setting('t.alerta_alarme')::uuid);
+reset role;
+select tests.como('00000000-0000-0000-0000-0000000000e1');
+set local role authenticated;
+update sintomas set alarmes = '{dor_abdominal_forte}', nota = 'x' where dia = '2026-12-20';
+update sintomas set alarmes = '{dor_abdominal_forte}' where dia = '2026-12-20';
+reset role;
+do $$ begin
+  assert (select count(*) from alertas_vistos where alerta_id = current_setting('t.alerta_alarme')::uuid) = 1, 'mesmos códigos não apagam o visto';
+end $$;
+set local role authenticated;
+update sintomas set alarmes = '{vomitos_sem_hidratar}' where dia = '2026-12-20';
+reset role;
+do $$ begin
+  assert (select count(*) from alertas where tipo = 'sinal_alarme') = 1, 'ainda um alerta no dia';
+  assert (select detalhe from alertas where tipo = 'sinal_alarme') = '{"alarmes": ["dor_abdominal_forte", "vomitos_sem_hidratar"]}'::jsonb, 'detalhe com a união ordenada';
+  assert (select count(*) from alertas_vistos where alerta_id = current_setting('t.alerta_alarme')::uuid) = 0, 'novo sinal zera o visto';
+end $$;
+delete from sintomas;
+delete from alertas where tipo = 'sinal_alarme';
 
 -- ===== A desvincula M: M vê 0 e não marca =====
 select tests.como('00000000-0000-0000-0000-0000000000e1');

@@ -94,6 +94,7 @@ as $$
 declare
   v_hoje date := (p_agora at time zone 'America/Sao_Paulo')::date;
   v_atraso numeric := public.parametro('alerta_atraso_dias');
+  v_limite_atraso timestamptz;
   v_intensidade int := public.parametro('alerta_sintoma_intensidade')::int;
   v_dias_sintoma int := public.parametro('alerta_sintoma_dias')::int;
   v_perda numeric := public.parametro('alerta_perda_peso_pct_semana');
@@ -101,18 +102,19 @@ declare
   v_total integer := 0;
   v_n integer;
 begin
-  -- aplicação atrasada
+  -- aplicação atrasada: a prevista mais recente que já passou há pelo menos v_atraso dias
+  v_limite_atraso := p_agora - v_atraso * interval '1 day';
   insert into public.alertas (paciente_id, tipo, referencia)
   select t.paciente_id, 'aplicacao_atrasada',
          (t.prevista at time zone 'America/Sao_Paulo')::date
-    from (select x.paciente_id, public.ultima_aplicacao_prevista(x, p_agora) as prevista
+    from (select x.paciente_id, public.ultima_aplicacao_prevista(x, v_limite_atraso) as prevista
             from public.tratamentos x where x.encerrado_em is null) t
    where t.prevista is not null
-     and p_agora >= t.prevista + make_interval(days => v_atraso::int)
      and not exists (
        select 1 from public.aplicacoes a
         where a.paciente_id = t.paciente_id
-          and a.aplicada_em >= t.prevista - interval '1 day')
+          and a.aplicada_em >= t.prevista - interval '1 day'
+          and a.aplicada_em <= p_agora)
   on conflict do nothing;
   get diagnostics v_n = row_count;
   v_total := v_total + v_n;
@@ -165,14 +167,15 @@ begin
   select u.paciente_id, 'sem_registros', u.ultimo
     from (
       select t.paciente_id,
-             coalesce(greatest(
+             greatest(
                (select max((a.aplicada_em at time zone 'America/Sao_Paulo')::date)
                   from public.aplicacoes a where a.paciente_id = t.paciente_id),
                (select max(s.dia) from public.sintomas s where s.paciente_id = t.paciente_id),
                (select max(p.medido_em) from public.pesos p where p.paciente_id = t.paciente_id),
                (select max((g.registrado_em at time zone 'America/Sao_Paulo')::date)
-                  from public.agua g where g.paciente_id = t.paciente_id)
-             ), t.inicio) as ultimo
+                  from public.agua g where g.paciente_id = t.paciente_id),
+               t.inicio
+             ) as ultimo
         from public.tratamentos t
        where t.encerrado_em is null
     ) u
@@ -187,16 +190,38 @@ end $$;
 revoke execute on function public.gerar_alertas(timestamptz) from public, anon, authenticated;
 grant execute on function public.gerar_alertas(timestamptz) to service_role;
 
+revoke execute on function public.ultima_aplicacao_prevista(public.tratamentos, timestamptz)
+  from public, anon;
+
 -- Gatilhos imediatos: security definer porque o cliente não escreve em alertas.
 create function public.alertar_sinal_alarme() returns trigger
 language plpgsql security definer
 set search_path = public, extensions, pg_temp
 as $$
+declare
+  v_antigo text[];
+  v_novo text[];
+  v_id uuid;
 begin
-  if cardinality(new.alarmes) > 0 then
-    insert into public.alertas (paciente_id, tipo, referencia, detalhe)
-    values (new.paciente_id, 'sinal_alarme', new.dia, jsonb_build_object('alarmes', to_jsonb(new.alarmes)))
-    on conflict do nothing;
+  if cardinality(new.alarmes) = 0 then
+    return null;
+  end if;
+
+  select a.id, array(select distinct c from jsonb_array_elements_text(a.detalhe -> 'alarmes') c order by c)
+    into v_id, v_antigo
+    from public.alertas a
+   where a.paciente_id = new.paciente_id and a.tipo = 'sinal_alarme' and a.referencia = new.dia;
+
+  v_novo := array(select distinct c from unnest(coalesce(v_antigo, '{}') || new.alarmes) c order by c);
+
+  insert into public.alertas (paciente_id, tipo, referencia, detalhe)
+  values (new.paciente_id, 'sinal_alarme', new.dia, jsonb_build_object('alarmes', to_jsonb(v_novo)))
+  on conflict (paciente_id, tipo, referencia)
+  do update set detalhe = excluded.detalhe;
+
+  -- novo sinal no mesmo dia: o médico precisa ver o alerta de novo
+  if v_id is not null and cardinality(v_novo) > cardinality(v_antigo) then
+    delete from public.alertas_vistos where alerta_id = v_id;
   end if;
   return null;
 end $$;
