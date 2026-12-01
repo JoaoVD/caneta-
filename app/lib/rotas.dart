@@ -19,6 +19,7 @@ import 'telas/peso/peso_tela.dart';
 import 'telas/sintomas/sintomas_tela.dart';
 import 'telas/rotina/alimentacao_tela.dart';
 import 'telas/rotina/treino_tela.dart';
+import 'telas/relatorios/relatorios_tela.dart';
 
 const _rotasPublicas = {'/boas-vindas', '/entrar', '/criar-conta'};
 
@@ -121,6 +122,7 @@ GoRouter rotas(Ref ref) {
         path: '/perfil',
         builder: (context, estado) => const PerfilTela(),
       ),
+      GoRoute(path: '/relatorios', builder: (_, _) => const RelatoriosTela()),
       GoRoute(
         path: '/perfil/tratamento',
         builder: (context, estado) => const EditarTratamentoTela(),

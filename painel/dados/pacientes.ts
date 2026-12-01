@@ -1,3 +1,5 @@
+import type { Habitos } from "./relatorios";
+
 export type PacienteResumo = {
   id: string;
   nome: string;
@@ -25,6 +27,7 @@ export type FichaPaciente = {
   sintomas: Sintoma[];
   alertas: Alerta[];
   agua: { dia: string; ml: number }[] | null;
+  habitos: Habitos | null;
 };
 
 export const sintomas = {
