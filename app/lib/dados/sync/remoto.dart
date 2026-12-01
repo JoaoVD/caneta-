@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -33,22 +34,31 @@ abstract class Remoto {
 }
 
 /// Converte qualquer exceção em [ErroRede] ou [ErroPermanente].
-/// Postgres 23xxx (integridade/check) e 42501 (RLS) são permanentes; o resto,
-/// inclusive erros desconhecidos, é tratado como rede para nada se perder.
+/// Se o servidor respondeu com erro de dado (22xxx, 23xxx, 42xxx, PGRST2xx)
+/// repetir não adianta: permanente. Autenticação (PGRST301...), 5xx, timeout e
+/// falta de conexão são [ErroRede]. Erro desconhecido também (nada se perde),
+/// mas é registrado no log sem dados do registro.
 Exception classificarErro(Object e) {
   if (e is ErroRede) return e;
   if (e is ErroPermanente) return e;
   if (e is SocketException || e is TimeoutException) {
-    return ErroRede(e.toString());
+    return ErroRede(e.runtimeType.toString());
   }
   if (e is PostgrestException) {
     final c = e.code ?? '';
-    if (c.startsWith('23') || c == '42501') {
+    if (c.startsWith('22') ||
+        c.startsWith('23') ||
+        c.startsWith('42') ||
+        c.startsWith('PGRST2')) {
       return ErroPermanente(c, e.message);
     }
-    return ErroRede(e.message);
+    return ErroRede(c.isEmpty ? e.message : c);
   }
-  return ErroRede(e.toString());
+  dev.log(
+    'Erro de envio não classificado: ${e.runtimeType}',
+    name: 'caneta.sync',
+  );
+  return ErroRede(e.runtimeType.toString());
 }
 
 class RemotoSupabase implements Remoto {

@@ -18,6 +18,17 @@ class $AplicacoesTable extends Aplicacoes
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _pacienteIdMeta = const VerificationMeta(
+    'pacienteId',
+  );
+  @override
+  late final GeneratedColumn<String> pacienteId = GeneratedColumn<String>(
+    'paciente_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _aplicadaEmMeta = const VerificationMeta(
     'aplicadaEm',
   );
@@ -67,6 +78,7 @@ class $AplicacoesTable extends Aplicacoes
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    pacienteId,
     aplicadaEm,
     doseTexto,
     local,
@@ -88,6 +100,14 @@ class $AplicacoesTable extends Aplicacoes
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('paciente_id')) {
+      context.handle(
+        _pacienteIdMeta,
+        pacienteId.isAcceptableOrUnknown(data['paciente_id']!, _pacienteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pacienteIdMeta);
     }
     if (data.containsKey('aplicada_em')) {
       context.handle(
@@ -127,6 +147,10 @@ class $AplicacoesTable extends Aplicacoes
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
+      pacienteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paciente_id'],
+      )!,
       aplicadaEm: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}aplicada_em'],
@@ -159,12 +183,14 @@ class $AplicacoesTable extends Aplicacoes
 
 class Aplicacao extends DataClass implements Insertable<Aplicacao> {
   final String id;
+  final String pacienteId;
   final DateTime aplicadaEm;
   final String doseTexto;
   final LocalAplicacao local;
   final bool sincronizado;
   const Aplicacao({
     required this.id,
+    required this.pacienteId,
     required this.aplicadaEm,
     required this.doseTexto,
     required this.local,
@@ -174,6 +200,7 @@ class Aplicacao extends DataClass implements Insertable<Aplicacao> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['paciente_id'] = Variable<String>(pacienteId);
     map['aplicada_em'] = Variable<DateTime>(aplicadaEm);
     map['dose_texto'] = Variable<String>(doseTexto);
     {
@@ -188,6 +215,7 @@ class Aplicacao extends DataClass implements Insertable<Aplicacao> {
   AplicacoesCompanion toCompanion(bool nullToAbsent) {
     return AplicacoesCompanion(
       id: Value(id),
+      pacienteId: Value(pacienteId),
       aplicadaEm: Value(aplicadaEm),
       doseTexto: Value(doseTexto),
       local: Value(local),
@@ -202,6 +230,7 @@ class Aplicacao extends DataClass implements Insertable<Aplicacao> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Aplicacao(
       id: serializer.fromJson<String>(json['id']),
+      pacienteId: serializer.fromJson<String>(json['pacienteId']),
       aplicadaEm: serializer.fromJson<DateTime>(json['aplicadaEm']),
       doseTexto: serializer.fromJson<String>(json['doseTexto']),
       local: serializer.fromJson<LocalAplicacao>(json['local']),
@@ -213,6 +242,7 @@ class Aplicacao extends DataClass implements Insertable<Aplicacao> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'pacienteId': serializer.toJson<String>(pacienteId),
       'aplicadaEm': serializer.toJson<DateTime>(aplicadaEm),
       'doseTexto': serializer.toJson<String>(doseTexto),
       'local': serializer.toJson<LocalAplicacao>(local),
@@ -222,12 +252,14 @@ class Aplicacao extends DataClass implements Insertable<Aplicacao> {
 
   Aplicacao copyWith({
     String? id,
+    String? pacienteId,
     DateTime? aplicadaEm,
     String? doseTexto,
     LocalAplicacao? local,
     bool? sincronizado,
   }) => Aplicacao(
     id: id ?? this.id,
+    pacienteId: pacienteId ?? this.pacienteId,
     aplicadaEm: aplicadaEm ?? this.aplicadaEm,
     doseTexto: doseTexto ?? this.doseTexto,
     local: local ?? this.local,
@@ -236,6 +268,9 @@ class Aplicacao extends DataClass implements Insertable<Aplicacao> {
   Aplicacao copyWithCompanion(AplicacoesCompanion data) {
     return Aplicacao(
       id: data.id.present ? data.id.value : this.id,
+      pacienteId: data.pacienteId.present
+          ? data.pacienteId.value
+          : this.pacienteId,
       aplicadaEm: data.aplicadaEm.present
           ? data.aplicadaEm.value
           : this.aplicadaEm,
@@ -251,6 +286,7 @@ class Aplicacao extends DataClass implements Insertable<Aplicacao> {
   String toString() {
     return (StringBuffer('Aplicacao(')
           ..write('id: $id, ')
+          ..write('pacienteId: $pacienteId, ')
           ..write('aplicadaEm: $aplicadaEm, ')
           ..write('doseTexto: $doseTexto, ')
           ..write('local: $local, ')
@@ -261,12 +297,13 @@ class Aplicacao extends DataClass implements Insertable<Aplicacao> {
 
   @override
   int get hashCode =>
-      Object.hash(id, aplicadaEm, doseTexto, local, sincronizado);
+      Object.hash(id, pacienteId, aplicadaEm, doseTexto, local, sincronizado);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Aplicacao &&
           other.id == this.id &&
+          other.pacienteId == this.pacienteId &&
           other.aplicadaEm == this.aplicadaEm &&
           other.doseTexto == this.doseTexto &&
           other.local == this.local &&
@@ -275,6 +312,7 @@ class Aplicacao extends DataClass implements Insertable<Aplicacao> {
 
 class AplicacoesCompanion extends UpdateCompanion<Aplicacao> {
   final Value<String> id;
+  final Value<String> pacienteId;
   final Value<DateTime> aplicadaEm;
   final Value<String> doseTexto;
   final Value<LocalAplicacao> local;
@@ -282,6 +320,7 @@ class AplicacoesCompanion extends UpdateCompanion<Aplicacao> {
   final Value<int> rowid;
   const AplicacoesCompanion({
     this.id = const Value.absent(),
+    this.pacienteId = const Value.absent(),
     this.aplicadaEm = const Value.absent(),
     this.doseTexto = const Value.absent(),
     this.local = const Value.absent(),
@@ -290,17 +329,20 @@ class AplicacoesCompanion extends UpdateCompanion<Aplicacao> {
   });
   AplicacoesCompanion.insert({
     required String id,
+    required String pacienteId,
     required DateTime aplicadaEm,
     required String doseTexto,
     required LocalAplicacao local,
     this.sincronizado = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
+       pacienteId = Value(pacienteId),
        aplicadaEm = Value(aplicadaEm),
        doseTexto = Value(doseTexto),
        local = Value(local);
   static Insertable<Aplicacao> custom({
     Expression<String>? id,
+    Expression<String>? pacienteId,
     Expression<DateTime>? aplicadaEm,
     Expression<String>? doseTexto,
     Expression<String>? local,
@@ -309,6 +351,7 @@ class AplicacoesCompanion extends UpdateCompanion<Aplicacao> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (pacienteId != null) 'paciente_id': pacienteId,
       if (aplicadaEm != null) 'aplicada_em': aplicadaEm,
       if (doseTexto != null) 'dose_texto': doseTexto,
       if (local != null) 'local': local,
@@ -319,6 +362,7 @@ class AplicacoesCompanion extends UpdateCompanion<Aplicacao> {
 
   AplicacoesCompanion copyWith({
     Value<String>? id,
+    Value<String>? pacienteId,
     Value<DateTime>? aplicadaEm,
     Value<String>? doseTexto,
     Value<LocalAplicacao>? local,
@@ -327,6 +371,7 @@ class AplicacoesCompanion extends UpdateCompanion<Aplicacao> {
   }) {
     return AplicacoesCompanion(
       id: id ?? this.id,
+      pacienteId: pacienteId ?? this.pacienteId,
       aplicadaEm: aplicadaEm ?? this.aplicadaEm,
       doseTexto: doseTexto ?? this.doseTexto,
       local: local ?? this.local,
@@ -340,6 +385,9 @@ class AplicacoesCompanion extends UpdateCompanion<Aplicacao> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (pacienteId.present) {
+      map['paciente_id'] = Variable<String>(pacienteId.value);
     }
     if (aplicadaEm.present) {
       map['aplicada_em'] = Variable<DateTime>(aplicadaEm.value);
@@ -365,6 +413,7 @@ class AplicacoesCompanion extends UpdateCompanion<Aplicacao> {
   String toString() {
     return (StringBuffer('AplicacoesCompanion(')
           ..write('id: $id, ')
+          ..write('pacienteId: $pacienteId, ')
           ..write('aplicadaEm: $aplicadaEm, ')
           ..write('doseTexto: $doseTexto, ')
           ..write('local: $local, ')
@@ -389,6 +438,17 @@ class $SintomasTable extends Sintomas with TableInfo<$SintomasTable, Sintoma> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _pacienteIdMeta = const VerificationMeta(
+    'pacienteId',
+  );
+  @override
+  late final GeneratedColumn<String> pacienteId = GeneratedColumn<String>(
+    'paciente_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _diaMeta = const VerificationMeta('dia');
   @override
   late final GeneratedColumn<DateTime> dia = GeneratedColumn<DateTime>(
@@ -397,7 +457,6 @@ class $SintomasTable extends Sintomas with TableInfo<$SintomasTable, Sintoma> {
     false,
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
   static const VerificationMeta _nauseaMeta = const VerificationMeta('nausea');
   @override
@@ -518,6 +577,7 @@ class $SintomasTable extends Sintomas with TableInfo<$SintomasTable, Sintoma> {
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    pacienteId,
     dia,
     nausea,
     vomito,
@@ -547,6 +607,14 @@ class $SintomasTable extends Sintomas with TableInfo<$SintomasTable, Sintoma> {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('paciente_id')) {
+      context.handle(
+        _pacienteIdMeta,
+        pacienteId.isAcceptableOrUnknown(data['paciente_id']!, _pacienteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pacienteIdMeta);
     }
     if (data.containsKey('dia')) {
       context.handle(
@@ -631,12 +699,20 @@ class $SintomasTable extends Sintomas with TableInfo<$SintomasTable, Sintoma> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {pacienteId, dia},
+  ];
+  @override
   Sintoma map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Sintoma(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
+      )!,
+      pacienteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paciente_id'],
       )!,
       dia: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -702,6 +778,7 @@ class $SintomasTable extends Sintomas with TableInfo<$SintomasTable, Sintoma> {
 
 class Sintoma extends DataClass implements Insertable<Sintoma> {
   final String id;
+  final String pacienteId;
   final DateTime dia;
   final int? nausea;
   final int? vomito;
@@ -716,6 +793,7 @@ class Sintoma extends DataClass implements Insertable<Sintoma> {
   final bool sincronizado;
   const Sintoma({
     required this.id,
+    required this.pacienteId,
     required this.dia,
     this.nausea,
     this.vomito,
@@ -733,6 +811,7 @@ class Sintoma extends DataClass implements Insertable<Sintoma> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['paciente_id'] = Variable<String>(pacienteId);
     map['dia'] = Variable<DateTime>(dia);
     if (!nullToAbsent || nausea != null) {
       map['nausea'] = Variable<int>(nausea);
@@ -773,6 +852,7 @@ class Sintoma extends DataClass implements Insertable<Sintoma> {
   SintomasCompanion toCompanion(bool nullToAbsent) {
     return SintomasCompanion(
       id: Value(id),
+      pacienteId: Value(pacienteId),
       dia: Value(dia),
       nausea: nausea == null && nullToAbsent
           ? const Value.absent()
@@ -809,6 +889,7 @@ class Sintoma extends DataClass implements Insertable<Sintoma> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Sintoma(
       id: serializer.fromJson<String>(json['id']),
+      pacienteId: serializer.fromJson<String>(json['pacienteId']),
       dia: serializer.fromJson<DateTime>(json['dia']),
       nausea: serializer.fromJson<int?>(json['nausea']),
       vomito: serializer.fromJson<int?>(json['vomito']),
@@ -828,6 +909,7 @@ class Sintoma extends DataClass implements Insertable<Sintoma> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'pacienteId': serializer.toJson<String>(pacienteId),
       'dia': serializer.toJson<DateTime>(dia),
       'nausea': serializer.toJson<int?>(nausea),
       'vomito': serializer.toJson<int?>(vomito),
@@ -845,6 +927,7 @@ class Sintoma extends DataClass implements Insertable<Sintoma> {
 
   Sintoma copyWith({
     String? id,
+    String? pacienteId,
     DateTime? dia,
     Value<int?> nausea = const Value.absent(),
     Value<int?> vomito = const Value.absent(),
@@ -859,6 +942,7 @@ class Sintoma extends DataClass implements Insertable<Sintoma> {
     bool? sincronizado,
   }) => Sintoma(
     id: id ?? this.id,
+    pacienteId: pacienteId ?? this.pacienteId,
     dia: dia ?? this.dia,
     nausea: nausea.present ? nausea.value : this.nausea,
     vomito: vomito.present ? vomito.value : this.vomito,
@@ -877,6 +961,9 @@ class Sintoma extends DataClass implements Insertable<Sintoma> {
   Sintoma copyWithCompanion(SintomasCompanion data) {
     return Sintoma(
       id: data.id.present ? data.id.value : this.id,
+      pacienteId: data.pacienteId.present
+          ? data.pacienteId.value
+          : this.pacienteId,
       dia: data.dia.present ? data.dia.value : this.dia,
       nausea: data.nausea.present ? data.nausea.value : this.nausea,
       vomito: data.vomito.present ? data.vomito.value : this.vomito,
@@ -902,6 +989,7 @@ class Sintoma extends DataClass implements Insertable<Sintoma> {
   String toString() {
     return (StringBuffer('Sintoma(')
           ..write('id: $id, ')
+          ..write('pacienteId: $pacienteId, ')
           ..write('dia: $dia, ')
           ..write('nausea: $nausea, ')
           ..write('vomito: $vomito, ')
@@ -921,6 +1009,7 @@ class Sintoma extends DataClass implements Insertable<Sintoma> {
   @override
   int get hashCode => Object.hash(
     id,
+    pacienteId,
     dia,
     nausea,
     vomito,
@@ -939,6 +1028,7 @@ class Sintoma extends DataClass implements Insertable<Sintoma> {
       identical(this, other) ||
       (other is Sintoma &&
           other.id == this.id &&
+          other.pacienteId == this.pacienteId &&
           other.dia == this.dia &&
           other.nausea == this.nausea &&
           other.vomito == this.vomito &&
@@ -955,6 +1045,7 @@ class Sintoma extends DataClass implements Insertable<Sintoma> {
 
 class SintomasCompanion extends UpdateCompanion<Sintoma> {
   final Value<String> id;
+  final Value<String> pacienteId;
   final Value<DateTime> dia;
   final Value<int?> nausea;
   final Value<int?> vomito;
@@ -970,6 +1061,7 @@ class SintomasCompanion extends UpdateCompanion<Sintoma> {
   final Value<int> rowid;
   const SintomasCompanion({
     this.id = const Value.absent(),
+    this.pacienteId = const Value.absent(),
     this.dia = const Value.absent(),
     this.nausea = const Value.absent(),
     this.vomito = const Value.absent(),
@@ -986,6 +1078,7 @@ class SintomasCompanion extends UpdateCompanion<Sintoma> {
   });
   SintomasCompanion.insert({
     required String id,
+    required String pacienteId,
     required DateTime dia,
     this.nausea = const Value.absent(),
     this.vomito = const Value.absent(),
@@ -1000,9 +1093,11 @@ class SintomasCompanion extends UpdateCompanion<Sintoma> {
     this.sincronizado = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
+       pacienteId = Value(pacienteId),
        dia = Value(dia);
   static Insertable<Sintoma> custom({
     Expression<String>? id,
+    Expression<String>? pacienteId,
     Expression<DateTime>? dia,
     Expression<int>? nausea,
     Expression<int>? vomito,
@@ -1019,6 +1114,7 @@ class SintomasCompanion extends UpdateCompanion<Sintoma> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (pacienteId != null) 'paciente_id': pacienteId,
       if (dia != null) 'dia': dia,
       if (nausea != null) 'nausea': nausea,
       if (vomito != null) 'vomito': vomito,
@@ -1037,6 +1133,7 @@ class SintomasCompanion extends UpdateCompanion<Sintoma> {
 
   SintomasCompanion copyWith({
     Value<String>? id,
+    Value<String>? pacienteId,
     Value<DateTime>? dia,
     Value<int?>? nausea,
     Value<int?>? vomito,
@@ -1053,6 +1150,7 @@ class SintomasCompanion extends UpdateCompanion<Sintoma> {
   }) {
     return SintomasCompanion(
       id: id ?? this.id,
+      pacienteId: pacienteId ?? this.pacienteId,
       dia: dia ?? this.dia,
       nausea: nausea ?? this.nausea,
       vomito: vomito ?? this.vomito,
@@ -1074,6 +1172,9 @@ class SintomasCompanion extends UpdateCompanion<Sintoma> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (pacienteId.present) {
+      map['paciente_id'] = Variable<String>(pacienteId.value);
     }
     if (dia.present) {
       map['dia'] = Variable<DateTime>(dia.value);
@@ -1123,6 +1224,7 @@ class SintomasCompanion extends UpdateCompanion<Sintoma> {
   String toString() {
     return (StringBuffer('SintomasCompanion(')
           ..write('id: $id, ')
+          ..write('pacienteId: $pacienteId, ')
           ..write('dia: $dia, ')
           ..write('nausea: $nausea, ')
           ..write('vomito: $vomito, ')
@@ -1150,6 +1252,17 @@ class $PesosTable extends Pesos with TableInfo<$PesosTable, Peso> {
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pacienteIdMeta = const VerificationMeta(
+    'pacienteId',
+  );
+  @override
+  late final GeneratedColumn<String> pacienteId = GeneratedColumn<String>(
+    'paciente_id',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -1204,6 +1317,7 @@ class $PesosTable extends Pesos with TableInfo<$PesosTable, Peso> {
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    pacienteId,
     medidoEm,
     pesoKg,
     cinturaCm,
@@ -1225,6 +1339,14 @@ class $PesosTable extends Pesos with TableInfo<$PesosTable, Peso> {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('paciente_id')) {
+      context.handle(
+        _pacienteIdMeta,
+        pacienteId.isAcceptableOrUnknown(data['paciente_id']!, _pacienteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pacienteIdMeta);
     }
     if (data.containsKey('medido_em')) {
       context.handle(
@@ -1270,6 +1392,10 @@ class $PesosTable extends Pesos with TableInfo<$PesosTable, Peso> {
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
+      pacienteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paciente_id'],
+      )!,
       medidoEm: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}medido_em'],
@@ -1297,12 +1423,14 @@ class $PesosTable extends Pesos with TableInfo<$PesosTable, Peso> {
 
 class Peso extends DataClass implements Insertable<Peso> {
   final String id;
+  final String pacienteId;
   final DateTime medidoEm;
   final double pesoKg;
   final double? cinturaCm;
   final bool sincronizado;
   const Peso({
     required this.id,
+    required this.pacienteId,
     required this.medidoEm,
     required this.pesoKg,
     this.cinturaCm,
@@ -1312,6 +1440,7 @@ class Peso extends DataClass implements Insertable<Peso> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['paciente_id'] = Variable<String>(pacienteId);
     map['medido_em'] = Variable<DateTime>(medidoEm);
     map['peso_kg'] = Variable<double>(pesoKg);
     if (!nullToAbsent || cinturaCm != null) {
@@ -1324,6 +1453,7 @@ class Peso extends DataClass implements Insertable<Peso> {
   PesosCompanion toCompanion(bool nullToAbsent) {
     return PesosCompanion(
       id: Value(id),
+      pacienteId: Value(pacienteId),
       medidoEm: Value(medidoEm),
       pesoKg: Value(pesoKg),
       cinturaCm: cinturaCm == null && nullToAbsent
@@ -1340,6 +1470,7 @@ class Peso extends DataClass implements Insertable<Peso> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Peso(
       id: serializer.fromJson<String>(json['id']),
+      pacienteId: serializer.fromJson<String>(json['pacienteId']),
       medidoEm: serializer.fromJson<DateTime>(json['medidoEm']),
       pesoKg: serializer.fromJson<double>(json['pesoKg']),
       cinturaCm: serializer.fromJson<double?>(json['cinturaCm']),
@@ -1351,6 +1482,7 @@ class Peso extends DataClass implements Insertable<Peso> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'pacienteId': serializer.toJson<String>(pacienteId),
       'medidoEm': serializer.toJson<DateTime>(medidoEm),
       'pesoKg': serializer.toJson<double>(pesoKg),
       'cinturaCm': serializer.toJson<double?>(cinturaCm),
@@ -1360,12 +1492,14 @@ class Peso extends DataClass implements Insertable<Peso> {
 
   Peso copyWith({
     String? id,
+    String? pacienteId,
     DateTime? medidoEm,
     double? pesoKg,
     Value<double?> cinturaCm = const Value.absent(),
     bool? sincronizado,
   }) => Peso(
     id: id ?? this.id,
+    pacienteId: pacienteId ?? this.pacienteId,
     medidoEm: medidoEm ?? this.medidoEm,
     pesoKg: pesoKg ?? this.pesoKg,
     cinturaCm: cinturaCm.present ? cinturaCm.value : this.cinturaCm,
@@ -1374,6 +1508,9 @@ class Peso extends DataClass implements Insertable<Peso> {
   Peso copyWithCompanion(PesosCompanion data) {
     return Peso(
       id: data.id.present ? data.id.value : this.id,
+      pacienteId: data.pacienteId.present
+          ? data.pacienteId.value
+          : this.pacienteId,
       medidoEm: data.medidoEm.present ? data.medidoEm.value : this.medidoEm,
       pesoKg: data.pesoKg.present ? data.pesoKg.value : this.pesoKg,
       cinturaCm: data.cinturaCm.present ? data.cinturaCm.value : this.cinturaCm,
@@ -1387,6 +1524,7 @@ class Peso extends DataClass implements Insertable<Peso> {
   String toString() {
     return (StringBuffer('Peso(')
           ..write('id: $id, ')
+          ..write('pacienteId: $pacienteId, ')
           ..write('medidoEm: $medidoEm, ')
           ..write('pesoKg: $pesoKg, ')
           ..write('cinturaCm: $cinturaCm, ')
@@ -1397,12 +1535,13 @@ class Peso extends DataClass implements Insertable<Peso> {
 
   @override
   int get hashCode =>
-      Object.hash(id, medidoEm, pesoKg, cinturaCm, sincronizado);
+      Object.hash(id, pacienteId, medidoEm, pesoKg, cinturaCm, sincronizado);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Peso &&
           other.id == this.id &&
+          other.pacienteId == this.pacienteId &&
           other.medidoEm == this.medidoEm &&
           other.pesoKg == this.pesoKg &&
           other.cinturaCm == this.cinturaCm &&
@@ -1411,6 +1550,7 @@ class Peso extends DataClass implements Insertable<Peso> {
 
 class PesosCompanion extends UpdateCompanion<Peso> {
   final Value<String> id;
+  final Value<String> pacienteId;
   final Value<DateTime> medidoEm;
   final Value<double> pesoKg;
   final Value<double?> cinturaCm;
@@ -1418,6 +1558,7 @@ class PesosCompanion extends UpdateCompanion<Peso> {
   final Value<int> rowid;
   const PesosCompanion({
     this.id = const Value.absent(),
+    this.pacienteId = const Value.absent(),
     this.medidoEm = const Value.absent(),
     this.pesoKg = const Value.absent(),
     this.cinturaCm = const Value.absent(),
@@ -1426,16 +1567,19 @@ class PesosCompanion extends UpdateCompanion<Peso> {
   });
   PesosCompanion.insert({
     required String id,
+    required String pacienteId,
     required DateTime medidoEm,
     required double pesoKg,
     this.cinturaCm = const Value.absent(),
     this.sincronizado = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
+       pacienteId = Value(pacienteId),
        medidoEm = Value(medidoEm),
        pesoKg = Value(pesoKg);
   static Insertable<Peso> custom({
     Expression<String>? id,
+    Expression<String>? pacienteId,
     Expression<DateTime>? medidoEm,
     Expression<double>? pesoKg,
     Expression<double>? cinturaCm,
@@ -1444,6 +1588,7 @@ class PesosCompanion extends UpdateCompanion<Peso> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (pacienteId != null) 'paciente_id': pacienteId,
       if (medidoEm != null) 'medido_em': medidoEm,
       if (pesoKg != null) 'peso_kg': pesoKg,
       if (cinturaCm != null) 'cintura_cm': cinturaCm,
@@ -1454,6 +1599,7 @@ class PesosCompanion extends UpdateCompanion<Peso> {
 
   PesosCompanion copyWith({
     Value<String>? id,
+    Value<String>? pacienteId,
     Value<DateTime>? medidoEm,
     Value<double>? pesoKg,
     Value<double?>? cinturaCm,
@@ -1462,6 +1608,7 @@ class PesosCompanion extends UpdateCompanion<Peso> {
   }) {
     return PesosCompanion(
       id: id ?? this.id,
+      pacienteId: pacienteId ?? this.pacienteId,
       medidoEm: medidoEm ?? this.medidoEm,
       pesoKg: pesoKg ?? this.pesoKg,
       cinturaCm: cinturaCm ?? this.cinturaCm,
@@ -1475,6 +1622,9 @@ class PesosCompanion extends UpdateCompanion<Peso> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (pacienteId.present) {
+      map['paciente_id'] = Variable<String>(pacienteId.value);
     }
     if (medidoEm.present) {
       map['medido_em'] = Variable<DateTime>(medidoEm.value);
@@ -1498,6 +1648,7 @@ class PesosCompanion extends UpdateCompanion<Peso> {
   String toString() {
     return (StringBuffer('PesosCompanion(')
           ..write('id: $id, ')
+          ..write('pacienteId: $pacienteId, ')
           ..write('medidoEm: $medidoEm, ')
           ..write('pesoKg: $pesoKg, ')
           ..write('cinturaCm: $cinturaCm, ')
@@ -1517,6 +1668,17 @@ class $AguaTable extends Agua with TableInfo<$AguaTable, RegistroAgua> {
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pacienteIdMeta = const VerificationMeta(
+    'pacienteId',
+  );
+  @override
+  late final GeneratedColumn<String> pacienteId = GeneratedColumn<String>(
+    'paciente_id',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -1558,7 +1720,13 @@ class $AguaTable extends Agua with TableInfo<$AguaTable, RegistroAgua> {
     defaultValue: const Constant(false),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, registradoEm, ml, sincronizado];
+  List<GeneratedColumn> get $columns => [
+    id,
+    pacienteId,
+    registradoEm,
+    ml,
+    sincronizado,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1575,6 +1743,14 @@ class $AguaTable extends Agua with TableInfo<$AguaTable, RegistroAgua> {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('paciente_id')) {
+      context.handle(
+        _pacienteIdMeta,
+        pacienteId.isAcceptableOrUnknown(data['paciente_id']!, _pacienteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pacienteIdMeta);
     }
     if (data.containsKey('registrado_em')) {
       context.handle(
@@ -1614,6 +1790,10 @@ class $AguaTable extends Agua with TableInfo<$AguaTable, RegistroAgua> {
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
+      pacienteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paciente_id'],
+      )!,
       registradoEm: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}registrado_em'],
@@ -1637,11 +1817,13 @@ class $AguaTable extends Agua with TableInfo<$AguaTable, RegistroAgua> {
 
 class RegistroAgua extends DataClass implements Insertable<RegistroAgua> {
   final String id;
+  final String pacienteId;
   final DateTime registradoEm;
   final int ml;
   final bool sincronizado;
   const RegistroAgua({
     required this.id,
+    required this.pacienteId,
     required this.registradoEm,
     required this.ml,
     required this.sincronizado,
@@ -1650,6 +1832,7 @@ class RegistroAgua extends DataClass implements Insertable<RegistroAgua> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['paciente_id'] = Variable<String>(pacienteId);
     map['registrado_em'] = Variable<DateTime>(registradoEm);
     map['ml'] = Variable<int>(ml);
     map['sincronizado'] = Variable<bool>(sincronizado);
@@ -1659,6 +1842,7 @@ class RegistroAgua extends DataClass implements Insertable<RegistroAgua> {
   AguaCompanion toCompanion(bool nullToAbsent) {
     return AguaCompanion(
       id: Value(id),
+      pacienteId: Value(pacienteId),
       registradoEm: Value(registradoEm),
       ml: Value(ml),
       sincronizado: Value(sincronizado),
@@ -1672,6 +1856,7 @@ class RegistroAgua extends DataClass implements Insertable<RegistroAgua> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RegistroAgua(
       id: serializer.fromJson<String>(json['id']),
+      pacienteId: serializer.fromJson<String>(json['pacienteId']),
       registradoEm: serializer.fromJson<DateTime>(json['registradoEm']),
       ml: serializer.fromJson<int>(json['ml']),
       sincronizado: serializer.fromJson<bool>(json['sincronizado']),
@@ -1682,6 +1867,7 @@ class RegistroAgua extends DataClass implements Insertable<RegistroAgua> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'pacienteId': serializer.toJson<String>(pacienteId),
       'registradoEm': serializer.toJson<DateTime>(registradoEm),
       'ml': serializer.toJson<int>(ml),
       'sincronizado': serializer.toJson<bool>(sincronizado),
@@ -1690,11 +1876,13 @@ class RegistroAgua extends DataClass implements Insertable<RegistroAgua> {
 
   RegistroAgua copyWith({
     String? id,
+    String? pacienteId,
     DateTime? registradoEm,
     int? ml,
     bool? sincronizado,
   }) => RegistroAgua(
     id: id ?? this.id,
+    pacienteId: pacienteId ?? this.pacienteId,
     registradoEm: registradoEm ?? this.registradoEm,
     ml: ml ?? this.ml,
     sincronizado: sincronizado ?? this.sincronizado,
@@ -1702,6 +1890,9 @@ class RegistroAgua extends DataClass implements Insertable<RegistroAgua> {
   RegistroAgua copyWithCompanion(AguaCompanion data) {
     return RegistroAgua(
       id: data.id.present ? data.id.value : this.id,
+      pacienteId: data.pacienteId.present
+          ? data.pacienteId.value
+          : this.pacienteId,
       registradoEm: data.registradoEm.present
           ? data.registradoEm.value
           : this.registradoEm,
@@ -1716,6 +1907,7 @@ class RegistroAgua extends DataClass implements Insertable<RegistroAgua> {
   String toString() {
     return (StringBuffer('RegistroAgua(')
           ..write('id: $id, ')
+          ..write('pacienteId: $pacienteId, ')
           ..write('registradoEm: $registradoEm, ')
           ..write('ml: $ml, ')
           ..write('sincronizado: $sincronizado')
@@ -1724,12 +1916,14 @@ class RegistroAgua extends DataClass implements Insertable<RegistroAgua> {
   }
 
   @override
-  int get hashCode => Object.hash(id, registradoEm, ml, sincronizado);
+  int get hashCode =>
+      Object.hash(id, pacienteId, registradoEm, ml, sincronizado);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is RegistroAgua &&
           other.id == this.id &&
+          other.pacienteId == this.pacienteId &&
           other.registradoEm == this.registradoEm &&
           other.ml == this.ml &&
           other.sincronizado == this.sincronizado);
@@ -1737,12 +1931,14 @@ class RegistroAgua extends DataClass implements Insertable<RegistroAgua> {
 
 class AguaCompanion extends UpdateCompanion<RegistroAgua> {
   final Value<String> id;
+  final Value<String> pacienteId;
   final Value<DateTime> registradoEm;
   final Value<int> ml;
   final Value<bool> sincronizado;
   final Value<int> rowid;
   const AguaCompanion({
     this.id = const Value.absent(),
+    this.pacienteId = const Value.absent(),
     this.registradoEm = const Value.absent(),
     this.ml = const Value.absent(),
     this.sincronizado = const Value.absent(),
@@ -1750,15 +1946,18 @@ class AguaCompanion extends UpdateCompanion<RegistroAgua> {
   });
   AguaCompanion.insert({
     required String id,
+    required String pacienteId,
     required DateTime registradoEm,
     required int ml,
     this.sincronizado = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
+       pacienteId = Value(pacienteId),
        registradoEm = Value(registradoEm),
        ml = Value(ml);
   static Insertable<RegistroAgua> custom({
     Expression<String>? id,
+    Expression<String>? pacienteId,
     Expression<DateTime>? registradoEm,
     Expression<int>? ml,
     Expression<bool>? sincronizado,
@@ -1766,6 +1965,7 @@ class AguaCompanion extends UpdateCompanion<RegistroAgua> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (pacienteId != null) 'paciente_id': pacienteId,
       if (registradoEm != null) 'registrado_em': registradoEm,
       if (ml != null) 'ml': ml,
       if (sincronizado != null) 'sincronizado': sincronizado,
@@ -1775,6 +1975,7 @@ class AguaCompanion extends UpdateCompanion<RegistroAgua> {
 
   AguaCompanion copyWith({
     Value<String>? id,
+    Value<String>? pacienteId,
     Value<DateTime>? registradoEm,
     Value<int>? ml,
     Value<bool>? sincronizado,
@@ -1782,6 +1983,7 @@ class AguaCompanion extends UpdateCompanion<RegistroAgua> {
   }) {
     return AguaCompanion(
       id: id ?? this.id,
+      pacienteId: pacienteId ?? this.pacienteId,
       registradoEm: registradoEm ?? this.registradoEm,
       ml: ml ?? this.ml,
       sincronizado: sincronizado ?? this.sincronizado,
@@ -1794,6 +1996,9 @@ class AguaCompanion extends UpdateCompanion<RegistroAgua> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (pacienteId.present) {
+      map['paciente_id'] = Variable<String>(pacienteId.value);
     }
     if (registradoEm.present) {
       map['registrado_em'] = Variable<DateTime>(registradoEm.value);
@@ -1814,6 +2019,7 @@ class AguaCompanion extends UpdateCompanion<RegistroAgua> {
   String toString() {
     return (StringBuffer('AguaCompanion(')
           ..write('id: $id, ')
+          ..write('pacienteId: $pacienteId, ')
           ..write('registradoEm: $registradoEm, ')
           ..write('ml: $ml, ')
           ..write('sincronizado: $sincronizado, ')
@@ -1840,6 +2046,17 @@ class $FilaTable extends Fila with TableInfo<$FilaTable, ItemFila> {
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'PRIMARY KEY AUTOINCREMENT',
     ),
+  );
+  static const VerificationMeta _pacienteIdMeta = const VerificationMeta(
+    'pacienteId',
+  );
+  @override
+  late final GeneratedColumn<String> pacienteId = GeneratedColumn<String>(
+    'paciente_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _tabelaMeta = const VerificationMeta('tabela');
   @override
@@ -1911,6 +2128,7 @@ class $FilaTable extends Fila with TableInfo<$FilaTable, ItemFila> {
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    pacienteId,
     tabela,
     registroId,
     operacao,
@@ -1932,6 +2150,14 @@ class $FilaTable extends Fila with TableInfo<$FilaTable, ItemFila> {
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('paciente_id')) {
+      context.handle(
+        _pacienteIdMeta,
+        pacienteId.isAcceptableOrUnknown(data['paciente_id']!, _pacienteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pacienteIdMeta);
     }
     if (data.containsKey('tabela')) {
       context.handle(
@@ -1990,6 +2216,10 @@ class $FilaTable extends Fila with TableInfo<$FilaTable, ItemFila> {
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      pacienteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paciente_id'],
+      )!,
       tabela: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}tabela'],
@@ -2025,6 +2255,7 @@ class $FilaTable extends Fila with TableInfo<$FilaTable, ItemFila> {
 
 class ItemFila extends DataClass implements Insertable<ItemFila> {
   final int id;
+  final String pacienteId;
   final String tabela;
   final String registroId;
 
@@ -2033,10 +2264,12 @@ class ItemFila extends DataClass implements Insertable<ItemFila> {
   final DateTime criadoEm;
   final int tentativas;
 
-  /// Registro ainda não existe no servidor (criado e nunca enviado).
+  /// Nenhuma tentativa de envio feita: o registro certamente não está no
+  /// servidor. Qualquer tentativa (mesmo sem resposta) zera este sinalizador.
   final bool novo;
   const ItemFila({
     required this.id,
+    required this.pacienteId,
     required this.tabela,
     required this.registroId,
     required this.operacao,
@@ -2048,6 +2281,7 @@ class ItemFila extends DataClass implements Insertable<ItemFila> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['paciente_id'] = Variable<String>(pacienteId);
     map['tabela'] = Variable<String>(tabela);
     map['registro_id'] = Variable<String>(registroId);
     map['operacao'] = Variable<String>(operacao);
@@ -2060,6 +2294,7 @@ class ItemFila extends DataClass implements Insertable<ItemFila> {
   FilaCompanion toCompanion(bool nullToAbsent) {
     return FilaCompanion(
       id: Value(id),
+      pacienteId: Value(pacienteId),
       tabela: Value(tabela),
       registroId: Value(registroId),
       operacao: Value(operacao),
@@ -2076,6 +2311,7 @@ class ItemFila extends DataClass implements Insertable<ItemFila> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ItemFila(
       id: serializer.fromJson<int>(json['id']),
+      pacienteId: serializer.fromJson<String>(json['pacienteId']),
       tabela: serializer.fromJson<String>(json['tabela']),
       registroId: serializer.fromJson<String>(json['registroId']),
       operacao: serializer.fromJson<String>(json['operacao']),
@@ -2089,6 +2325,7 @@ class ItemFila extends DataClass implements Insertable<ItemFila> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'pacienteId': serializer.toJson<String>(pacienteId),
       'tabela': serializer.toJson<String>(tabela),
       'registroId': serializer.toJson<String>(registroId),
       'operacao': serializer.toJson<String>(operacao),
@@ -2100,6 +2337,7 @@ class ItemFila extends DataClass implements Insertable<ItemFila> {
 
   ItemFila copyWith({
     int? id,
+    String? pacienteId,
     String? tabela,
     String? registroId,
     String? operacao,
@@ -2108,6 +2346,7 @@ class ItemFila extends DataClass implements Insertable<ItemFila> {
     bool? novo,
   }) => ItemFila(
     id: id ?? this.id,
+    pacienteId: pacienteId ?? this.pacienteId,
     tabela: tabela ?? this.tabela,
     registroId: registroId ?? this.registroId,
     operacao: operacao ?? this.operacao,
@@ -2118,6 +2357,9 @@ class ItemFila extends DataClass implements Insertable<ItemFila> {
   ItemFila copyWithCompanion(FilaCompanion data) {
     return ItemFila(
       id: data.id.present ? data.id.value : this.id,
+      pacienteId: data.pacienteId.present
+          ? data.pacienteId.value
+          : this.pacienteId,
       tabela: data.tabela.present ? data.tabela.value : this.tabela,
       registroId: data.registroId.present
           ? data.registroId.value
@@ -2135,6 +2377,7 @@ class ItemFila extends DataClass implements Insertable<ItemFila> {
   String toString() {
     return (StringBuffer('ItemFila(')
           ..write('id: $id, ')
+          ..write('pacienteId: $pacienteId, ')
           ..write('tabela: $tabela, ')
           ..write('registroId: $registroId, ')
           ..write('operacao: $operacao, ')
@@ -2146,13 +2389,22 @@ class ItemFila extends DataClass implements Insertable<ItemFila> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, tabela, registroId, operacao, criadoEm, tentativas, novo);
+  int get hashCode => Object.hash(
+    id,
+    pacienteId,
+    tabela,
+    registroId,
+    operacao,
+    criadoEm,
+    tentativas,
+    novo,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ItemFila &&
           other.id == this.id &&
+          other.pacienteId == this.pacienteId &&
           other.tabela == this.tabela &&
           other.registroId == this.registroId &&
           other.operacao == this.operacao &&
@@ -2163,6 +2415,7 @@ class ItemFila extends DataClass implements Insertable<ItemFila> {
 
 class FilaCompanion extends UpdateCompanion<ItemFila> {
   final Value<int> id;
+  final Value<String> pacienteId;
   final Value<String> tabela;
   final Value<String> registroId;
   final Value<String> operacao;
@@ -2171,6 +2424,7 @@ class FilaCompanion extends UpdateCompanion<ItemFila> {
   final Value<bool> novo;
   const FilaCompanion({
     this.id = const Value.absent(),
+    this.pacienteId = const Value.absent(),
     this.tabela = const Value.absent(),
     this.registroId = const Value.absent(),
     this.operacao = const Value.absent(),
@@ -2180,18 +2434,21 @@ class FilaCompanion extends UpdateCompanion<ItemFila> {
   });
   FilaCompanion.insert({
     this.id = const Value.absent(),
+    required String pacienteId,
     required String tabela,
     required String registroId,
     required String operacao,
     required DateTime criadoEm,
     this.tentativas = const Value.absent(),
     this.novo = const Value.absent(),
-  }) : tabela = Value(tabela),
+  }) : pacienteId = Value(pacienteId),
+       tabela = Value(tabela),
        registroId = Value(registroId),
        operacao = Value(operacao),
        criadoEm = Value(criadoEm);
   static Insertable<ItemFila> custom({
     Expression<int>? id,
+    Expression<String>? pacienteId,
     Expression<String>? tabela,
     Expression<String>? registroId,
     Expression<String>? operacao,
@@ -2201,6 +2458,7 @@ class FilaCompanion extends UpdateCompanion<ItemFila> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (pacienteId != null) 'paciente_id': pacienteId,
       if (tabela != null) 'tabela': tabela,
       if (registroId != null) 'registro_id': registroId,
       if (operacao != null) 'operacao': operacao,
@@ -2212,6 +2470,7 @@ class FilaCompanion extends UpdateCompanion<ItemFila> {
 
   FilaCompanion copyWith({
     Value<int>? id,
+    Value<String>? pacienteId,
     Value<String>? tabela,
     Value<String>? registroId,
     Value<String>? operacao,
@@ -2221,6 +2480,7 @@ class FilaCompanion extends UpdateCompanion<ItemFila> {
   }) {
     return FilaCompanion(
       id: id ?? this.id,
+      pacienteId: pacienteId ?? this.pacienteId,
       tabela: tabela ?? this.tabela,
       registroId: registroId ?? this.registroId,
       operacao: operacao ?? this.operacao,
@@ -2235,6 +2495,9 @@ class FilaCompanion extends UpdateCompanion<ItemFila> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (pacienteId.present) {
+      map['paciente_id'] = Variable<String>(pacienteId.value);
     }
     if (tabela.present) {
       map['tabela'] = Variable<String>(tabela.value);
@@ -2261,6 +2524,7 @@ class FilaCompanion extends UpdateCompanion<ItemFila> {
   String toString() {
     return (StringBuffer('FilaCompanion(')
           ..write('id: $id, ')
+          ..write('pacienteId: $pacienteId, ')
           ..write('tabela: $tabela, ')
           ..write('registroId: $registroId, ')
           ..write('operacao: $operacao, ')
@@ -2963,6 +3227,7 @@ abstract class _$BancoLocal extends GeneratedDatabase {
 
 typedef $$AplicacoesTableCreateCompanionBuilder = AplicacoesCompanion Function({
   required String id,
+  required String pacienteId,
   required DateTime aplicadaEm,
   required String doseTexto,
   required LocalAplicacao local,
@@ -2971,6 +3236,7 @@ typedef $$AplicacoesTableCreateCompanionBuilder = AplicacoesCompanion Function({
 });
 typedef $$AplicacoesTableUpdateCompanionBuilder = AplicacoesCompanion Function({
   Value<String> id,
+  Value<String> pacienteId,
   Value<DateTime> aplicadaEm,
   Value<String> doseTexto,
   Value<LocalAplicacao> local,
@@ -2989,6 +3255,11 @@ class $$AplicacoesTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3028,6 +3299,11 @@ class $$AplicacoesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get aplicadaEm => $composableBuilder(
     column: $table.aplicadaEm,
     builder: (column) => ColumnOrderings(column),
@@ -3060,6 +3336,11 @@ class $$AplicacoesTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get aplicadaEm => $composableBuilder(
     column: $table.aplicadaEm,
@@ -3110,6 +3391,7 @@ class $$AplicacoesTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> pacienteId = const Value.absent(),
                 Value<DateTime> aplicadaEm = const Value.absent(),
                 Value<String> doseTexto = const Value.absent(),
                 Value<LocalAplicacao> local = const Value.absent(),
@@ -3117,6 +3399,7 @@ class $$AplicacoesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => AplicacoesCompanion(
                 id: id,
+                pacienteId: pacienteId,
                 aplicadaEm: aplicadaEm,
                 doseTexto: doseTexto,
                 local: local,
@@ -3126,6 +3409,7 @@ class $$AplicacoesTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                required String pacienteId,
                 required DateTime aplicadaEm,
                 required String doseTexto,
                 required LocalAplicacao local,
@@ -3133,6 +3417,7 @@ class $$AplicacoesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => AplicacoesCompanion.insert(
                 id: id,
+                pacienteId: pacienteId,
                 aplicadaEm: aplicadaEm,
                 doseTexto: doseTexto,
                 local: local,
@@ -3172,6 +3457,7 @@ typedef $$AplicacoesTableProcessedTableManager =
     >;
 typedef $$SintomasTableCreateCompanionBuilder = SintomasCompanion Function({
   required String id,
+  required String pacienteId,
   required DateTime dia,
   Value<int?> nausea,
   Value<int?> vomito,
@@ -3188,6 +3474,7 @@ typedef $$SintomasTableCreateCompanionBuilder = SintomasCompanion Function({
 });
 typedef $$SintomasTableUpdateCompanionBuilder = SintomasCompanion Function({
   Value<String> id,
+  Value<String> pacienteId,
   Value<DateTime> dia,
   Value<int?> nausea,
   Value<int?> vomito,
@@ -3214,6 +3501,11 @@ class $$SintomasTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3293,6 +3585,11 @@ class $$SintomasTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get dia => $composableBuilder(
     column: $table.dia,
     builder: (column) => ColumnOrderings(column),
@@ -3366,6 +3663,11 @@ class $$SintomasTableAnnotationComposer
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
+  GeneratedColumn<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get dia =>
       $composableBuilder(column: $table.dia, builder: (column) => column);
 
@@ -3438,6 +3740,7 @@ class $$SintomasTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> pacienteId = const Value.absent(),
                 Value<DateTime> dia = const Value.absent(),
                 Value<int?> nausea = const Value.absent(),
                 Value<int?> vomito = const Value.absent(),
@@ -3453,6 +3756,7 @@ class $$SintomasTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => SintomasCompanion(
                 id: id,
+                pacienteId: pacienteId,
                 dia: dia,
                 nausea: nausea,
                 vomito: vomito,
@@ -3470,6 +3774,7 @@ class $$SintomasTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                required String pacienteId,
                 required DateTime dia,
                 Value<int?> nausea = const Value.absent(),
                 Value<int?> vomito = const Value.absent(),
@@ -3485,6 +3790,7 @@ class $$SintomasTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => SintomasCompanion.insert(
                 id: id,
+                pacienteId: pacienteId,
                 dia: dia,
                 nausea: nausea,
                 vomito: vomito,
@@ -3532,6 +3838,7 @@ typedef $$SintomasTableProcessedTableManager =
     >;
 typedef $$PesosTableCreateCompanionBuilder = PesosCompanion Function({
   required String id,
+  required String pacienteId,
   required DateTime medidoEm,
   required double pesoKg,
   Value<double?> cinturaCm,
@@ -3540,6 +3847,7 @@ typedef $$PesosTableCreateCompanionBuilder = PesosCompanion Function({
 });
 typedef $$PesosTableUpdateCompanionBuilder = PesosCompanion Function({
   Value<String> id,
+  Value<String> pacienteId,
   Value<DateTime> medidoEm,
   Value<double> pesoKg,
   Value<double?> cinturaCm,
@@ -3557,6 +3865,11 @@ class $$PesosTableFilterComposer extends Composer<_$BancoLocal, $PesosTable> {
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3594,6 +3907,11 @@ class $$PesosTableOrderingComposer extends Composer<_$BancoLocal, $PesosTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get medidoEm => $composableBuilder(
     column: $table.medidoEm,
     builder: (column) => ColumnOrderings(column),
@@ -3626,6 +3944,11 @@ class $$PesosTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get medidoEm =>
       $composableBuilder(column: $table.medidoEm, builder: (column) => column);
@@ -3671,6 +3994,7 @@ class $$PesosTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> pacienteId = const Value.absent(),
                 Value<DateTime> medidoEm = const Value.absent(),
                 Value<double> pesoKg = const Value.absent(),
                 Value<double?> cinturaCm = const Value.absent(),
@@ -3678,6 +4002,7 @@ class $$PesosTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => PesosCompanion(
                 id: id,
+                pacienteId: pacienteId,
                 medidoEm: medidoEm,
                 pesoKg: pesoKg,
                 cinturaCm: cinturaCm,
@@ -3687,6 +4012,7 @@ class $$PesosTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                required String pacienteId,
                 required DateTime medidoEm,
                 required double pesoKg,
                 Value<double?> cinturaCm = const Value.absent(),
@@ -3694,6 +4020,7 @@ class $$PesosTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => PesosCompanion.insert(
                 id: id,
+                pacienteId: pacienteId,
                 medidoEm: medidoEm,
                 pesoKg: pesoKg,
                 cinturaCm: cinturaCm,
@@ -3729,6 +4056,7 @@ typedef $$PesosTableProcessedTableManager =
     >;
 typedef $$AguaTableCreateCompanionBuilder = AguaCompanion Function({
   required String id,
+  required String pacienteId,
   required DateTime registradoEm,
   required int ml,
   Value<bool> sincronizado,
@@ -3736,6 +4064,7 @@ typedef $$AguaTableCreateCompanionBuilder = AguaCompanion Function({
 });
 typedef $$AguaTableUpdateCompanionBuilder = AguaCompanion Function({
   Value<String> id,
+  Value<String> pacienteId,
   Value<DateTime> registradoEm,
   Value<int> ml,
   Value<bool> sincronizado,
@@ -3752,6 +4081,11 @@ class $$AguaTableFilterComposer extends Composer<_$BancoLocal, $AguaTable> {
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3784,6 +4118,11 @@ class $$AguaTableOrderingComposer extends Composer<_$BancoLocal, $AguaTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get registradoEm => $composableBuilder(
     column: $table.registradoEm,
     builder: (column) => ColumnOrderings(column),
@@ -3810,6 +4149,11 @@ class $$AguaTableAnnotationComposer extends Composer<_$BancoLocal, $AguaTable> {
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get registradoEm => $composableBuilder(
     column: $table.registradoEm,
@@ -3857,12 +4201,14 @@ class $$AguaTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> pacienteId = const Value.absent(),
                 Value<DateTime> registradoEm = const Value.absent(),
                 Value<int> ml = const Value.absent(),
                 Value<bool> sincronizado = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AguaCompanion(
                 id: id,
+                pacienteId: pacienteId,
                 registradoEm: registradoEm,
                 ml: ml,
                 sincronizado: sincronizado,
@@ -3871,12 +4217,14 @@ class $$AguaTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                required String pacienteId,
                 required DateTime registradoEm,
                 required int ml,
                 Value<bool> sincronizado = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AguaCompanion.insert(
                 id: id,
+                pacienteId: pacienteId,
                 registradoEm: registradoEm,
                 ml: ml,
                 sincronizado: sincronizado,
@@ -3915,6 +4263,7 @@ typedef $$AguaTableProcessedTableManager =
     >;
 typedef $$FilaTableCreateCompanionBuilder = FilaCompanion Function({
   Value<int> id,
+  required String pacienteId,
   required String tabela,
   required String registroId,
   required String operacao,
@@ -3924,6 +4273,7 @@ typedef $$FilaTableCreateCompanionBuilder = FilaCompanion Function({
 });
 typedef $$FilaTableUpdateCompanionBuilder = FilaCompanion Function({
   Value<int> id,
+  Value<String> pacienteId,
   Value<String> tabela,
   Value<String> registroId,
   Value<String> operacao,
@@ -3942,6 +4292,11 @@ class $$FilaTableFilterComposer extends Composer<_$BancoLocal, $FilaTable> {
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3989,6 +4344,11 @@ class $$FilaTableOrderingComposer extends Composer<_$BancoLocal, $FilaTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get tabela => $composableBuilder(
     column: $table.tabela,
     builder: (column) => ColumnOrderings(column),
@@ -4030,6 +4390,11 @@ class $$FilaTableAnnotationComposer extends Composer<_$BancoLocal, $FilaTable> {
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get pacienteId => $composableBuilder(
+    column: $table.pacienteId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get tabela =>
       $composableBuilder(column: $table.tabela, builder: (column) => column);
@@ -4083,6 +4448,7 @@ class $$FilaTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<String> pacienteId = const Value.absent(),
                 Value<String> tabela = const Value.absent(),
                 Value<String> registroId = const Value.absent(),
                 Value<String> operacao = const Value.absent(),
@@ -4091,6 +4457,7 @@ class $$FilaTableTableManager
                 Value<bool> novo = const Value.absent(),
               }) => FilaCompanion(
                 id: id,
+                pacienteId: pacienteId,
                 tabela: tabela,
                 registroId: registroId,
                 operacao: operacao,
@@ -4101,6 +4468,7 @@ class $$FilaTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                required String pacienteId,
                 required String tabela,
                 required String registroId,
                 required String operacao,
@@ -4109,6 +4477,7 @@ class $$FilaTableTableManager
                 Value<bool> novo = const Value.absent(),
               }) => FilaCompanion.insert(
                 id: id,
+                pacienteId: pacienteId,
                 tabela: tabela,
                 registroId: registroId,
                 operacao: operacao,

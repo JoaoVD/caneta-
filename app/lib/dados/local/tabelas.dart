@@ -27,12 +27,14 @@ class ListaTextoConversor extends TypeConverter<List<String>, String> {
   String toSql(List<String> value) => jsonEncode(value);
 }
 
-// Obs.: `paciente_id` não é guardado localmente (um paciente por aparelho);
-// o sincronizador injeta o id do paciente atual ao enviar.
+// `pacienteId` é o dono do registro, gravado ao salvar. O envio usa o valor
+// guardado (nunca o paciente logado na hora), e só envia o que é do paciente
+// atual: troca de conta não leva dado de um paciente para outro.
 
 @DataClassName('Aplicacao')
 class Aplicacoes extends Table {
   TextColumn get id => text()();
+  TextColumn get pacienteId => text()();
   DateTimeColumn get aplicadaEm => dateTime()();
   TextColumn get doseTexto => text()();
   TextColumn get local => text().map(const LocalAplicacaoConversor())();
@@ -45,7 +47,8 @@ class Aplicacoes extends Table {
 @DataClassName('Sintoma')
 class Sintomas extends Table {
   TextColumn get id => text()();
-  DateTimeColumn get dia => dateTime().unique()();
+  TextColumn get pacienteId => text()();
+  DateTimeColumn get dia => dateTime()();
   IntColumn get nausea => integer().nullable()();
   IntColumn get vomito => integer().nullable()();
   IntColumn get intestinoPreso => integer().nullable()();
@@ -62,11 +65,17 @@ class Sintomas extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {pacienteId, dia},
+  ];
 }
 
 @DataClassName('Peso')
 class Pesos extends Table {
   TextColumn get id => text()();
+  TextColumn get pacienteId => text()();
   DateTimeColumn get medidoEm => dateTime()();
   RealColumn get pesoKg => real()();
   RealColumn get cinturaCm => real().nullable()();
@@ -79,6 +88,7 @@ class Pesos extends Table {
 @DataClassName('RegistroAgua')
 class Agua extends Table {
   TextColumn get id => text()();
+  TextColumn get pacienteId => text()();
   DateTimeColumn get registradoEm => dateTime()();
   IntColumn get ml => integer()();
   BoolColumn get sincronizado => boolean().withDefault(const Constant(false))();
@@ -91,6 +101,7 @@ class Agua extends Table {
 @DataClassName('ItemFila')
 class Fila extends Table {
   IntColumn get id => integer().autoIncrement()();
+  TextColumn get pacienteId => text()();
   TextColumn get tabela => text()();
   TextColumn get registroId => text()();
 
@@ -99,7 +110,8 @@ class Fila extends Table {
   DateTimeColumn get criadoEm => dateTime()();
   IntColumn get tentativas => integer().withDefault(const Constant(0))();
 
-  /// Registro ainda não existe no servidor (criado e nunca enviado).
+  /// Nenhuma tentativa de envio feita: o registro certamente não está no
+  /// servidor. Qualquer tentativa (mesmo sem resposta) zera este sinalizador.
   BoolColumn get novo => boolean().withDefault(const Constant(false))();
 }
 

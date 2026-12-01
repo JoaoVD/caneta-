@@ -32,7 +32,7 @@ class Sincronizador {
     if (_emAndamento) {
       return ResultadoSync(
         enviados: 0,
-        pendentes: await _banco.contarFila(),
+        pendentes: await _banco.contarFila(paciente: _pacienteAtual()),
         falhas: 0,
       );
     }
@@ -40,7 +40,8 @@ class Sincronizador {
     var enviados = 0;
     var falhas = 0;
     try {
-      for (final item in await _banco.filaOrdenada()) {
+      final paciente = _pacienteAtual();
+      for (final item in await _banco.filaOrdenada(paciente: paciente)) {
         // Pode ter sido substituído/removido por uma edição durante a rodada.
         if (!await _banco.itemNaFila(item.id)) continue;
         try {
@@ -57,7 +58,7 @@ class Sincronizador {
     }
     return ResultadoSync(
       enviados: enviados,
-      pendentes: await _banco.contarFila(),
+      pendentes: await _banco.contarFila(paciente: _pacienteAtual()),
       falhas: falhas,
     );
   }
@@ -69,16 +70,23 @@ class Sincronizador {
       await _banco.removerItem(item.id);
       return true;
     }
-    final linha = await _banco.linhaAtual(item.tabela, item.registroId);
-    if (linha == null) {
-      await _banco.removerItem(item.id);
-      return false;
+    final Map<String, dynamic> json;
+    final String conflito;
+    try {
+      final linha = await _banco.linhaAtual(item.tabela, item.registroId);
+      if (linha == null) {
+        await _banco.removerItem(item.id);
+        return false;
+      }
+      json = paraJson(linha);
+      conflito = onConflictDe(item.tabela);
+    } on Object catch (e) {
+      // Falha local ao montar o envio: repetir não adianta.
+      throw ErroPermanente('local', e.runtimeType.toString());
     }
-    await _remoto.upsert(
-      item.tabela,
-      paraJson(linha, _pacienteAtual()),
-      onConflict: onConflictDe(item.tabela),
-    );
+    // Daqui em diante o servidor pode ter gravado mesmo sem resposta.
+    await _banco.marcarTentativaDeEnvio(item.id);
+    await _remoto.upsert(item.tabela, json, onConflict: conflito);
     await _banco.removerItem(item.id);
     // Se houve edição durante o envio, há novo item e a linha segue pendente.
     if (!await _banco.registroTemPendencia(item.tabela, item.registroId)) {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/sync/remoto.dart';
 import 'package:caneta_plus/dados/sync/sincronizador.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -10,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 class RemotoFalso extends Mock implements Remoto {}
 
 const _paciente = '11111111-1111-4111-8111-111111111111';
+const _outro = '22222222-2222-4222-8222-222222222222';
 const _id1 = 'aaaaaaaa-0000-4000-8000-000000000001';
 const _id2 = 'aaaaaaaa-0000-4000-8000-000000000002';
 const _id3 = 'aaaaaaaa-0000-4000-8000-000000000003';
@@ -18,15 +20,17 @@ void main() {
   late BancoLocal banco;
   late RemotoFalso remoto;
   late Sincronizador sync;
+  var atual = _paciente;
 
   setUp(() {
-    banco = BancoLocal.emMemoria();
+    atual = _paciente;
+    banco = BancoLocal.emMemoria(pacienteAtual: () => atual);
     remoto = RemotoFalso();
     when(
       () => remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
     ).thenAnswer((_) async {});
     when(() => remoto.excluir(any(), any())).thenAnswer((_) async {});
-    sync = Sincronizador(banco, remoto, pacienteAtual: () => _paciente);
+    sync = Sincronizador(banco, remoto, pacienteAtual: () => atual);
   });
 
   tearDown(() => banco.close());
@@ -212,14 +216,136 @@ void main() {
       },
     );
 
-    test('exceção desconhecida é tratada como rede (nada se perde)', () async {
+    test(
+      'item que não monta o envio (erro local) é permanente e não trava a fila',
+      () async {
+        await banco
+            .into(banco.fila)
+            .insert(
+              FilaCompanion.insert(
+                pacienteId: _paciente,
+                tabela: 'tabela_inexistente',
+                registroId: 'x',
+                operacao: 'upsert',
+                criadoEm: DateTime.utc(2026, 12, 1),
+              ),
+            );
+        await agua(_id1, 100);
+
+        final r = await sync.sincronizar();
+
+        expect((r.enviados, r.falhas, r.pendentes), (1, 1, 1));
+        expect((await banco.filaOrdenada()).single.tentativas, 1);
+      },
+    );
+
+    test(
+      'rejeição do servidor com código de dado (22P02) não trava a fila',
+      () async {
+        await agua(_id1, 100);
+        await agua(_id2, 200);
+        when(
+          () =>
+              remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+        ).thenAnswer((i) async {
+          if ((i.positionalArguments[1] as Map)['id'] == _id1) {
+            throw classificarErro(
+              PostgrestException(message: 'm', code: '22P02'),
+            );
+          }
+        });
+        final r = await sync.sincronizar();
+        expect((r.enviados, r.falhas, r.pendentes), (1, 1, 1));
+      },
+    );
+  });
+
+  group('dono do registro', () {
+    test('troca de conta: nada do paciente A é enviado como B', () async {
+      await agua(_id1, 100);
+      await banco.salvarSintoma(dia: DateTime(2026, 12, 1), nausea: 2);
+      atual = _outro;
+
+      final r = await sync.sincronizar();
+
+      expect((r.enviados, r.pendentes), (0, 0));
+      verifyNever(
+        () => remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+      );
+      expect(
+        await banco.todasAgua(),
+        isEmpty,
+        reason: 'UI só vê o paciente atual',
+      );
+      expect(await banco.contarFila(), 2, reason: 'A continua pendente');
+
+      atual = _paciente; // A volta: o que ficou pendente é enviado como A
+      final r2 = await sync.sincronizar();
+      expect(r2.enviados, 2);
+      final linhas = verify(
+        () => remoto.upsert(
+          any(),
+          captureAny(),
+          onConflict: any(named: 'onConflict'),
+        ),
+      ).captured.cast<Map<String, dynamic>>();
+      expect(linhas.map((l) => l['paciente_id']), everyElement(_paciente));
+    });
+
+    test('sintoma do mesmo dia para outro paciente é outro registro', () async {
+      final a = await banco.salvarSintoma(
+        dia: DateTime(2026, 12, 1),
+        nausea: 1,
+      );
+      atual = _outro;
+      final b = await banco.salvarSintoma(
+        dia: DateTime(2026, 12, 1),
+        nausea: 2,
+      );
+      expect(b, isNot(a));
+    });
+  });
+
+  group('exclusão com envio incerto', () {
+    test('upsert chegou ao servidor mas a resposta se perdeu: excluir ainda envia o delete', () async {
       await agua(_id1, 100);
       when(
         () => remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
-      ).thenThrow(StateError('inesperado'));
+      ).thenThrow(const ErroRede('resposta perdida'));
+      await sync.sincronizar();
+
+      await banco.excluir('agua', _id1);
+      expect(await banco.contarFila(), 1);
+
+      when(
+        () => remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+      ).thenAnswer((_) async {});
       final r = await sync.sincronizar();
-      expect((r.enviados, r.pendentes), (0, 1));
+
+      expect(r.enviados, 1);
+      verify(() => remoto.excluir('agua', _id1)).called(1);
     });
+
+    test(
+      'excluir enquanto o upsert aguarda a rede também envia o delete',
+      () async {
+        await agua(_id1, 100);
+        final liberar = Completer<void>();
+        when(
+          () =>
+              remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+        ).thenAnswer((_) => liberar.future);
+        final envio = sync.sincronizar();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        await banco.excluir('agua', _id1);
+        liberar.complete();
+        await envio;
+        await sync.sincronizar();
+
+        verify(() => remoto.excluir('agua', _id1)).called(1);
+      },
+    );
   });
 
   group('coalescência da fila', () {

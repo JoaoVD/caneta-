@@ -21,9 +21,13 @@ abstract final class NomeTabela {
   tables: [Aplicacoes, Sintomas, Pesos, Agua, Fila, FalhasSync, Cache],
 )
 class BancoLocal extends _$BancoLocal {
-  BancoLocal(super.e);
+  /// [pacienteAtual] dá o dono gravado em cada registro novo.
+  BancoLocal(super.e, {required this._pacienteAtual});
 
-  factory BancoLocal.emMemoria() => BancoLocal(NativeDatabase.memory());
+  factory BancoLocal.emMemoria({required String Function() pacienteAtual}) =>
+      BancoLocal(NativeDatabase.memory(), pacienteAtual: pacienteAtual);
+
+  final String Function() _pacienteAtual;
 
   @override
   int get schemaVersion => 1;
@@ -45,12 +49,18 @@ class BancoLocal extends _$BancoLocal {
     await into(aplicacoes).insertOnConflictUpdate(
       AplicacoesCompanion.insert(
         id: id,
+        pacienteId: _pacienteAtual(),
         aplicadaEm: aplicadaEm.toUtc(),
         doseTexto: doseTexto,
         local: local,
       ),
     );
-    await _enfileirarUpsert(NomeTabela.aplicacoes, id, novo: !existe);
+    await _enfileirarUpsert(
+      NomeTabela.aplicacoes,
+      id,
+      _pacienteAtual(),
+      novo: !existe,
+    );
   });
 
   /// Um sintoma por dia: se o dia já existe, reaproveita o id. Devolve o id.
@@ -68,13 +78,16 @@ class BancoLocal extends _$BancoLocal {
     String? nota,
   }) => transaction(() async {
     final d = soData(dia);
-    final atual = await (select(
-      sintomas,
-    )..where((s) => s.dia.equals(d))).getSingleOrNull();
+    final dono = _pacienteAtual();
+    final atual =
+        await (select(sintomas)
+              ..where((s) => s.dia.equals(d) & s.pacienteId.equals(dono)))
+            .getSingleOrNull();
     final id = atual?.id ?? novoId();
     await into(sintomas).insertOnConflictUpdate(
       SintomasCompanion.insert(
         id: id,
+        pacienteId: dono,
         dia: d,
         nausea: Value(nausea),
         vomito: Value(vomito),
@@ -88,7 +101,7 @@ class BancoLocal extends _$BancoLocal {
         nota: Value(nota),
       ),
     );
-    await _enfileirarUpsert(NomeTabela.sintomas, id, novo: atual == null);
+    await _enfileirarUpsert(NomeTabela.sintomas, id, dono, novo: atual == null);
     return id;
   });
 
@@ -102,12 +115,18 @@ class BancoLocal extends _$BancoLocal {
     await into(pesos).insertOnConflictUpdate(
       PesosCompanion.insert(
         id: id,
+        pacienteId: _pacienteAtual(),
         medidoEm: soData(medidoEm),
         pesoKg: pesoKg,
         cinturaCm: Value(cinturaCm),
       ),
     );
-    await _enfileirarUpsert(NomeTabela.pesos, id, novo: !existe);
+    await _enfileirarUpsert(
+      NomeTabela.pesos,
+      id,
+      _pacienteAtual(),
+      novo: !existe,
+    );
   });
 
   Future<void> salvarAgua({
@@ -117,15 +136,29 @@ class BancoLocal extends _$BancoLocal {
   }) => transaction(() async {
     final existe = await _existe(agua, agua.id, id);
     await into(agua).insertOnConflictUpdate(
-      AguaCompanion.insert(id: id, registradoEm: registradoEm.toUtc(), ml: ml),
+      AguaCompanion.insert(
+        id: id,
+        pacienteId: _pacienteAtual(),
+        registradoEm: registradoEm.toUtc(),
+        ml: ml,
+      ),
     );
-    await _enfileirarUpsert(NomeTabela.agua, id, novo: !existe);
+    await _enfileirarUpsert(
+      NomeTabela.agua,
+      id,
+      _pacienteAtual(),
+      novo: !existe,
+    );
   });
 
   /// Remove o registro localmente. Se ele nunca chegou ao servidor, nada é
   /// enviado; senão só o delete fica na fila.
   Future<void> excluir(String tabela, String id) => transaction(() async {
     final pendente = await _itemPendente(tabela, id);
+    final dono =
+        donoDe(await linhaAtual(tabela, id)) ??
+        pendente?.pacienteId ??
+        _pacienteAtual();
     await (delete(
       fila,
     )..where((f) => f.tabela.equals(tabela) & f.registroId.equals(id))).go();
@@ -144,6 +177,7 @@ class BancoLocal extends _$BancoLocal {
     if (pendente != null && pendente.novo) return;
     await into(fila).insert(
       FilaCompanion.insert(
+        pacienteId: dono,
         tabela: tabela,
         registroId: id,
         operacao: 'delete',
@@ -163,7 +197,8 @@ class BancoLocal extends _$BancoLocal {
   /// item herda `novo` se o anterior ainda era uma criação não enviada.
   Future<void> _enfileirarUpsert(
     String tabela,
-    String id, {
+    String id,
+    String dono, {
     required bool novo,
   }) async {
     final pendente = await _itemPendente(tabela, id);
@@ -172,6 +207,7 @@ class BancoLocal extends _$BancoLocal {
     )..where((f) => f.tabela.equals(tabela) & f.registroId.equals(id))).go();
     await into(fila).insert(
       FilaCompanion.insert(
+        pacienteId: dono,
         tabela: tabela,
         registroId: id,
         operacao: 'upsert',
@@ -192,10 +228,33 @@ class BancoLocal extends _$BancoLocal {
     return linha != null;
   }
 
-  Future<List<ItemFila>> filaOrdenada() =>
-      (select(fila)..orderBy([(f) => OrderingTerm.asc(f.id)])).get();
+  /// Itens da fila em ordem de id; com [paciente], só os desse dono.
+  Future<List<ItemFila>> filaOrdenada({String? paciente}) =>
+      (select(fila)
+            ..where(
+              (f) => paciente == null
+                  ? const Constant(true)
+                  : f.pacienteId.equals(paciente),
+            )
+            ..orderBy([(f) => OrderingTerm.asc(f.id)]))
+          .get();
 
-  Future<int> contarFila() async => (await select(fila).get()).length;
+  Future<int> contarFila({String? paciente}) async =>
+      (await filaOrdenada(paciente: paciente)).length;
+
+  /// Qualquer tentativa de envio pode ter chegado ao servidor.
+  Future<void> marcarTentativaDeEnvio(int id) =>
+      (update(fila)..where((f) => f.id.equals(id))).write(
+        const FilaCompanion(novo: Value(false)),
+      );
+
+  static String? donoDe(Object? linha) => switch (linha) {
+    Aplicacao a => a.pacienteId,
+    Sintoma s => s.pacienteId,
+    Peso p => p.pacienteId,
+    RegistroAgua g => g.pacienteId,
+    _ => null,
+  };
 
   Future<bool> itemNaFila(int id) async =>
       (await (select(fila)..where((f) => f.id.equals(id))).getSingleOrNull()) !=
@@ -231,7 +290,9 @@ class BancoLocal extends _$BancoLocal {
 
   // ---- Leitura (para sincronizador e telas) ----
 
-  Future<List<RegistroAgua>> todasAgua() => select(agua).get();
+  /// Água do paciente atual.
+  Future<List<RegistroAgua>> todasAgua() =>
+      (select(agua)..where((t) => t.pacienteId.equals(_pacienteAtual()))).get();
 
   /// Linha atual como objeto de dados, ou null se não existe mais.
   Future<Object?> linhaAtual(String tabela, String id) async {

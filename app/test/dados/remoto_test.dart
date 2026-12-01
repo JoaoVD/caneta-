@@ -12,8 +12,16 @@ void main() {
       expect(classificarErro(TimeoutException('x')), isA<ErroRede>());
     });
 
-    test('Postgrest 23xxx e 42501 viram ErroPermanente', () {
-      for (final codigo in ['23514', '23505', '42501']) {
+    test('Postgrest 22xxx, 23xxx, 42xxx e PGRST2xx viram ErroPermanente', () {
+      for (final codigo in [
+        '22P02',
+        '22003',
+        '23514',
+        '23505',
+        '42501',
+        '42703',
+        'PGRST204',
+      ]) {
         final e = classificarErro(
           PostgrestException(message: 'm', code: codigo),
         );
@@ -22,11 +30,14 @@ void main() {
       }
     });
 
-    test('Postgrest de outro código e erros desconhecidos viram ErroRede', () {
-      expect(
-        classificarErro(PostgrestException(message: 'm', code: '57014')),
-        isA<ErroRede>(),
-      );
+    test('auth, 5xx e erros desconhecidos viram ErroRede', () {
+      for (final codigo in ['57014', '53300', 'PGRST301', 'PGRST000']) {
+        expect(
+          classificarErro(PostgrestException(message: 'm', code: codigo)),
+          isA<ErroRede>(),
+          reason: codigo,
+        );
+      }
       expect(classificarErro(StateError('x')), isA<ErroRede>());
     });
 

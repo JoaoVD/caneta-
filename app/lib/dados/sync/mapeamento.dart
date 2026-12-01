@@ -9,14 +9,14 @@ String _data(DateTime d) {
 
 String _instante(DateTime d) => d.toUtc().toIso8601String();
 
-/// Linha local -> JSON do servidor (snake_case, enum do banco, datas
+/// Linha local -> JSON (com o dono guardado na linha) do servidor (snake_case, enum do banco, datas
 /// `YYYY-MM-DD`, instantes UTC ISO-8601).
-Map<String, dynamic> paraJson(Object linha, String pacienteId) {
+Map<String, dynamic> paraJson(Object linha) {
   switch (linha) {
     case Aplicacao a:
       return {
         'id': a.id,
-        'paciente_id': pacienteId,
+        'paciente_id': BancoLocal.donoDe(linha),
         'aplicada_em': _instante(a.aplicadaEm),
         'dose_texto': a.doseTexto,
         'local': a.local.valorBanco,
@@ -24,7 +24,7 @@ Map<String, dynamic> paraJson(Object linha, String pacienteId) {
     case Sintoma s:
       return {
         'id': s.id,
-        'paciente_id': pacienteId,
+        'paciente_id': BancoLocal.donoDe(linha),
         'dia': _data(s.dia),
         'nausea': s.nausea,
         'vomito': s.vomito,
@@ -40,7 +40,7 @@ Map<String, dynamic> paraJson(Object linha, String pacienteId) {
     case Peso p:
       return {
         'id': p.id,
-        'paciente_id': pacienteId,
+        'paciente_id': BancoLocal.donoDe(linha),
         'medido_em': _data(p.medidoEm),
         'peso_kg': p.pesoKg,
         'cintura_cm': p.cinturaCm,
@@ -48,7 +48,7 @@ Map<String, dynamic> paraJson(Object linha, String pacienteId) {
     case RegistroAgua g:
       return {
         'id': g.id,
-        'paciente_id': pacienteId,
+        'paciente_id': BancoLocal.donoDe(linha),
         'registrado_em': _instante(g.registradoEm),
         'ml': g.ml,
       };
