@@ -51,6 +51,9 @@ dependencies:
   google_sign_in: ^7.2.0
   sign_in_with_apple: ^8.2.0
   crypto: ^3.0.8
+  http: ^1.6.0
+  share_plus: ^13.3.1
+  purchases_flutter: ^12.1.0
 
 dev_dependencies:
   flutter_test:
@@ -65,7 +68,6 @@ dev_dependencies:
   mocktail: ^1.0.5
   drift_dev: ^2.35.3
   build_runner: ^2.17.1
-  http: ^1.6.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

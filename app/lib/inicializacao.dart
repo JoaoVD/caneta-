@@ -1,4 +1,12 @@
+import 'package:caneta_plus/dados/repositorios/editar_tratamento.dart';
+import 'package:caneta_plus/dados/repositorios/biblioteca_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/privacidade_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/relatorios_repositorio.dart';
+
 import 'dart:async';
+
+import 'package:caneta_plus/dados/repositorios/assinatura_repositorio.dart';
+
 import 'dart:developer' as dev;
 
 import 'package:caneta_plus/dados/conexao.dart';
@@ -201,18 +209,32 @@ final perfilDaContaProvider = Provider<void>((ref) {
 });
 
 /// Médicos vinculados: quando a conta fica `pronto` (ao abrir o app ou ao
-/// fim do onboarding), busca a lista e o próximo retorno e guarda no
+/// fim do onboarding), ao retomar ou recuperar conexão, busca o retorno e guarda no
 /// aparelho; um retorno novo reagenda os lembretes. Sem internet, fica a
 /// lista guardada; nunca lança erro.
 final medicosDaContaProvider = Provider<void>((ref) {
+  void atualizar() {
+    if (ref.read(estadoContaProvider).value == EstadoConta.pronto) {
+      unawaited(ref.read(vinculosRepositorioProvider).atualizar());
+    }
+  }
+
   ref.listen<EstadoConta?>(estadoContaProvider.select((e) => e.value), (
     antes,
     agora,
   ) {
     if (agora == EstadoConta.pronto && antes != EstadoConta.pronto) {
-      unawaited(ref.read(vinculosRepositorioProvider).atualizar());
+      atualizar();
     }
   }, fireImmediately: true);
+
+  ref.listen(semConexaoProvider, (antes, agora) {
+    if (antes?.value == true && agora.value == false) atualizar();
+  });
+  final voltas = ref.watch(cicloDeVidaProvider).listen((estado) {
+    if (estado == AppLifecycleState.resumed) atualizar();
+  });
+  ref.onDispose(voltas.cancel);
 });
 
 /// Monta o container do app: um [BancoLocal], um [Sincronizador] e a conta
@@ -235,6 +257,18 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
     bancoLocalProvider.overrideWithValue(banco),
     usuarioAtualProvider.overrideWithValue(usuario),
     contaRepositorioProvider.overrideWithValue(conta),
+    privacidadeRepositorioProvider.overrideWithValue(
+      PrivacidadeRepositorio(cliente),
+    ),
+    lerArtigosProvider.overrideWithValue(lerArtigosSupabase(cliente)),
+    encerrarTratamentoRemotoProvider.overrideWithValue((id) async {
+      final paciente = usuario();
+      if (paciente == null) throw StateError('Conta indisponível');
+      await cliente.rpc('encerrar_tratamento_registrado', params: {'p_id': id});
+      if (usuario() != paciente) return;
+      await container.read(tratamentoLocalProvider).limpar(paciente);
+      await container.read(reagendarLembretesProvider)();
+    }),
     onboardingRemotoProvider.overrideWithValue(
       OnboardingRemotoSupabase(cliente),
     ),
@@ -248,7 +282,13 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
     conteudoRemotoProvider.overrideWithValue(ConteudoRemotoSupabase(cliente)),
     historicoRemotoProvider.overrideWithValue(HistoricoRemotoSupabase(cliente)),
     lerNomePerfilProvider.overrideWithValue(lerNomePerfilSupabase(cliente)),
+    assinaturaRepositorioProvider.overrideWithValue(
+      AssinaturaRepositorio(cliente),
+    ),
     lerRotinaProvider.overrideWithValue(lerRotinaSupabase(cliente)),
+    relatoriosRepositorioProvider.overrideWithValue(
+      RelatoriosRepositorio(cliente),
+    ),
     aposRegistroProvider.overrideWith(
       (ref) =>
           () => ref.read(gatilhosSyncProvider).aposRegistro(),

@@ -78,6 +78,18 @@ void main() {
     expect(plugin.ativos.keys.toSet(), hasLength(8), reason: 'ids distintos');
   });
 
+  test('fim do tratamento cancela as aplicações e mantém o retorno', () async {
+    final retorno = DateTime(2026, 12, 10);
+    await lembretes.reagendar(_semanal(4), proximoRetorno: retorno);
+    expect(plugin.aplicacoes, isNotEmpty);
+
+    await lembretes.reagendar(null, proximoRetorno: retorno);
+    expect(
+      plugin.ativos.keys,
+      unorderedEquals([IdsLembrete.retornoAntes, IdsLembrete.retornoNoDia]),
+    );
+  });
+
   test('registrada um dia antes (semanal): nada para aquela quinta', () async {
     agora = tz.TZDateTime(sp, 2026, 12, 2, 21);
     await lembretes.reagendar(

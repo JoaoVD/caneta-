@@ -131,11 +131,11 @@ reset role;
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
 do $$ begin
-  assert (select count(*) from aplicacoes) = 2, 'M vê aplicações de A';
+  assert (select count(*) from aplicacoes) = 0, 'registro direto restrito ao titular';
   assert (select count(*) from aplicacoes where paciente_id = '00000000-0000-0000-0000-0000000000e2') = 0, 'M não vê aplicações de B';
-  assert (select count(*) from sintomas) = 2, 'M vê sintomas de A';
-  assert (select count(*) from pesos) = 3, 'M vê pesos de A';
-  assert (select count(*) from agua) = 3, 'M vê água de A';
+  assert (select count(*) from sintomas) = 0, 'registro direto restrito ao titular';
+  assert (select count(*) from pesos) = 0, 'registro direto restrito ao titular';
+  assert (select count(*) from agua) = 0, 'registro direto restrito ao titular';
   assert (select count(*) from sintomas where paciente_id = '00000000-0000-0000-0000-0000000000e2') = 0, 'M não vê sintomas de B';
   assert (select count(*) from pesos where paciente_id = '00000000-0000-0000-0000-0000000000e2') = 0, 'M não vê pesos de B';
   assert (select count(*) from agua where paciente_id = '00000000-0000-0000-0000-0000000000e2') = 0, 'M não vê água de B';

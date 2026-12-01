@@ -231,9 +231,12 @@ class VinculosRepositorio {
 
   /// Busca a lista no servidor e guarda. Sem conexão (ou qualquer erro),
   /// mantém a guardada e devolve false.
+  int _consulta = 0;
+
   Future<bool> atualizar() async {
     final id = _pacienteId;
     if (id == null) return false;
+    final consulta = ++_consulta;
     final List<MedicoVinculado> lista;
     try {
       lista = await _remoto.listar();
@@ -241,6 +244,7 @@ class VinculosRepositorio {
       dev.log('Médicos não atualizados: ${e.runtimeType}', name: 'caneta');
       return false;
     }
+    if (_pacienteId != id || consulta != _consulta) return false;
     await _guardar(id, lista);
     return true;
   }

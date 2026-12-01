@@ -31,7 +31,7 @@ Future<void> _ultimoReagendamento = Future.value();
 
 /// Reagenda os lembretes com o tratamento guardado no aparelho, a última
 /// aplicação registrada e o próximo retorno guardado ([RetornoLocal]). Sem
-/// tratamento, só cancela. Um de cada vez, e tudo é lido já na vez dele:
+/// tratamento, mantém apenas lembretes de retorno. Um de cada vez, e tudo é lido já na vez dele:
 /// um retorno gravado enquanto outro reagendamento roda nunca se perde.
 Future<void> reagendarComDadosDoAparelho({
   required Lembretes lembretes,
@@ -53,7 +53,7 @@ Future<void> _reagendar(
   String? pacienteId,
 ) async {
   final t = pacienteId == null ? null : await tratamentos.ler(pacienteId);
-  if (t == null) {
+  if (pacienteId == null) {
     await lembretes.cancelarTodos();
     return;
   }
@@ -61,7 +61,7 @@ Future<void> _reagendar(
   await lembretes.reagendar(
     t,
     ultimaAplicacao: ultima?.aplicadaEm,
-    proximoRetorno: await RetornoLocal(banco).ler(pacienteId!),
+    proximoRetorno: await RetornoLocal(banco).ler(pacienteId),
   );
 }
 

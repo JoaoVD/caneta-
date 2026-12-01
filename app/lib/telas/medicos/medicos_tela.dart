@@ -1,3 +1,5 @@
+import 'compartilhar_habitos.dart';
+
 import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dados/repositorios/vinculos_repositorio.dart';
 import 'package:caneta_plus/telas/comum/botoes.dart';
@@ -135,6 +137,7 @@ class _MedicosTelaState extends ConsumerState<MedicosTela> {
             hoje: hoje,
             aoDesvincular: () => _desvincular(m),
           ),
+          CompartilharHabitos(medico: m),
           const SizedBox(height: Espacos.s3),
         ],
         const SizedBox(height: Espacos.s2),
