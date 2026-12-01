@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'dados/repositorios/conta_repositorio.dart';
 import 'telas/caneta/caneta_tela.dart';
 import 'telas/carregando/carregando_tela.dart';
+import 'telas/agua/agua_tela.dart';
 import 'telas/boas_vindas/boas_vindas_tela.dart';
 import 'telas/conta/criar_conta_tela.dart';
 import 'telas/conta/entrar_tela.dart';
 import 'telas/onboarding/onboarding_controlador.dart';
 import 'telas/onboarding/onboarding_tela.dart';
+import 'telas/peso/peso_tela.dart';
 import 'telas/sintomas/sintomas_tela.dart';
 
 /// Tela provisória com o título da rota (as telas reais chegam nas próximas
@@ -124,8 +126,8 @@ GoRouter rotas(Ref ref) {
         path: '/sintomas',
         builder: (context, estado) => const SintomasTela(),
       ),
-      _rota('/peso', 'Peso'),
-      _rota('/agua', 'Água'),
+      GoRoute(path: '/peso', builder: (context, estado) => const PesoTela()),
+      GoRoute(path: '/agua', builder: (context, estado) => const AguaTela()),
       _rota('/medicos', 'Médicos'),
       _rota('/perfil', 'Perfil'),
       _rota('/em-breve', 'Em breve'),

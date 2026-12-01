@@ -121,28 +121,34 @@ class BancoLocal extends _$BancoLocal {
     return id;
   });
 
-  Future<void> salvarPeso({
+  /// Um peso por dia: se o dia já tem peso do paciente, a linha dele é
+  /// substituída (mantém o id; o mais novo vale). Devolve o id gravado.
+  Future<String> salvarPeso({
     required String id,
     required DateTime medidoEm,
     required double pesoKg,
     double? cinturaCm,
   }) => transaction(() async {
-    final existe = await _existe(pesos, pesos.id, id);
+    final d = soData(medidoEm);
+    final dono = _pacienteAtual();
+    final doDia =
+        await (select(pesos)
+              ..where((p) => p.medidoEm.equals(d) & p.pacienteId.equals(dono))
+              ..limit(1))
+            .getSingleOrNull();
+    final idFinal = doDia?.id ?? id;
+    final existe = doDia != null || await _existe(pesos, pesos.id, idFinal);
     await into(pesos).insertOnConflictUpdate(
       PesosCompanion.insert(
-        id: id,
-        pacienteId: _pacienteAtual(),
-        medidoEm: soData(medidoEm),
+        id: idFinal,
+        pacienteId: dono,
+        medidoEm: d,
         pesoKg: pesoKg,
         cinturaCm: Value(cinturaCm),
       ),
     );
-    await _enfileirarUpsert(
-      NomeTabela.pesos,
-      id,
-      _pacienteAtual(),
-      novo: !existe,
-    );
+    await _enfileirarUpsert(NomeTabela.pesos, idFinal, dono, novo: !existe);
+    return idFinal;
   });
 
   Future<void> salvarAgua({

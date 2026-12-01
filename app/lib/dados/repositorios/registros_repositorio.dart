@@ -4,6 +4,7 @@ import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dominio/datas.dart';
+import 'package:caneta_plus/dominio/meta_agua.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,10 +91,40 @@ class RegistrosRepositorio {
     _aposRegistro();
   }
 
-  Future<void> registrarAgua({required DateTime em, required int ml}) async {
-    await _banco.salvarAgua(id: BancoLocal.novoId(), registradoEm: em, ml: ml);
+  /// Cada toque é uma linha nova. Devolve o id (para desfazer).
+  Future<String> registrarAgua({required DateTime em, required int ml}) async {
+    final id = BancoLocal.novoId();
+    await _banco.salvarAgua(id: id, registradoEm: em, ml: ml);
+    _aposRegistro();
+    return id;
+  }
+
+  /// Remove o registro de água [id] (só ele). Se nunca foi enviado, some
+  /// também da fila; senão a exclusão vai para o servidor.
+  Future<void> desfazerAgua(String id) async {
+    await _banco.excluir(NomeTabela.agua, id);
     _aposRegistro();
   }
+
+  static String _chaveMeta(String paciente) => 'meta_agua:$paciente';
+
+  /// Meta de água ajustada pelo [paciente] (null = usar a sugerida). Fica
+  /// só neste aparelho.
+  Stream<int?> metaAguaAjustada({required String paciente}) =>
+      _banco.observarCache(_chaveMeta(paciente)).map((json) {
+        final ml = int.tryParse(json ?? '');
+        return ml != null && metaAjustadaValida(ml) ? ml : null;
+      });
+
+  /// [ml] entre 500 e 6000, em passos de 250.
+  Future<void> ajustarMetaAgua(int ml, {required String paciente}) async {
+    if (!metaAjustadaValida(ml)) throw ArgumentError.value(ml, 'ml');
+    await _banco.gravarCache(_chaveMeta(paciente), '$ml');
+  }
+
+  /// Apaga a meta ajustada: volta a valer a calculada.
+  Future<void> usarMetaSugerida({required String paciente}) =>
+      _banco.apagarCache(_chaveMeta(paciente));
 
   /// Mais recente primeiro; do [paciente] dado ou do atual.
   Stream<List<Aplicacao>> aplicacoes({String? paciente}) =>
@@ -138,4 +169,25 @@ final sintomaDeHojeProvider = FutureProvider.autoDispose<Sintoma?>((ref) {
   return ref
       .watch(registrosRepositorioProvider)
       .sintomaDoDia(hoje, paciente: id);
+});
+
+/// Pesos do paciente logado, mais recente primeiro.
+final pesosProvider = StreamProvider<List<Peso>>((ref) {
+  final id = ref.watch(pacienteIdAtualProvider);
+  if (id == null) return Stream.value(const []);
+  return ref.watch(registrosRepositorioProvider).pesos(paciente: id);
+});
+
+/// Registros de água do paciente logado, mais recente primeiro.
+final aguaProvider = StreamProvider<List<RegistroAgua>>((ref) {
+  final id = ref.watch(pacienteIdAtualProvider);
+  if (id == null) return Stream.value(const []);
+  return ref.watch(registrosRepositorioProvider).agua(paciente: id);
+});
+
+/// Meta de água ajustada pelo paciente logado (null = a sugerida).
+final metaAguaAjustadaProvider = StreamProvider<int?>((ref) {
+  final id = ref.watch(pacienteIdAtualProvider);
+  if (id == null) return Stream.value(null);
+  return ref.watch(registrosRepositorioProvider).metaAguaAjustada(paciente: id);
 });

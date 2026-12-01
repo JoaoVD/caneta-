@@ -152,6 +152,20 @@ void main() {
       expect(_tuplas(await lento.sinaisAlarme()), _seedSinais);
     });
   });
+
+  test('parâmetros observados: a cópia, completada pela embutida', () async {
+    final valores = repo.observarParametros();
+    expect(await valores.first, _seedParametros);
+    await banco.gravarCache(
+      ConteudoRepositorio.chaveParametros,
+      jsonEncode({'agua_ml_min': 1000, 'agua_ml_por_kg': 30}),
+    );
+    expect(await repo.observarParametros().first, {
+      'agua_ml_por_kg': 30.0,
+      'agua_ml_min': 1000.0,
+      'agua_ml_max': 3500.0,
+    });
+  });
 }
 
 class _RemotoParado implements ConteudoRemoto {

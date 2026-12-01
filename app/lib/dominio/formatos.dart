@@ -72,3 +72,30 @@ String rotuloFrequencia(Frequencia f) => switch (f) {
   Frequencia.semanal => 'semanal',
   Frequencia.diaria => 'diária',
 };
+
+/// "2.500" (ponto de milhar).
+String formatarMilhar(int n) {
+  final s = n.abs().toString();
+  final partes = <String>[];
+  for (var fim = s.length; fim > 0; fim -= 3) {
+    partes.insert(0, s.substring(fim - 3 < 0 ? 0 : fim - 3, fim));
+  }
+  return '${n < 0 ? '-' : ''}${partes.join('.')}';
+}
+
+/// "2.500 ml".
+String formatarMl(int ml) => '${formatarMilhar(ml)} ml';
+
+/// "84,6 kg" (sempre uma casa decimal).
+String formatarKg(double kg) =>
+    '${kg.toStringAsFixed(1).replaceAll('.', ',')} kg';
+
+/// "01/09".
+String formatarDiaMes(DateTime d) {
+  final l = d.toLocal();
+  return '${_doisDigitos(l.day)}/${_doisDigitos(l.month)}';
+}
+
+/// "92 cm" ou "92,5 cm".
+String formatarCm(double cm) =>
+    '${cm.toString().replaceAll(RegExp(r'\.0$'), '').replaceAll('.', ',')} cm';

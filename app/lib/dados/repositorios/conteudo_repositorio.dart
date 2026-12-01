@@ -108,6 +108,12 @@ class ConteudoRepositorio {
       .observarCache(chaveSinais)
       .map((j) => _sinaisDeJson(j) ?? sinaisAlarmeEmbutidos);
 
+  /// Parâmetros guardados, completados pela cópia embutida (nunca falta
+  /// uma chave), a cada mudança da cópia.
+  Stream<Map<String, double>> observarParametros() => _banco
+      .observarCache(chaveParametros)
+      .map((j) => {...parametrosEmbutidos, ...?_parametrosDeJson(j)});
+
   Future<void> _atualizarSinais() => _seguro('sinais de alarme', () async {
     final linhas = await _remoto.sinaisAlarme().timeout(limite);
     final json = jsonEncode([
@@ -206,4 +212,10 @@ final conteudoRepositorioProvider = Provider<ConteudoRepositorio>(
 /// sozinha quando chega uma nova do servidor. Conteúdo global.
 final sinaisAlarmeProvider = StreamProvider<List<SinalAlarme>>(
   (ref) => ref.watch(conteudoRepositorioProvider).observarSinaisAlarme(),
+);
+
+/// Parâmetros (meta de água) para a tela: a cópia local completada pela
+/// embutida, atualizada sozinha quando chega uma nova do servidor.
+final parametrosProvider = StreamProvider<Map<String, double>>(
+  (ref) => ref.watch(conteudoRepositorioProvider).observarParametros(),
 );

@@ -2,7 +2,7 @@
 
 Telas aprovadas: Boas-vindas, Seu tratamento, Hoje (Main), Caneta e Sintomas (`design/telas/`). Esta lista traz os textos visíveis no app que **não** aparecem nelas. Alguns vêm do plano ou do spec (marcados *plano*/*spec*). Os outros foram escritos durante a implementação e precisam de revisão de conteúdo e tom antes do lançamento. Os textos jurídicos precisam também de revisão legal.
 
-Levantamento até a Task 8 (commit da fix round 1 da Task 8). Fonte: busca de textos em `app/lib/telas`, `app/lib/notificacoes`, `app/lib/dados/repositorios` e `app/lib/dominio`, comparada com o texto das telas aprovadas.
+Levantamento até a Task 8 (commit da fix round 1 da Task 8); seções de Peso e Água acrescentadas na Task 9. Fonte: busca de textos em `app/lib/telas`, `app/lib/notificacoes`, `app/lib/dados/repositorios` e `app/lib/dominio`, comparada com o texto das telas aprovadas.
 
 ## Regra de conteúdo (nova)
 
@@ -96,6 +96,28 @@ Levantamento até a Task 8 (commit da fix round 1 da Task 8). Fonte: busca de te
 - "Registro salvo." · "Não foi possível salvar. Tente de novo." · "Não foi possível abrir o telefone. Ligue para o 192."
 - Rótulo acessível dos botões 0–3: "<Sintoma>: N de 3".
 - "Ligar 192" *plano*. O aviso usa o `textoAlarme` aprovado.
+
+## Peso (`telas/peso/`) — sem tela aprovada
+
+Tom neutro: nenhuma comemoração, nenhum "você perdeu X kg", nenhuma cor de "bom" ou "ruim" no gráfico (linha em `primary`).
+
+- Título "Peso" · campos "Peso (kg)" e "Cintura (cm, opcional)".
+- "Data: hoje" / "Data: <terça, 1 de dezembro>" · "Alterar data".
+- "Um registro por dia: salvar de novo substitui."
+- "Salvar peso" · "Peso salvo." · "Não foi possível salvar. Tente de novo."
+- Validações: "Informe um peso entre 30 e 400 kg." · "Informe uma cintura entre 40 e 250 cm." (no onboarding o texto do peso é outro: "Informe o peso em kg, entre 30 e 400." — alinhar).
+- Gráfico: "Últimas 12 semanas" · "Nenhum peso registrado ainda." · linhas "01/12 · 84,6 kg · cintura 92 cm".
+- Rótulo acessível do gráfico: "Peso de 84,6 kg em 01/09 a 80,2 kg em 01/12" (um ponto: "Peso de 80,2 kg em 01/12").
+
+## Água (`telas/agua/`) — sem tela aprovada
+
+- Título "Água" · "Hoje" · "950 de 2.500 ml" · rótulo acessível da barra: "Água de hoje".
+- Botões "+200 ml", "+250 ml", "+500 ml"; rótulos acessíveis "Adicionar 200 ml" etc.
+- Após o toque: "250 ml registrados." com a ação "Desfazer" (5 s) · "Registro desfeito." · "Não foi possível registrar. Tente de novo."
+- Origem da meta: "Sugerida pelo seu peso mais recente." · "Sugerida até você registrar seu peso." · "Meta ajustada por você." + "Sugerida: 2.500 ml".
+- "Se o seu médico indicou outra quantidade, ajuste a meta." (pensado para quem tem restrição de líquidos; revisar com o médico consultor).
+- "Ajustar meta" · "Usar meta sugerida".
+- Diálogo: "Meta de água" · "Diminuir 250 ml" / "Aumentar 250 ml" (dicas dos botões) · "Entre 500 e 6.000 ml." · "Cancelar" · "Salvar".
 
 ## Outros
 
