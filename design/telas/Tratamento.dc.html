@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Caneta+ — Seu tratamento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+label{font-size:13px;line-height:18px;font-weight:600}
+.f{display:flex;flex-direction:column;gap:6px}
+.in{box-sizing:border-box;width:100%;min-height:48px;border:1px solid #C7DAD6;border-radius:18px;background:#FFFFFF;padding:0 16px;font:500 16px 'Plus Jakarta Sans',sans-serif;color:#0F1F1D}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #C7DAD6;background:#FFFFFF;font:600 13px 'Plus Jakarta Sans',sans-serif;color:#0F1F1D}
+.on{background:#0F766E;border-color:#0F766E;color:#FFFFFF}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;padding:24px 20px 28px;background:#F4F9F8;font-family:'Plus Jakarta Sans',sans-serif;color:#0F1F1D;display:flex;flex-direction:column;gap:22px">
+<div style="display:flex;align-items:center;gap:12px">
+<a href="BoasVindas.dc.html" aria-label="Voltar" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:#FFFFFF;border:1px solid #E1ECEA"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F1F1D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:12px;font-weight:600;color:#4B5F5C">Passo 2 de 5</span>
+<div style="height:6px;border-radius:999px;background:#E1ECEA;overflow:hidden"><div style="width:40%;height:100%;background:#0F766E"></div></div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:26px;line-height:32px;font-weight:800;letter-spacing:-0.5px">Seu tratamento</h1>
+<p style="margin:0;font-size:15px;line-height:22px;color:#4B5F5C">Usamos isso só para lembrar você das aplicações. Nada aqui muda sua prescrição.</p>
+</div>
+<div class="f">
+<label>Qual medicamento você usa?</label>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<button class="chip on">Semaglutida</button><button class="chip">Tirzepatida</button><button class="chip">Liraglutida</button><button class="chip">Outro</button>
+</div>
+</div>
+<div class="f">
+<label for="dose">Dose atual prescrita</label>
+<input id="dose" class="in" value="0,5 mg">
+<span style="font-size:12px;line-height:16px;color:#4B5F5C">Copie da sua receita. O app nunca sugere nem altera doses.</span>
+</div>
+<div class="f">
+<label>Frequência</label>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#E3F2EF;padding:4px;border-radius:999px">
+<button class="chip" style="border:0;background:#FFFFFF;color:#0B5550">Semanal</button>
+<button class="chip" style="border:0;background:transparent;color:#0B5550">Diária</button>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<div class="f"><label for="dia">Dia da aplicação</label><input id="dia" class="in" value="Quinta-feira"></div>
+<div class="f"><label for="hora">Horário</label><input id="hora" class="in" value="20:00"></div>
+</div>
+<div class="f"><label for="inicio">Quando você começou?</label><input id="inicio" class="in" value="20/10/2026"></div>
+<div style="flex:1"></div>
+<a href="Main.dc.html" style="display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;background:#0F766E;color:#FFFFFF;font-size:16px;font-weight:700;text-decoration:none">Continuar</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
