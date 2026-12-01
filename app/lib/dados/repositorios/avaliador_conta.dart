@@ -70,7 +70,7 @@ class AvaliadorConta {
   final _assinaturas = <StreamSubscription<Object?>>[];
   Timer? _timer;
   int _sequencia = 0;
-  int _ultimaEmitida = 0;
+  String? _idUltimo;
   int _falhas = 0;
   EstadoConta? _ultimo;
   bool _fechado = false;
@@ -96,6 +96,11 @@ class AvaliadorConta {
     avaliar();
   }
 
+  /// Só a avaliação mais recente (e do usuário ainda logado) pode emitir,
+  /// gravar cache, sinalizar falha ou agendar nova tentativa.
+  bool _vale(int minha, String? id) =>
+      !_fechado && minha == _sequencia && _fonte.usuarioAtual() == id;
+
   Future<void> avaliar() async {
     if (_fechado) return;
     _timer?.cancel();
@@ -103,30 +108,32 @@ class AvaliadorConta {
     final id = _fonte.usuarioAtual();
     if (id == null) {
       _falhas = 0;
-      _emitir(minha, EstadoConta.deslogado);
+      _emitir(null, EstadoConta.deslogado);
       return;
     }
     try {
       final estado = await _fonte.consultar(id);
-      if (minha < _ultimaEmitida) return;
+      if (!_vale(minha, id)) return;
       try {
         await _fonte.gravarCache(id, estado);
       } catch (_) {
         // Cache é só reforço: falhar em gravar não muda o estado.
       }
+      if (!_vale(minha, id)) return;
       _falhas = 0;
-      _emitir(minha, estado);
+      _emitir(id, estado);
     } catch (_) {
-      if (minha < _ultimaEmitida || _fechado) return;
+      if (!_vale(minha, id)) return;
       EstadoConta? cache;
       try {
         cache = await _fonte.lerCache(id);
       } catch (_) {
         cache = null;
       }
-      if (minha < _ultimaEmitida || _fechado) return;
-      if (cache != null) _emitir(minha, cache);
-      if (cache == null && _ultimo == null && !_falhou.isClosed) {
+      if (!_vale(minha, id)) return;
+      if (cache != null) _emitir(id, cache);
+      // Sem estado conhecido para ESTE usuário (e sem cache): avisa.
+      if (cache == null && (_ultimo == null || _idUltimo != id)) {
         _falhou.add(true);
       }
       _agendar();
@@ -138,9 +145,9 @@ class AvaliadorConta {
     _timer = Timer(_atraso(_falhas++), avaliar);
   }
 
-  void _emitir(int sequencia, EstadoConta estado) {
+  void _emitir(String? id, EstadoConta estado) {
     if (_fechado) return;
-    _ultimaEmitida = sequencia;
+    _idUltimo = id;
     if (_ultimo != estado) {
       _ultimo = estado;
       _estados.add(estado);

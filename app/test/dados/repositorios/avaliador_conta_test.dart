@@ -107,6 +107,74 @@ void main() {
     expect(fonte.cache, EstadoConta.pronto);
   });
 
+  test('avaliações sobrepostas: só a mais recente emite (a antiga termina por último)', () async {
+    final lenta = Completer<EstadoConta>();
+    var n = 0;
+    fonte.consulta = (_) {
+      n++;
+      return n == 1 ? lenta.future : Future.value(EstadoConta.pronto);
+    };
+    final primeira = av.avaliar();
+    final segunda = av.avaliar();
+    await segunda;
+    lenta.complete(EstadoConta.onboardingPendente);
+    await primeira;
+    await _fluxo();
+    expect(emitidos, [EstadoConta.pronto]);
+    expect(fonte.gravados, [EstadoConta.pronto]);
+  });
+
+  test(
+    'falha de avaliação antiga não emite cache nem agenda nova tentativa',
+    () async {
+      final lenta = Completer<EstadoConta>();
+      var n = 0;
+      fonte.cache = EstadoConta.onboardingPendente;
+      fonte.consulta = (_) {
+        n++;
+        return n == 1 ? lenta.future : Future.value(EstadoConta.pronto);
+      };
+      final primeira = av.avaliar();
+      await av.avaliar();
+      lenta.completeError(Exception('offline'));
+      await primeira;
+      await _pausa();
+      expect(emitidos, [EstadoConta.pronto]);
+      expect(n, 2);
+    },
+  );
+
+  test('resultado lento do usuário A após troca para B nunca é emitido nem gravado', () async {
+    final lentaA = Completer<EstadoConta>();
+    fonte.usuario = 'A';
+    fonte.consulta = (id) =>
+        id == 'A' ? lentaA.future : Future.value(EstadoConta.deslogado);
+    final primeira = av.avaliar();
+    fonte.usuario = 'B';
+    fonte.consulta = (_) async => EstadoConta.onboardingPendente;
+    // Mesmo sem nova avaliação em curso, o id mudou: resultado de A é descartado.
+    lentaA.complete(EstadoConta.pronto);
+    await primeira;
+    await _fluxo();
+    expect(emitidos, isEmpty);
+    expect(fonte.gravados, isEmpty);
+  });
+
+  test(
+    'depois de deslogar, usuário novo offline sem cache sinaliza falha',
+    () async {
+      fonte.usuario = null;
+      await av.avaliar();
+      await _fluxo();
+      expect(emitidos, [EstadoConta.deslogado]);
+      fonte.usuario = 'B';
+      fonte.consulta = (_) => throw Exception('offline');
+      await av.avaliar();
+      await _fluxo();
+      expect(falhas.last, isTrue);
+    },
+  );
+
   test('quando a conexão volta, reavalia', () async {
     final conn = StreamController<List<ConnectivityResult>>();
     addTearDown(conn.close);
