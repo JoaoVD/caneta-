@@ -35,8 +35,9 @@ class _AssinaturaTelaState extends ConsumerState<AssinaturaTela> {
       if (!mounted) return;
       if (e is PlatformException &&
           PurchasesErrorHelper.getErrorCode(e) ==
-              PurchasesErrorCode.purchaseCancelledError)
+              PurchasesErrorCode.purchaseCancelledError) {
         return;
+      }
       final mensagem = e is ErroAssinatura
           ? e.mensagem
           : 'Não foi possível concluir. Tente novamente.';

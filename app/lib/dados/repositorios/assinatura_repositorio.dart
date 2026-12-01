@@ -25,8 +25,9 @@ class AssinaturaRepositorio {
 
   Future<void> comprarNaLoja(String plano) => _operarLoja((usuario) async {
     final pacote = _titularDosPacotes == usuario ? _pacotes[plano] : null;
-    if (pacote == null)
+    if (pacote == null) {
       throw const ErroAssinatura('Plano indisponível na loja.');
+    }
     await _lojas.comprar(usuario, pacote);
   });
 

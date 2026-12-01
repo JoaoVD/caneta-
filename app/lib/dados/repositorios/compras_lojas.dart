@@ -33,9 +33,9 @@ class ComprasLojas {
     final oferta = (await Purchases.getOfferings()).current;
     if (oferta == null) return {};
     return {
-      if (oferta.monthly case final mensal?) 'mensal': mensal,
-      if (oferta.threeMonth case final trimestral?) 'trimestral': trimestral,
-      if (oferta.annual case final anual?) 'anual': anual,
+      'mensal': ?oferta.monthly,
+      'trimestral': ?oferta.threeMonth,
+      'anual': ?oferta.annual,
     };
   }
 
