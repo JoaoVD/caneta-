@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/dominio/onboarding.dart';
@@ -267,8 +268,6 @@ void main() {
       expect((await estado(c)).concluido, isTrue);
       expect(c.read(passoOnboardingProvider), 7);
       expect(amb.conta.chamadas, contains('reavaliar'));
-      final cache = await amb.banco.select(amb.banco.cache).get();
-      expect(cache.where((l) => l.chave.startsWith('onboarding:')), isEmpty);
     });
   });
 
@@ -281,4 +280,108 @@ void main() {
     final c2 = criar();
     expect((await estado(c2)).passo, 1);
   });
+
+  group('retomada sem rascunho local', () {
+    test('nada no servidor: passo 1', () async {
+      final c = criar();
+      expect((await estado(c)).passo, 1);
+    });
+
+    test('só o consentimento: começa no passo 2', () async {
+      amb.remoto.situacao = const ResumoServidor(consentimento: true);
+      final c = criar();
+      expect((await estado(c)).passo, 2);
+      expect(amb.remoto.de('consentimento'), isEmpty);
+    });
+
+    test('tratamento ativo no servidor: pula até o 4 e refazer o 3 usa o id '
+        'existente', () async {
+      amb.remoto.situacao = const ResumoServidor(
+        consentimento: true,
+        paciente: true,
+        tratamentoAtivoId: 'trat-servidor',
+      );
+      amb.remoto.tratamentoAtivoNoServidor = 'trat-servidor';
+      final c = criar();
+      final e = await estado(c);
+      expect(e.passo, 4);
+      expect(e.tratamentoId, 'trat-servidor');
+      await ctl(c).voltar();
+      await ctl(c).salvarTratamento(tratamentoValido);
+      expect(amb.remoto.de('tratamento').single['id'], 'trat-servidor');
+      expect((await estado(c)).passo, 4);
+    });
+
+    test('sem conexão para ler o servidor: passo 1', () async {
+      amb.remoto.erros['situacao'] = const ErroOnboarding.semConexao();
+      final c = criar();
+      expect((await estado(c)).passo, 1);
+    });
+  });
+
+  test(
+    'conflito de tratamento ativo (23505): lê o id ativo, repete e avança',
+    () async {
+      final c = criar();
+      await estado(c);
+      await ctl(c).aceitarConsentimento();
+      await ctl(c).salvarDados(dadosValidos);
+      amb.remoto.tratamentoAtivoNoServidor = 'trat-outro-aparelho';
+      await ctl(c).salvarTratamento(tratamentoValido);
+      expect(amb.remoto.de('tratamento').single['id'], 'trat-outro-aparelho');
+      expect(amb.remoto.leituras, contains('tratamentoAtivoId'));
+      expect((await estado(c)).passo, 4);
+      c.dispose();
+      final c2 = criar();
+      expect((await estado(c2)).tratamentoId, 'trat-outro-aparelho');
+    },
+  );
+
+  test(
+    'conflito sem tratamento ativo legível: erro e fica no passo 3',
+    () async {
+      final c = criar();
+      await estado(c);
+      await ctl(c).aceitarConsentimento();
+      await ctl(c).salvarDados(dadosValidos);
+      amb.remoto.erros['tratamento'] = const ConflitoTratamentoAtivo();
+      await expectLater(
+        ctl(c).salvarTratamento(tratamentoValido),
+        throwsA(isA<ErroOnboarding>()),
+      );
+      expect((await estado(c)).passo, 3);
+    },
+  );
+
+  test(
+    'concluir offline e reabrir: continua no fim, sem voltar ao passo 1 nem '
+    'registrar o consentimento de novo; com a conta pronta, apaga o rascunho',
+    () async {
+      final c1 = criar();
+      await estado(c1);
+      await ctl(c1).aceitarConsentimento();
+      await ctl(c1).salvarDados(dadosValidos);
+      await ctl(c1).salvarTratamento(tratamentoValido);
+      await ctl(c1).salvarAlimentacao(alimentacaoValida);
+      await ctl(c1).salvarTreino(treinoValido);
+      await ctl(c1).pularMedico();
+      await ctl(c1).concluir();
+      c1.dispose();
+
+      final c2 = criar();
+      final e = await estado(c2);
+      expect(e.passo, 7);
+      expect(e.concluido, isTrue);
+      expect(c2.read(onboardingEmAndamentoProvider), isFalse);
+      expect(amb.remoto.de('consentimento'), hasLength(1));
+
+      c2.listen(estadoContaProvider, (_, _) {});
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      amb.conta.emitir(EstadoConta.pronto);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await estado(c2);
+      final cache = await amb.banco.select(amb.banco.cache).get();
+      expect(cache.where((l) => l.chave.startsWith('onboarding:')), isEmpty);
+    },
+  );
 }

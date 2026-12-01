@@ -290,10 +290,6 @@ void main() {
       expect(amb.conta.chamadas, contains('reavaliar'));
       // Espera a conta ficar `pronto` (o roteador leva a /hoje).
       expect(find.bySemanticsLabel('Carregando'), findsOneWidget);
-      final cache = await tester.runAsync(
-        () => amb.banco.select(amb.banco.cache).get(),
-      );
-      expect(cache!.where((l) => l.chave.startsWith('onboarding:')), isEmpty);
     });
   });
 }

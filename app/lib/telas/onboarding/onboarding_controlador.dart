@@ -22,12 +22,13 @@ class EstadoOnboarding {
     this.concluido = false,
   });
 
-  factory EstadoOnboarding.inicial() => EstadoOnboarding(
-    passo: 1,
-    respostas: const {},
-    tratamentoId: BancoLocal.novoId(),
-    pesoId: BancoLocal.novoId(),
-  );
+  factory EstadoOnboarding.inicial({int passo = 1, String? tratamentoId}) =>
+      EstadoOnboarding(
+        passo: passo,
+        respostas: const {},
+        tratamentoId: tratamentoId ?? BancoLocal.novoId(),
+        pesoId: BancoLocal.novoId(),
+      );
 
   /// 1 a 7.
   final int passo;
@@ -41,7 +42,8 @@ class EstadoOnboarding {
   /// Id do primeiro peso (refazer o passo 2 atualiza o mesmo registro).
   final String pesoId;
 
-  /// Só em memória: passo 7 confirmado, esperando a conta ficar `pronto`.
+  /// Passo 7 confirmado, esperando a conta ficar `pronto` (o rascunho só é
+  /// apagado quando ela fica).
   final bool concluido;
 
   DadosBasicos? get dados => DadosBasicos.fromJson(respostas['dados']);
@@ -55,11 +57,12 @@ class EstadoOnboarding {
   EstadoOnboarding copiar({
     int? passo,
     Map<String, Object?>? respostas,
+    String? tratamentoId,
     bool? concluido,
   }) => EstadoOnboarding(
     passo: passo ?? this.passo,
     respostas: respostas ?? this.respostas,
-    tratamentoId: tratamentoId,
+    tratamentoId: tratamentoId ?? this.tratamentoId,
     pesoId: pesoId,
     concluido: concluido ?? this.concluido,
   );
@@ -69,6 +72,7 @@ class EstadoOnboarding {
     'respostas': respostas,
     'tratamento_id': tratamentoId,
     'peso_id': pesoId,
+    'concluido': concluido,
   });
 
   static EstadoOnboarding? deJson(String texto) {
@@ -81,6 +85,7 @@ class EstadoOnboarding {
         respostas: Map<String, Object?>.from(j['respostas'] as Map),
         tratamentoId: j['tratamento_id'] as String,
         pesoId: j['peso_id'] as String,
+        concluido: j['concluido'] == true,
       );
     } catch (_) {
       return null;
@@ -102,7 +107,7 @@ class OnboardingControlador extends AsyncNotifier<EstadoOnboarding> {
   @override
   Future<EstadoOnboarding> build() async {
     // Troca de conta (ou fim do onboarding) recarrega do cache do usuário.
-    ref.watch(estadoContaProvider.select((e) => e.value));
+    final conta = ref.watch(estadoContaProvider.select((e) => e.value));
     final id = ref.read(usuarioAtualProvider)();
     _pacienteId = id;
     if (id == null) return EstadoOnboarding.inicial();
@@ -110,9 +115,44 @@ class OnboardingControlador extends AsyncNotifier<EstadoOnboarding> {
     final linha = await (banco.select(
       banco.cache,
     )..where((c) => c.chave.equals(chave(id)))).getSingleOrNull();
-    return (linha == null ? null : EstadoOnboarding.deJson(linha.json)) ??
-        EstadoOnboarding.inicial();
+    final salvo = linha == null ? null : EstadoOnboarding.deJson(linha.json);
+    if (salvo != null && salvo.concluido && conta == EstadoConta.pronto) {
+      await _apagarRascunho(id);
+      return EstadoOnboarding.inicial();
+    }
+    if (salvo != null) return salvo;
+    if (conta == EstadoConta.pronto || conta == EstadoConta.deslogado) {
+      return EstadoOnboarding.inicial();
+    }
+    return _retomarDoServidor();
   }
+
+  /// Sem rascunho local (reinstalação, outro aparelho): começa no primeiro
+  /// passo que falta no servidor, reaproveitando o tratamento ativo.
+  /// Sem conexão, começa do passo 1 (que também precisa de conexão).
+  Future<EstadoOnboarding> _retomarDoServidor() async {
+    final ResumoServidor r;
+    try {
+      r = await _remoto.lerSituacao();
+    } catch (_) {
+      return EstadoOnboarding.inicial();
+    }
+    final passo = !r.consentimento
+        ? 1
+        : !r.paciente
+        ? 2
+        : r.tratamentoAtivoId == null
+        ? 3
+        : 4;
+    return EstadoOnboarding.inicial(
+      passo: passo,
+      tratamentoId: r.tratamentoAtivoId,
+    );
+  }
+
+  Future<void> _apagarRascunho(String id) => (_banco.delete(
+    _banco.cache,
+  )..where((c) => c.chave.equals(chave(id)))).go();
 
   EstadoOnboarding get _atual {
     final e = state.value;
@@ -159,7 +199,8 @@ class OnboardingControlador extends AsyncNotifier<EstadoOnboarding> {
     );
     await _gravar(comResposta);
     await enviar(comResposta);
-    await _gravar(comResposta.copiar(passo: passo + 1));
+    // `_atual`: o envio pode ter ajustado o estado (ex.: id do tratamento).
+    await _gravar(_atual.copiar(passo: passo + 1));
   }
 
   /// Passo 1. Nada de saúde é enviado antes disto dar certo.
@@ -193,8 +234,17 @@ class OnboardingControlador extends AsyncNotifier<EstadoOnboarding> {
     if (t.doseTexto.trim().isEmpty) {
       throw const ErroOnboarding(MsgOnboarding.dose);
     }
-    await _responder(3, 'tratamento', t.toJson(), (e) {
-      return _remoto.upsertTratamento(t.linhaTratamento(e.tratamentoId, _id));
+    await _responder(3, 'tratamento', t.toJson(), (e) async {
+      try {
+        await _remoto.upsertTratamento(t.linhaTratamento(e.tratamentoId, _id));
+      } on ConflitoTratamentoAtivo {
+        // Já há um tratamento ativo (outro aparelho, reinstalação): adota o
+        // id dele e repete uma vez.
+        final ativo = await _remoto.tratamentoAtivoId();
+        if (ativo == null) throw const ErroOnboarding.generico();
+        await _gravar(_atual.copiar(tratamentoId: ativo));
+        await _remoto.upsertTratamento(t.linhaTratamento(ativo, _id));
+      }
     });
   }
 
@@ -233,15 +283,13 @@ class OnboardingControlador extends AsyncNotifier<EstadoOnboarding> {
     await _gravar(_atual.copiar(passo: passo - 1));
   }
 
-  /// Passo 7: apaga o cache e pede para recalcular a conta (o roteador leva a
-  /// `/hoje` quando ela ficar `pronto`).
+  /// Passo 7: marca o rascunho como concluído e pede para recalcular a conta.
+  /// O rascunho só é apagado quando a conta for vista `pronto` (no `build`);
+  /// assim, reabrir offline não volta ao passo 1 nem repete o consentimento.
+  /// O roteador leva a `/hoje` quando a conta ficar `pronto`.
   Future<void> concluir() async {
     _exigirPasso(totalPassosOnboarding);
-    final id = _id;
-    await (_banco.delete(
-      _banco.cache,
-    )..where((c) => c.chave.equals(chave(id)))).go();
-    if (ref.mounted) state = AsyncData(_atual.copiar(concluido: true));
+    await _gravar(_atual.copiar(concluido: true));
     ref.read(contaRepositorioProvider).reavaliar();
   }
 }

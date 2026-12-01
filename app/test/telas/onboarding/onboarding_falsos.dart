@@ -13,6 +13,30 @@ class OnboardingRemotoFalso implements OnboardingRemoto {
   final chamadas = <(String, Map<String, Object?>)>[];
   final erros = <String, Object>{};
 
+  /// Leituras feitas (não entram em [chamadas], que são só gravações).
+  final leituras = <String>[];
+
+  /// O que já existe no servidor (para retomar sem rascunho local).
+  ResumoServidor situacao = const ResumoServidor();
+
+  /// Tratamento ativo de outro aparelho: upsert com outro id viola
+  /// `tratamentos_um_ativo` (23505).
+  String? tratamentoAtivoNoServidor;
+
+  @override
+  Future<ResumoServidor> lerSituacao() async {
+    final erro = erros['situacao'];
+    if (erro != null) throw erro;
+    leituras.add('situacao');
+    return situacao;
+  }
+
+  @override
+  Future<String?> tratamentoAtivoId() async {
+    leituras.add('tratamentoAtivoId');
+    return tratamentoAtivoNoServidor;
+  }
+
   Future<void> _registrar(String metodo, Map<String, Object?> linha) async {
     final erro = erros[metodo];
     if (erro != null) throw erro;
@@ -33,8 +57,13 @@ class OnboardingRemotoFalso implements OnboardingRemoto {
       _registrar('paciente', linha);
 
   @override
-  Future<void> upsertTratamento(Map<String, Object?> linha) =>
-      _registrar('tratamento', linha);
+  Future<void> upsertTratamento(Map<String, Object?> linha) async {
+    final ativo = tratamentoAtivoNoServidor;
+    if (ativo != null && linha['id'] != ativo) {
+      throw const ConflitoTratamentoAtivo();
+    }
+    await _registrar('tratamento', linha);
+  }
 
   @override
   Future<void> upsertPreferencias(Map<String, Object?> linha) =>
