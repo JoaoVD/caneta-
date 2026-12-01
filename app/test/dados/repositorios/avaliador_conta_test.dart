@@ -29,6 +29,26 @@ class _Fonte implements FonteConta {
   }
 }
 
+/// Fonte cuja leitura do usuário pode lançar (ex.: auth indisponível).
+class _FonteQueLanca implements FonteConta {
+  _FonteQueLanca(this._usuario);
+
+  final String Function() _usuario;
+  Future<EstadoConta> Function() consulta = () async => EstadoConta.pronto;
+
+  @override
+  String? usuarioAtual() => _usuario();
+
+  @override
+  Future<EstadoConta> consultar(String id) => consulta();
+
+  @override
+  Future<EstadoConta?> lerCache(String id) async => null;
+
+  @override
+  Future<void> gravarCache(String id, EstadoConta estado) async {}
+}
+
 Future<void> _fluxo() => Future<void>.delayed(Duration.zero);
 
 Future<void> _pausa() => Future<void>.delayed(const Duration(milliseconds: 30));
@@ -122,6 +142,74 @@ void main() {
     await _fluxo();
     expect(emitidos, [EstadoConta.pronto]);
     expect(fonte.gravados, [EstadoConta.pronto]);
+  });
+
+  group('a antiga termina enquanto a mais recente ainda espera', () {
+    late Completer<EstadoConta> primeira;
+    late Completer<EstadoConta> segunda;
+    late int consultas;
+
+    setUp(() {
+      primeira = Completer<EstadoConta>();
+      segunda = Completer<EstadoConta>();
+      consultas = 0;
+      fonte.consulta = (_) =>
+          ++consultas == 1 ? primeira.future : segunda.future;
+    });
+
+    Future<void> verificarSemEfeito(Future<void> antiga) async {
+      await antiga;
+      await _pausa();
+      expect(emitidos, isEmpty);
+      expect(fonte.gravados, isEmpty);
+      expect(falhas, isEmpty);
+      expect(consultas, 2, reason: 'nenhuma nova tentativa agendada');
+    }
+
+    Future<void> verificarMaisRecenteEmite(Future<void> recente) async {
+      segunda.complete(EstadoConta.pronto);
+      await recente;
+      await _fluxo();
+      expect(emitidos, [EstadoConta.pronto]);
+      expect(fonte.gravados, [EstadoConta.pronto]);
+      expect(falhas, [false]);
+    }
+
+    test('sucesso da antiga não tem efeito', () async {
+      final antiga = av.avaliar();
+      final recente = av.avaliar();
+      primeira.complete(EstadoConta.onboardingPendente);
+      await verificarSemEfeito(antiga);
+      await verificarMaisRecenteEmite(recente);
+    });
+
+    test('falha da antiga (com cache) não tem efeito', () async {
+      fonte.cache = EstadoConta.onboardingPendente;
+      final antiga = av.avaliar();
+      final recente = av.avaliar();
+      primeira.completeError(Exception('offline'));
+      await verificarSemEfeito(antiga);
+      await verificarMaisRecenteEmite(recente);
+    });
+  });
+
+  test('usuarioAtual que lança depois de uma falha descarta o resultado sem lançar', () async {
+    var chamadas = 0;
+    final fonteQueLanca = _FonteQueLanca(() {
+      if (++chamadas > 1) throw StateError('auth indisponível');
+      return 'u1';
+    });
+    final outro = AvaliadorConta(
+      fonteQueLanca,
+      atraso: (_) => const Duration(hours: 1),
+    );
+    final emitidosOutro = <EstadoConta>[];
+    outro.estados.listen(emitidosOutro.add);
+    addTearDown(outro.fechar);
+    fonteQueLanca.consulta = () => throw Exception('offline');
+    await outro.avaliar();
+    await _fluxo();
+    expect(emitidosOutro, isEmpty);
   });
 
   test(

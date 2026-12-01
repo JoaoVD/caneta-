@@ -1,0 +1,264 @@
+import 'dart:convert';
+
+import 'package:caneta_plus/dados/local/banco.dart';
+import 'package:caneta_plus/dados/providers.dart';
+import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
+import 'package:caneta_plus/dominio/modelos.dart';
+import 'package:caneta_plus/dominio/onboarding.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+const totalPassosOnboarding = 7;
+
+/// Onde o paciente está no onboarding e o que já respondeu. Fica no `Cache`
+/// local (chave `onboarding:<pacienteId>`) a cada mudança.
+class EstadoOnboarding {
+  const EstadoOnboarding({
+    required this.passo,
+    required this.respostas,
+    required this.tratamentoId,
+    required this.pesoId,
+    this.concluido = false,
+  });
+
+  factory EstadoOnboarding.inicial() => EstadoOnboarding(
+    passo: 1,
+    respostas: const {},
+    tratamentoId: BancoLocal.novoId(),
+    pesoId: BancoLocal.novoId(),
+  );
+
+  /// 1 a 7.
+  final int passo;
+
+  /// Respostas por passo: `dados`, `tratamento`, `alimentacao`, `treino`.
+  final Map<String, Object?> respostas;
+
+  /// UUID v4 gerado uma vez e reutilizado em cada upsert do tratamento.
+  final String tratamentoId;
+
+  /// Id do primeiro peso (refazer o passo 2 atualiza o mesmo registro).
+  final String pesoId;
+
+  /// Só em memória: passo 7 confirmado, esperando a conta ficar `pronto`.
+  final bool concluido;
+
+  DadosBasicos? get dados => DadosBasicos.fromJson(respostas['dados']);
+  DadosTratamento? get tratamento =>
+      DadosTratamento.fromJson(respostas['tratamento']);
+  PreferenciasAlimentacao? get alimentacao =>
+      PreferenciasAlimentacao.fromJson(respostas['alimentacao']);
+  PreferenciasTreino? get treino =>
+      PreferenciasTreino.fromJson(respostas['treino']);
+
+  EstadoOnboarding copiar({
+    int? passo,
+    Map<String, Object?>? respostas,
+    bool? concluido,
+  }) => EstadoOnboarding(
+    passo: passo ?? this.passo,
+    respostas: respostas ?? this.respostas,
+    tratamentoId: tratamentoId,
+    pesoId: pesoId,
+    concluido: concluido ?? this.concluido,
+  );
+
+  String paraJson() => jsonEncode({
+    'passo': passo,
+    'respostas': respostas,
+    'tratamento_id': tratamentoId,
+    'peso_id': pesoId,
+  });
+
+  static EstadoOnboarding? deJson(String texto) {
+    try {
+      final j = jsonDecode(texto) as Map<String, Object?>;
+      final passo = j['passo'] as int;
+      if (passo < 1 || passo > totalPassosOnboarding) return null;
+      return EstadoOnboarding(
+        passo: passo,
+        respostas: Map<String, Object?>.from(j['respostas'] as Map),
+        tratamentoId: j['tratamento_id'] as String,
+        pesoId: j['peso_id'] as String,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Conduz os 7 passos. Cada passo de 2 a 5 grava as respostas no cache antes
+/// do envio e só avança se o envio der certo; repetir um passo repete o mesmo
+/// upsert (mesmos ids), sem duplicar nada.
+class OnboardingControlador extends AsyncNotifier<EstadoOnboarding> {
+  String? _pacienteId;
+
+  BancoLocal get _banco => ref.read(bancoLocalProvider);
+  OnboardingRemoto get _remoto => ref.read(onboardingRemotoProvider);
+
+  static String chave(String pacienteId) => 'onboarding:$pacienteId';
+
+  @override
+  Future<EstadoOnboarding> build() async {
+    // Troca de conta (ou fim do onboarding) recarrega do cache do usuário.
+    ref.watch(estadoContaProvider.select((e) => e.value));
+    final id = ref.read(usuarioAtualProvider)();
+    _pacienteId = id;
+    if (id == null) return EstadoOnboarding.inicial();
+    final banco = _banco;
+    final linha = await (banco.select(
+      banco.cache,
+    )..where((c) => c.chave.equals(chave(id)))).getSingleOrNull();
+    return (linha == null ? null : EstadoOnboarding.deJson(linha.json)) ??
+        EstadoOnboarding.inicial();
+  }
+
+  EstadoOnboarding get _atual {
+    final e = state.value;
+    if (e == null) throw StateError('onboarding ainda não carregado');
+    return e;
+  }
+
+  String get _id {
+    final id = _pacienteId;
+    if (id == null) throw StateError('sem usuário logado');
+    return id;
+  }
+
+  Future<void> _gravar(EstadoOnboarding novo) async {
+    final id = _id;
+    await _banco
+        .into(_banco.cache)
+        .insertOnConflictUpdate(
+          CacheCompanion(
+            chave: Value(chave(id)),
+            json: Value(novo.paraJson()),
+            atualizadoEm: Value(DateTime.now().toUtc()),
+          ),
+        );
+    if (ref.mounted) state = AsyncData(novo);
+  }
+
+  void _exigirPasso(int passo) {
+    if (_atual.passo != passo) {
+      throw StateError('passo $passo fora de ordem (atual: ${_atual.passo})');
+    }
+  }
+
+  /// Guarda a resposta (sem avançar), executa o envio e então avança.
+  Future<void> _responder(
+    int passo,
+    String chaveResposta,
+    Map<String, Object?> resposta,
+    Future<void> Function(EstadoOnboarding) enviar,
+  ) async {
+    _exigirPasso(passo);
+    final comResposta = _atual.copiar(
+      respostas: {..._atual.respostas, chaveResposta: resposta},
+    );
+    await _gravar(comResposta);
+    await enviar(comResposta);
+    await _gravar(comResposta.copiar(passo: passo + 1));
+  }
+
+  /// Passo 1. Nada de saúde é enviado antes disto dar certo.
+  Future<void> aceitarConsentimento() async {
+    _exigirPasso(1);
+    await _remoto.registrarConsentimento();
+    await _gravar(_atual.copiar(passo: 2));
+  }
+
+  /// Passo 2: `pacientes` e o primeiro peso (fila local de sincronização).
+  Future<void> salvarDados(DadosBasicos d) async {
+    final erro = validarNascimento(d.nascimento, ref.read(relogioProvider)());
+    if (erro != null) throw ErroOnboarding(erro);
+    await _responder(2, 'dados', d.toJson(), (e) async {
+      await _remoto.upsertPaciente(d.linhaPaciente(_id));
+      await _banco.salvarPeso(
+        id: e.pesoId,
+        medidoEm: ref.read(relogioProvider)(),
+        pesoKg: d.pesoAtualKg,
+        cinturaCm: d.cinturaCm,
+      );
+      ref.read(aposRegistroProvider)();
+    });
+  }
+
+  /// Passo 3: `tratamentos`, sempre com o mesmo id.
+  Future<void> salvarTratamento(DadosTratamento t) async {
+    if (t.frequencia == Frequencia.semanal && t.diaSemana == null) {
+      throw const ErroOnboarding(MsgOnboarding.dia);
+    }
+    if (t.doseTexto.trim().isEmpty) {
+      throw const ErroOnboarding(MsgOnboarding.dose);
+    }
+    await _responder(3, 'tratamento', t.toJson(), (e) {
+      return _remoto.upsertTratamento(t.linhaTratamento(e.tratamentoId, _id));
+    });
+  }
+
+  /// Passo 4: só local (`preferencias` exige também os campos do treino).
+  Future<void> salvarAlimentacao(PreferenciasAlimentacao a) =>
+      _responder(4, 'alimentacao', a.toJson(), (_) async {});
+
+  /// Passo 5: `preferencias` completas, por `paciente_id`.
+  Future<void> salvarTreino(PreferenciasTreino t) => _responder(
+    5,
+    'treino',
+    t.toJson(),
+    (e) async {
+      final alimentacao = e.alimentacao;
+      if (alimentacao == null) throw StateError('alimentação ausente');
+      await _remoto.upsertPreferencias(linhaPreferencias(_id, alimentacao, t));
+    },
+  );
+
+  /// Passo 6 com código do médico.
+  Future<void> vincularMedico(String codigo) async {
+    _exigirPasso(6);
+    await ref.read(vincularMedicoProvider)(codigo.trim());
+    await _gravar(_atual.copiar(passo: 7));
+  }
+
+  Future<void> pularMedico() async {
+    _exigirPasso(6);
+    await _gravar(_atual.copiar(passo: 7));
+  }
+
+  /// Volta um passo para revisar (nunca ao consentimento, já registrado).
+  Future<void> voltar() async {
+    final passo = _atual.passo;
+    if (passo <= 2 || passo >= totalPassosOnboarding) return;
+    await _gravar(_atual.copiar(passo: passo - 1));
+  }
+
+  /// Passo 7: apaga o cache e pede para recalcular a conta (o roteador leva a
+  /// `/hoje` quando ela ficar `pronto`).
+  Future<void> concluir() async {
+    _exigirPasso(totalPassosOnboarding);
+    final id = _id;
+    await (_banco.delete(
+      _banco.cache,
+    )..where((c) => c.chave.equals(chave(id)))).go();
+    if (ref.mounted) state = AsyncData(_atual.copiar(concluido: true));
+    ref.read(contaRepositorioProvider).reavaliar();
+  }
+}
+
+final onboardingProvider =
+    AsyncNotifierProvider<OnboardingControlador, EstadoOnboarding>(
+      OnboardingControlador.new,
+    );
+
+/// Passo salvo do onboarding (1 se não há nada salvo).
+final passoOnboardingProvider = Provider<int>(
+  (ref) => ref.watch(onboardingProvider).value?.passo ?? 1,
+);
+
+/// Onboarding começado e não concluído neste aparelho: mesmo com a conta
+/// `pronto` (após o passo 5), o paciente termina os passos 6 e 7.
+final onboardingEmAndamentoProvider = Provider<bool>((ref) {
+  final e = ref.watch(onboardingProvider).value;
+  return e != null && e.passo > 1 && !e.concluido;
+});

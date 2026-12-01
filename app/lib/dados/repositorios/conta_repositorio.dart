@@ -9,8 +9,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Situação da conta no aparelho.
 ///
-/// `pronto` quando existem linhas em `pacientes`, `tratamentos` (ativo) e
-/// `preferencias`; logado sem isso, o onboarding ainda está pendente.
+/// `pronto` quando existem linhas em `pacientes`, `tratamentos` (ativo, ou
+/// seja, sem `encerrado_em`) e `preferencias`; logado sem isso, o onboarding
+/// ainda está pendente.
 enum EstadoConta { deslogado, onboardingPendente, pronto }
 
 abstract class ContaRepositorio {
@@ -62,7 +63,7 @@ String traduzirErroConta(Object erro) {
 }
 
 /// Consulta ao Supabase: `pronto` quando há linhas em `pacientes`,
-/// `tratamentos` (ativo) e `preferencias`.
+/// `tratamentos` (sem `encerrado_em`) e `preferencias`.
 class FonteContaSupabase implements FonteConta {
   FonteContaSupabase(this._cliente, this._cache);
 
@@ -80,7 +81,7 @@ class FonteContaSupabase implements FonteConta {
           .from('tratamentos')
           .select('id')
           .eq('paciente_id', id)
-          .eq('ativo', true)
+          .isFilter('encerrado_em', null)
           .limit(1),
       _cliente
           .from('preferencias')
@@ -189,6 +190,3 @@ final estadoContaProvider = StreamProvider<EstadoConta>(
 final falhaCarregamentoProvider = StreamProvider<bool>(
   (ref) => ref.watch(contaRepositorioProvider).falhaAoCarregar(),
 );
-
-/// Passo salvo do onboarding. Até existir o onboarding (Task 6), sempre 1.
-final passoOnboardingProvider = Provider<int>((ref) => 1);

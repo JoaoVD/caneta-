@@ -1,0 +1,284 @@
+import 'dart:io';
+
+import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
+import 'package:caneta_plus/dominio/modelos.dart';
+import 'package:caneta_plus/dominio/onboarding.dart';
+import 'package:caneta_plus/telas/onboarding/onboarding_controlador.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'onboarding_falsos.dart';
+
+void main() {
+  late AmbienteOnboarding amb;
+
+  setUp(() => amb = AmbienteOnboarding());
+  tearDown(() => amb.banco.close());
+
+  ProviderContainer criar() {
+    final c = ProviderContainer(overrides: amb.overrides);
+    addTearDown(c.dispose);
+    return c;
+  }
+
+  Future<EstadoOnboarding> estado(ProviderContainer c) =>
+      c.read(onboardingProvider.future);
+
+  OnboardingControlador ctl(ProviderContainer c) =>
+      c.read(onboardingProvider.notifier);
+
+  test('sem nada salvo começa no passo 1', () async {
+    final c = criar();
+    expect((await estado(c)).passo, 1);
+    expect(c.read(passoOnboardingProvider), 1);
+  });
+
+  test(
+    'consentimento chama registrar_consentimento e libera o passo 2',
+    () async {
+      final c = criar();
+      await estado(c);
+      await ctl(c).aceitarConsentimento();
+      expect(amb.remoto.chamadas.map((e) => e.$1), ['consentimento']);
+      expect((await estado(c)).passo, 2);
+    },
+  );
+
+  test('consentimento offline não avança e não envia nada de saúde', () async {
+    amb.remoto.erros['consentimento'] = const ErroOnboarding.semConexao();
+    final c = criar();
+    await estado(c);
+    await expectLater(
+      ctl(c).aceitarConsentimento(),
+      throwsA(
+        isA<ErroOnboarding>().having(
+          (e) => e.mensagem,
+          'mensagem',
+          'Sem conexão. Tente de novo quando estiver online.',
+        ),
+      ),
+    );
+    expect((await estado(c)).passo, 1);
+    await expectLater(ctl(c).salvarDados(dadosValidos), throwsStateError);
+    expect(amb.remoto.chamadas, isEmpty);
+  });
+
+  test(
+    'dados: upsert de pacientes por id e primeiro peso na fila local',
+    () async {
+      final c = criar();
+      await estado(c);
+      await ctl(c).aceitarConsentimento();
+      await ctl(c).salvarDados(dadosValidos);
+      expect(amb.remoto.de('paciente').single, {
+        'id': 'u1',
+        'data_nascimento': '1980-05-10',
+        'sexo': 'feminino',
+        'altura_cm': 165.0,
+        'peso_inicial_kg': null,
+        'cintura_cm': 95.0,
+      });
+      final pesos = await amb.banco.select(amb.banco.pesos).get();
+      expect(pesos.single.pesoKg, 82.5);
+      expect(await amb.banco.contarFila(), 1);
+      expect(amb.registrosAvisados, 1);
+      expect((await estado(c)).passo, 3);
+    },
+  );
+
+  test('menor de 18 é recusado e não avança', () async {
+    final c = criar();
+    await estado(c);
+    await ctl(c).aceitarConsentimento();
+    final menor = DadosBasicos(
+      sexo: Sexo.masculino,
+      nascimento: DateTime(2008, 12, 1),
+      alturaCm: 170,
+      pesoAtualKg: 70,
+    );
+    await expectLater(
+      ctl(c).salvarDados(menor),
+      throwsA(
+        isA<ErroOnboarding>().having(
+          (e) => e.mensagem,
+          'mensagem',
+          'O Caneta+ é para maiores de 18 anos.',
+        ),
+      ),
+    );
+    expect(amb.remoto.de('paciente'), isEmpty);
+    expect((await estado(c)).passo, 2);
+  });
+
+  test('frequência semanal sem dia é recusada; diária não exige dia', () async {
+    final c = criar();
+    await estado(c);
+    await ctl(c).aceitarConsentimento();
+    await ctl(c).salvarDados(dadosValidos);
+    final semDia = DadosTratamento(
+      medicamento: 'Semaglutida',
+      doseTexto: '0,25 mg',
+      frequencia: Frequencia.semanal,
+      horario: const TimeOfDayLocal(8, 0),
+      inicio: DateTime(2026, 11, 1),
+    );
+    await expectLater(
+      ctl(c).salvarTratamento(semDia),
+      throwsA(isA<ErroOnboarding>()),
+    );
+    expect((await estado(c)).passo, 3);
+    final diaria = DadosTratamento(
+      medicamento: 'Liraglutida',
+      doseTexto: '0,6 mg',
+      frequencia: Frequencia.diaria,
+      horario: const TimeOfDayLocal(8, 0),
+      inicio: DateTime(2026, 11, 1),
+    );
+    await ctl(c).salvarTratamento(diaria);
+    expect(amb.remoto.de('tratamento').single['dia_semana'], isNull);
+    expect((await estado(c)).passo, 4);
+  });
+
+  test(
+    'offline num passo: respostas ficam salvas e o passo não muda',
+    () async {
+      final c = criar();
+      await estado(c);
+      await ctl(c).aceitarConsentimento();
+      await ctl(c).salvarDados(dadosValidos);
+      amb.remoto.erros['tratamento'] = const ErroOnboarding.semConexao();
+      await expectLater(
+        ctl(c).salvarTratamento(tratamentoValido),
+        throwsA(isA<ErroOnboarding>()),
+      );
+      final e = await estado(c);
+      expect(e.passo, 3);
+      expect(e.tratamento?.doseTexto, '2,5 mg');
+    },
+  );
+
+  test('erro desconhecido vira mensagem genérica', () {
+    expect(
+      mensagemErroOnboarding(const SocketException('x')),
+      'Não foi possível concluir. Tente de novo.',
+    );
+  });
+
+  test('interromper no passo 4 e recriar: volta ao passo 4 com as respostas, e '
+      'refazer o tratamento usa o mesmo id', () async {
+    final c1 = criar();
+    await estado(c1);
+    await ctl(c1).aceitarConsentimento();
+    await ctl(c1).salvarDados(dadosValidos);
+    await ctl(c1).salvarTratamento(tratamentoValido);
+    final idOriginal = amb.remoto.de('tratamento').single['id'];
+    expect((await estado(c1)).passo, 4);
+    c1.dispose();
+
+    final c2 = criar();
+    final retomado = await estado(c2);
+    expect(retomado.passo, 4);
+    expect(c2.read(passoOnboardingProvider), 4);
+    expect(retomado.dados?.pesoAtualKg, 82.5);
+    expect(retomado.tratamento?.medicamento, 'Tirzepatida');
+    expect(retomado.tratamento?.diaSemana, 4);
+
+    await ctl(c2).voltar();
+    expect((await estado(c2)).passo, 3);
+    await ctl(c2).salvarTratamento(tratamentoValido);
+    final envios = amb.remoto.de('tratamento');
+    expect(envios, hasLength(2));
+    expect(envios.last['id'], idOriginal);
+    expect(envios.last['paciente_id'], 'u1');
+    expect(envios.last['dose_texto'], '2,5 mg');
+    expect(envios.last['horario'], '20:00:00');
+    expect(envios.last['inicio'], '2026-10-20');
+
+    // Refazer o passo 2 também não cria um segundo peso.
+    await ctl(c2).voltar();
+    await ctl(c2).voltar();
+    expect((await estado(c2)).passo, 2, reason: 'não volta ao consentimento');
+    await ctl(c2).salvarDados(dadosValidos);
+    expect(await amb.banco.select(amb.banco.pesos).get(), hasLength(1));
+  });
+
+  test(
+    'alimentação só salva local; treino envia preferências completas',
+    () async {
+      final c = criar();
+      await estado(c);
+      await ctl(c).aceitarConsentimento();
+      await ctl(c).salvarDados(dadosValidos);
+      await ctl(c).salvarTratamento(tratamentoValido);
+      await ctl(c).salvarAlimentacao(alimentacaoValida);
+      expect(amb.remoto.de('preferencias'), isEmpty);
+      expect((await estado(c)).passo, 5);
+      await ctl(c).salvarTreino(treinoValido);
+      expect(amb.remoto.de('preferencias').single, {
+        'paciente_id': 'u1',
+        'padrao_alimentar': 'vegetariano',
+        'restricoes': ['sem_lactose', 'alergia:amendoim'],
+        'orcamento': 'economico',
+        'refeicoes_por_dia': 4,
+        'local_treino': 'casa_sem_equipamento',
+        'nivel_treino': 'iniciante',
+        'dias_treino': 3,
+        'duracao_treino': 30,
+        'limitacoes': ['joelho'],
+      });
+      expect((await estado(c)).passo, 6);
+    },
+  );
+
+  group('passo 6 e conclusão', () {
+    Future<ProviderContainer> ateMedico() async {
+      final c = criar();
+      await estado(c);
+      await ctl(c).aceitarConsentimento();
+      await ctl(c).salvarDados(dadosValidos);
+      await ctl(c).salvarTratamento(tratamentoValido);
+      await ctl(c).salvarAlimentacao(alimentacaoValida);
+      await ctl(c).salvarTreino(treinoValido);
+      return c;
+    }
+
+    test('código chama a função injetada e vai ao passo 7', () async {
+      final c = await ateMedico();
+      await ctl(c).vincularMedico(' abc123 ');
+      expect(amb.codigos, ['abc123']);
+      expect((await estado(c)).passo, 7);
+    });
+
+    test('erro no código mantém o passo 6', () async {
+      final c = await ateMedico();
+      amb.erroVinculo = const ErroOnboarding('Código não encontrado.');
+      await expectLater(
+        ctl(c).vincularMedico('X'),
+        throwsA(isA<ErroOnboarding>()),
+      );
+      expect((await estado(c)).passo, 6);
+    });
+
+    test('pular vai ao 7; concluir apaga o cache e reavalia a conta', () async {
+      final c = await ateMedico();
+      await ctl(c).pularMedico();
+      expect((await estado(c)).passo, 7);
+      await ctl(c).concluir();
+      expect((await estado(c)).concluido, isTrue);
+      expect(c.read(passoOnboardingProvider), 7);
+      expect(amb.conta.chamadas, contains('reavaliar'));
+      final cache = await amb.banco.select(amb.banco.cache).get();
+      expect(cache.where((l) => l.chave.startsWith('onboarding:')), isEmpty);
+    });
+  });
+
+  test('cache é por usuário', () async {
+    final c1 = criar();
+    await estado(c1);
+    await ctl(c1).aceitarConsentimento();
+    c1.dispose();
+    amb.usuario = 'u2';
+    final c2 = criar();
+    expect((await estado(c2)).passo, 1);
+  });
+}

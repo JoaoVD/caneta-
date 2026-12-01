@@ -49,8 +49,8 @@ class CacheEstadoConta {
 
 /// Calcula o [EstadoConta] e o mantém atualizado: guarda o último sucesso no
 /// cache, usa o cache quando o servidor falha, tenta de novo com espera
-/// crescente e reavalia quando a conexão volta. Resultados mais antigos que o
-/// último emitido são descartados.
+/// crescente e reavalia quando a conexão volta. Só a avaliação mais recente,
+/// do usuário atual, tem efeito.
 class AvaliadorConta {
   AvaliadorConta(this._fonte, {Duration Function(int falhas)? atraso})
     : _atraso = atraso ?? atrasoPadrao;
@@ -98,8 +98,15 @@ class AvaliadorConta {
 
   /// Só a avaliação mais recente (e do usuário ainda logado) pode emitir,
   /// gravar cache, sinalizar falha ou agendar nova tentativa.
-  bool _vale(int minha, String? id) =>
-      !_fechado && minha == _sequencia && _fonte.usuarioAtual() == id;
+  /// Se não der para ler o usuário, o resultado é descartado.
+  bool _vale(int minha, String? id) {
+    if (_fechado || minha != _sequencia) return false;
+    try {
+      return _fonte.usuarioAtual() == id;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<void> avaliar() async {
     if (_fechado) return;
@@ -111,9 +118,14 @@ class AvaliadorConta {
       _emitir(null, EstadoConta.deslogado);
       return;
     }
+    EstadoConta? estado;
     try {
-      final estado = await _fonte.consultar(id);
-      if (!_vale(minha, id)) return;
+      estado = await _fonte.consultar(id);
+    } catch (_) {
+      estado = null;
+    }
+    if (!_vale(minha, id)) return;
+    if (estado != null) {
       try {
         await _fonte.gravarCache(id, estado);
       } catch (_) {
@@ -122,22 +134,21 @@ class AvaliadorConta {
       if (!_vale(minha, id)) return;
       _falhas = 0;
       _emitir(id, estado);
-    } catch (_) {
-      if (!_vale(minha, id)) return;
-      EstadoConta? cache;
-      try {
-        cache = await _fonte.lerCache(id);
-      } catch (_) {
-        cache = null;
-      }
-      if (!_vale(minha, id)) return;
-      if (cache != null) _emitir(id, cache);
-      // Sem estado conhecido para ESTE usuário (e sem cache): avisa.
-      if (cache == null && (_ultimo == null || _idUltimo != id)) {
-        _falhou.add(true);
-      }
-      _agendar();
+      return;
     }
+    EstadoConta? cache;
+    try {
+      cache = await _fonte.lerCache(id);
+    } catch (_) {
+      cache = null;
+    }
+    if (!_vale(minha, id)) return;
+    if (cache != null) _emitir(id, cache);
+    // Sem estado conhecido para ESTE usuário (e sem cache): avisa.
+    if (cache == null && (_ultimo == null || _idUltimo != id)) {
+      _falhou.add(true);
+    }
+    _agendar();
   }
 
   void _agendar() {

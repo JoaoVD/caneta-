@@ -1,3 +1,5 @@
+import 'package:caneta_plus/dados/local/banco.dart';
+import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/rotas.dart';
 import 'package:caneta_plus/tema/tema.dart';
@@ -10,7 +12,13 @@ import 'dados/repositorios/conta_falsa.dart';
 Future<void> _abrir(WidgetTester tester, ContaFalsa conta) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [contaRepositorioProvider.overrideWithValue(conta)],
+      overrides: [
+        contaRepositorioProvider.overrideWithValue(conta),
+        usuarioAtualProvider.overrideWithValue(() => null),
+        bancoLocalProvider.overrideWithValue(
+          BancoLocal.emMemoria(pacienteAtual: () => 'u1'),
+        ),
+      ],
       child: Consumer(
         builder: (context, ref, _) => MaterialApp.router(
           theme: temaCanetaPlus(usarGoogleFonts: false),
@@ -85,6 +93,34 @@ void main() {
     });
   });
 
+  test('pronto com onboarding em andamento termina os passos 6 e 7', () {
+    for (final r in ['/hoje', '/carregando', '/entrar']) {
+      expect(
+        redirecionarPorConta(
+          EstadoConta.pronto,
+          r,
+          6,
+          onboardingEmAndamento: true,
+        ),
+        '/onboarding/6',
+        reason: r,
+      );
+    }
+    expect(
+      redirecionarPorConta(
+        EstadoConta.pronto,
+        '/onboarding/1',
+        6,
+        onboardingEmAndamento: true,
+      ),
+      isNull,
+    );
+    expect(
+      redirecionarPorConta(EstadoConta.pronto, '/onboarding/7', 7),
+      '/hoje',
+    );
+  });
+
   group('roteador', () {
     testWidgets('espera o estado e mostra o carregando', (tester) async {
       await _abrir(tester, ContaFalsa());
@@ -101,7 +137,7 @@ void main() {
 
       conta.emitir(EstadoConta.onboardingPendente);
       await tester.pumpAndSettle();
-      expect(find.text('Onboarding 1'), findsWidgets);
+      expect(find.text('Passo 1 de 7'), findsOneWidget);
 
       conta.emitir(EstadoConta.pronto);
       await tester.pumpAndSettle();
