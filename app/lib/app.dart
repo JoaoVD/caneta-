@@ -19,16 +19,13 @@ Widget relogio24h(BuildContext context, Widget? child) => MediaQuery(
 );
 
 class CanetaPlusApp extends ConsumerWidget {
-  const CanetaPlusApp({super.key, this.usarGoogleFonts = true});
-
-  /// Testes passam `false` (sem buscar a fonte pela rede).
-  final bool usarGoogleFonts;
+  const CanetaPlusApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Caneta+',
-      theme: temaCanetaPlus(usarGoogleFonts: usarGoogleFonts),
+      theme: temaCanetaPlus(),
       routerConfig: ref.watch(rotasProvider),
       debugShowCheckedModeBanner: false,
       locale: idiomaApp,

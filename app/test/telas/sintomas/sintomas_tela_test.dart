@@ -74,7 +74,7 @@ Future<void> _abrir(
         }),
       ],
       child: MaterialApp.router(
-        theme: temaCanetaPlus(usarGoogleFonts: false),
+        theme: temaCanetaPlus(),
         locale: idiomaApp,
         supportedLocales: const [idiomaApp],
         localizationsDelegates: traducoesApp,

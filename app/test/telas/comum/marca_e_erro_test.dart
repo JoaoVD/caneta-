@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 Widget _app(Widget filho) => MaterialApp(
-  theme: temaCanetaPlus(usarGoogleFonts: false),
+  theme: temaCanetaPlus(),
   home: Scaffold(body: Center(child: filho)),
 );
 

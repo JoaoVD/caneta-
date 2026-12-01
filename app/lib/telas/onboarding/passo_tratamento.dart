@@ -28,11 +28,21 @@ abstract final class TextosTratamento {
 const _outro = 'Outro';
 
 /// Passo 3: tratamento. A dose é texto livre copiado da receita: sem valor
-/// inicial, sugestão, lista ou cálculo.
+/// inicial, sugestão, lista ou cálculo. Também é o formulário de Perfil ›
+/// Seu tratamento, com [aoSalvar] e [textoBotao] próprios.
 class PassoTratamento extends ConsumerStatefulWidget {
-  const PassoTratamento({super.key, this.inicial});
+  const PassoTratamento({
+    super.key,
+    this.inicial,
+    this.aoSalvar,
+    this.textoBotao = TextosTratamento.continuar,
+  });
 
   final DadosTratamento? inicial;
+
+  /// Grava o tratamento (padrão: o passo 3 do onboarding).
+  final Future<void> Function(DadosTratamento t)? aoSalvar;
+  final String textoBotao;
 
   @override
   ConsumerState<PassoTratamento> createState() => _PassoTratamentoState();
@@ -81,7 +91,10 @@ class _PassoTratamentoState extends ConsumerState<PassoTratamento>
       horario: lerHorario(_horario.text)!,
       inicio: lerData(_inicio.text)!,
     );
-    enviar(() => ref.read(onboardingProvider.notifier).salvarTratamento(t));
+    final salvar =
+        widget.aoSalvar ??
+        ref.read(onboardingProvider.notifier).salvarTratamento;
+    enviar(() => salvar(t));
   }
 
   @override
@@ -152,7 +165,7 @@ class _PassoTratamentoState extends ConsumerState<PassoTratamento>
             dica: 'DD/MM/AAAA',
             validador: (v) => validarInicio(lerData(v ?? ''), hoje),
           ),
-          rodape(texto: TextosTratamento.continuar, aoTocar: _continuar),
+          rodape(texto: widget.textoBotao, aoTocar: _continuar),
         ],
       ),
     );

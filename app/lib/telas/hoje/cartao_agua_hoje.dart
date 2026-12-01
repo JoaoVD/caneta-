@@ -64,7 +64,7 @@ class CartaoAgua extends StatelessWidget {
                           style: texto.titleMedium,
                           children: [
                             TextSpan(
-                              text: ' de ${formatarLitros(meta.ml)} L',
+                              text: ' de ${formatarLitrosMeta(meta.ml)} L',
                               style: texto.bodySmall,
                             ),
                           ],

@@ -19,12 +19,16 @@ mensagem dizendo o que falta.
 ## Notas
 
 - Testes leem `../design/tokens.json`; rode-os de dentro de `app/`.
-- Fonte: `temaCanetaPlus({usarGoogleFonts = true})` usa Plus Jakarta Sans via `google_fonts` (baixada em tempo de execução). Os testes passam `false` para não depender de rede; só a família muda.
-- O Flutter atual separa o Material no pacote `material_ui`; importe `package:material_ui/material_ui.dart` (o `package:flutter/material.dart` está obsoleto e é incompatível com o `google_fonts`).
+- Fonte: Plus Jakarta Sans vem embutida em `assets/fontes/` (arquivo variável oficial do repositório `google/fonts`, com a licença `OFL.txt`); `temaCanetaPlus()` a usa sem baixar nada. Nos testes o Flutter desenha com a fonte de teste; tamanhos, pesos e alturas são os mesmos.
+- O Flutter atual separa o Material no pacote `material_ui`; importe `package:material_ui/material_ui.dart` (o `package:flutter/material.dart` está obsoleto).
 - Os arquivos gerados do drift (`lib/dados/local/banco.g.dart`) são versionados para o app compilar sem etapa de geração. Ao mudar `lib/dados/local/tabelas.dart` ou `banco.dart`, rode `dart run build_runner build` e commite o resultado.
 - Sincronização: `lib/dados/sync/`. A fila guarda um item por registro; o `Sincronizador` lê a linha atual ao enviar (upsert idempotente por `id`; sintomas por `paciente_id,dia`). O app usa o fuso do aparelho: instantes ficam em UTC no banco local e `soData`/`mesmoDia` convertem com `toLocal()`.
 - Banco local ainda não publicado — a partir da primeira versão publicada, toda mudança de esquema sobe schemaVersion com migração.
 - Inicialização (`lib/inicializacao.dart`): um `BancoLocal.arquivo()` (`caneta_plus.sqlite`, via `drift_flutter`), um `Sincronizador` e `GatilhosSync` ligados ao abrir. Nada é enviado antes do consentimento de uso (`syncLiberadoProvider`: conta `pronto` ou onboarding depois do passo 1). Ao sair da conta, o app tenta uma rodada de envio antes de apagar os dados locais; `ContaRepositorio.pendentesDeEnvio()` diz quantos registros ainda não chegaram ao servidor.
+- Sair da conta: Perfil › "Sair da conta" pede confirmação e, se houver registros que não chegaram ao servidor, diz quantos serão perdidos. O logout do Google é feito mesmo depois de reabrir o app (o plugin é iniciado antes, se configurado).
+- Histórico do servidor (`lib/dados/sync/historico.dart`): quando a conta fica `pronto` (ao abrir o app ou ao fim do onboarding) e há internet, o app baixa as aplicações das últimas 6 semanas, os pesos das últimas 12 e a água e os sintomas de hoje do paciente atual. Entram como já enviados, sem passar pela fila, e nunca sobrescrevem um registro com envio pendente. Depois os lembretes são reagendados.
+- Lembretes: um único caminho (`reagendarComDadosDoAparelho`), um reagendamento de cada vez; roda ao abrir, ao voltar do segundo plano com a conta pronta, ao registrar aplicação, ao mudar o tratamento (Perfil › Seu tratamento) e ao mudar o retorno.
+- Confirmação de e-mail ("Confirm email" no Supabase) pode ficar ligada: sem sessão depois de criar a conta, o app avisa que mandou o link e leva à tela Entrar. A recuperação de senha ainda **não** trata o link de volta no app (pendência de lançamento em `docs/superpowers/notes/2026-12-01-etapa-2-textos-para-revisar.md`).
 - Onboarding (`lib/telas/onboarding/`): o passo e as respostas ficam no `Cache` local (`onboarding:<pacienteId>`); o app retoma do último passo salvo. Precisa de conexão (cada passo grava no servidor por upsert); os registros depois do onboarding funcionam offline.
 
 ## Login com Google e Apple — o que o dono do produto precisa fazer

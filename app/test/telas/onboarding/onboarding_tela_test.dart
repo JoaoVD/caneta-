@@ -42,7 +42,7 @@ Future<void> _abrir(
     ProviderScope(
       overrides: amb.overrides,
       child: MaterialApp(
-        theme: temaCanetaPlus(usarGoogleFonts: false),
+        theme: temaCanetaPlus(),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(escala)),

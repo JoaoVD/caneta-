@@ -32,7 +32,7 @@ Widget appDeTeste({
       googleConfiguradoProvider.overrideWithValue(googleConfigurado),
     ],
     child: MaterialApp.router(
-      theme: temaCanetaPlus(usarGoogleFonts: false),
+      theme: temaCanetaPlus(),
       routerConfig: roteador,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)

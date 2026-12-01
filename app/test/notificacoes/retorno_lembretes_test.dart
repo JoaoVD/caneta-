@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
@@ -86,5 +88,51 @@ void main() {
     await RetornoLocal(banco).gravar('u2', DateTime(2026, 12, 15));
     await c.read(reagendarLembretesProvider)();
     expect(plugin.ativos.keys, isNot(contains(IdsLembrete.retornoNoDia)));
+  });
+
+  test('reagendamentos simultâneos rodam um de cada vez: o retorno gravado '
+      'no meio nunca se perde', () async {
+    final liberar = Completer<void>();
+    var chamadasFuso = 0;
+    Future<tz.Location> fuso() async {
+      // A 1ª chamada fica parada até o teste liberar.
+      if (chamadasFuso++ == 0) await liberar.future;
+      return tz.getLocation('America/Sao_Paulo');
+    }
+
+    Future<void> reagendar() => reagendarComDadosDoAparelho(
+      lembretes: Lembretes(
+        plugin,
+        fuso: fuso,
+        agora: () => DateTime(2026, 12, 1, 10),
+      ),
+      banco: banco,
+      tratamentos: TratamentoLocal(banco),
+      pacienteId: 'u1',
+    );
+
+    final primeiro = reagendar(); // ainda sem retorno guardado
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await RetornoLocal(banco).gravar('u1', DateTime(2026, 12, 15));
+    final segundo = reagendar();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    liberar.complete();
+    await Future.wait([primeiro, segundo]);
+
+    expect(plugin.ativos[IdsLembrete.retornoNoDia]?.quando.day, 15);
+  });
+
+  test('uma falha num reagendamento não trava os seguintes', () async {
+    plugin.erro = StateError('plugin');
+    final falho = reagendarComDadosDoAparelho(
+      lembretes: c.read(lembretesProvider),
+      banco: banco,
+      tratamentos: TratamentoLocal(banco),
+      pacienteId: 'u1',
+    );
+    await expectLater(falho, throwsStateError);
+    plugin.erro = null;
+    await c.read(reagendarLembretesProvider)();
+    expect(plugin.aplicacoes, isNotEmpty);
   });
 }

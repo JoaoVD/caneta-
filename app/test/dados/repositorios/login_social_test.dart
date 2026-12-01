@@ -18,10 +18,12 @@ class _NativoFalso implements LoginNativo {
   String? nomeApple;
   int saidas = 0;
   Object? erroAoSair;
+  final noncesAoSair = <String>[];
 
   @override
-  Future<void> sair() async {
+  Future<void> sair(String nonceGoogleComHash) async {
     saidas++;
+    noncesAoSair.add(nonceGoogleComHash);
     if (erroAoSair != null) throw erroAoSair!;
   }
 
@@ -95,6 +97,55 @@ void main() {
       expect(googleConfigurado(TargetPlatform.iOS, web: 'w', ios: 'i'), isTrue);
       expect(googleConfigurado(TargetPlatform.iOS, web: 'w', ios: ''), isFalse);
       expect(googleConfigurado(TargetPlatform.iOS, web: '', ios: 'i'), isFalse);
+    });
+  });
+
+  group('LoginNativoPlugins.sair', () {
+    late List<String> passos;
+    late List<String?> nonces;
+    Object? erroIniciar;
+
+    setUp(() {
+      passos = [];
+      nonces = [];
+      erroIniciar = null;
+    });
+
+    LoginNativoPlugins plugins({required bool configurado}) =>
+        LoginNativoPlugins(
+          googleAtivo: configurado,
+          inicializarGoogle: (nonce) async {
+            passos.add('iniciar');
+            nonces.add(nonce);
+            if (erroIniciar != null) throw erroIniciar!;
+          },
+          sairDoGoogle: () async => passos.add('sair'),
+        );
+
+    test('depois de reabrir o app (sem login nesta abertura), inicia o '
+        'Google antes de sair', () async {
+      await plugins(configurado: true).sair('hash');
+      expect(passos, ['iniciar', 'sair']);
+      expect(nonces, ['hash'], reason: 'um login depois usa o mesmo nonce');
+    });
+
+    test('iniciar é feito uma vez só por abertura', () async {
+      final p = plugins(configurado: true);
+      await p.idTokenGoogle('hash').catchError((_) => '');
+      await p.sair('hash');
+      await p.sair('hash');
+      expect(passos.where((x) => x == 'iniciar'), hasLength(1));
+    });
+
+    test('Google não configurado: não toca no plugin', () async {
+      await plugins(configurado: false).sair('hash');
+      expect(passos, isEmpty);
+    });
+
+    test('falha ao iniciar não impede sair (melhor esforço)', () async {
+      erroIniciar = StateError('plugin');
+      await plugins(configurado: true).sair('hash');
+      expect(passos, ['iniciar']);
     });
   });
 
@@ -206,9 +257,13 @@ void main() {
       }
     });
 
-    test('sair também sai do Google', () async {
-      await repo().sair();
+    test('sair também sai do Google, com o mesmo nonce do login', () async {
+      final conta = repo();
+      await conta.entrarComGoogle();
+      await conta.sair();
       expect(nativo.saidas, 1);
+      expect(nativo.noncesAoSair.single, nativo.noncesGoogle.single);
+      expect(nativo.noncesAoSair.single, hashNonce('nonce-bruto'));
     });
 
     test('falha ao sair do Google não impede sair da conta', () async {

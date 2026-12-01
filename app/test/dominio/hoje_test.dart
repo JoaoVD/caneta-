@@ -54,6 +54,17 @@ void main() {
     });
   });
 
+  group('formatarLitrosMeta', () {
+    test('uma casa, vírgula decimal, arredondada para cima', () {
+      expect(formatarLitrosMeta(2750), '2,8');
+      expect(formatarLitrosMeta(2500), '2,5');
+      expect(formatarLitrosMeta(2501), '2,6');
+      expect(formatarLitrosMeta(1500), '1,5');
+      expect(formatarLitrosMeta(1000), '1,0');
+      expect(formatarLitrosMeta(950), '1,0');
+    });
+  });
+
   group('primeiroNome', () {
     test('primeira palavra do nome, sem espaços', () {
       expect(primeiroNome('Marina Souza'), 'Marina');

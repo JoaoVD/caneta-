@@ -106,12 +106,19 @@ class AmbienteOnboarding {
   Map<String, Object?>? tratamentoNoServidor;
   Object? erroTratamentoServidor;
 
+  /// Ids pedidos a `lerTratamentoAtivoProvider`; [aoLerTratamento] roda
+  /// durante a leitura (ex.: trocar de conta no meio).
+  final idsTratamentoLidos = <String>[];
+  void Function()? aoLerTratamento;
+
   List<Override> get overrides => [
     pluginNotificacoesProvider.overrideWithValue(notificacoes),
     fusoHorarioProvider.overrideWithValue(
       () async => tz.getLocation('America/Sao_Paulo'),
     ),
-    lerTratamentoAtivoProvider.overrideWithValue(() async {
+    lerTratamentoAtivoProvider.overrideWithValue((id) async {
+      idsTratamentoLidos.add(id);
+      aoLerTratamento?.call();
       if (erroTratamentoServidor != null) throw erroTratamentoServidor!;
       return tratamentoNoServidor;
     }),

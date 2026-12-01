@@ -9,10 +9,7 @@ import '../dados/repositorios/conta_falsa.dart';
 
 Widget _app(ContaFalsa conta) => ProviderScope(
   overrides: [contaRepositorioProvider.overrideWithValue(conta)],
-  child: MaterialApp(
-    theme: temaCanetaPlus(usarGoogleFonts: false),
-    home: const CarregandoTela(),
-  ),
+  child: MaterialApp(theme: temaCanetaPlus(), home: const CarregandoTela()),
 );
 
 void main() {

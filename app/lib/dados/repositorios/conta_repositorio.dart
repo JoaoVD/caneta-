@@ -16,11 +16,21 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// ainda está pendente.
 enum EstadoConta { deslogado, onboardingPendente, pronto }
 
+/// Resultado de [ContaRepositorio.criarConta].
+enum CriacaoConta {
+  /// A conta foi criada e a sessão já começou.
+  entrou,
+
+  /// A conta foi criada, mas o Supabase pede confirmação do e-mail antes de
+  /// entrar (sem sessão).
+  confirmarEmail,
+}
+
 abstract class ContaRepositorio {
   /// Estado atual e cada mudança (login, logout, fim do onboarding).
   Stream<EstadoConta> estado();
 
-  Future<void> criarConta({
+  Future<CriacaoConta> criarConta({
     required String nome,
     required String email,
     required String senha,
@@ -178,16 +188,19 @@ class ContaRepositorioSupabase implements ContaRepositorio {
   }
 
   @override
-  Future<void> criarConta({
+  Future<CriacaoConta> criarConta({
     required String nome,
     required String email,
     required String senha,
   }) async {
-    await _auth.signUp(
+    final resposta = await _auth.signUp(
       email: email,
       password: senha,
       data: {'papel': 'paciente', 'nome': nome},
     );
+    return resposta.session == null
+        ? CriacaoConta.confirmarEmail
+        : CriacaoConta.entrou;
   }
 
   @override
@@ -273,7 +286,7 @@ class ContaRepositorioSupabase implements ContaRepositorio {
       await _auth.signOut();
     } finally {
       try {
-        await _loginNativo.sair();
+        await _loginNativo.sair(hashNonce(_nonceGoogle));
       } catch (_) {
         // Sair do Google é só conveniência; nunca impede sair da conta.
       }

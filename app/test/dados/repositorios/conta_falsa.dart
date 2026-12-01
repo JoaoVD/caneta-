@@ -31,12 +31,18 @@ class ContaFalsa implements ContaRepositorio {
     if (erro != null) throw erro!;
   }
 
+  /// Resultado de [criarConta] (padrão: já entrou).
+  CriacaoConta criacao = CriacaoConta.entrou;
+
   @override
-  Future<void> criarConta({
+  Future<CriacaoConta> criarConta({
     required String nome,
     required String email,
     required String senha,
-  }) => _executar('criarConta:$nome:$email:$senha');
+  }) async {
+    await _executar('criarConta:$nome:$email:$senha');
+    return criacao;
+  }
 
   @override
   Future<void> entrar(String email, String senha) =>

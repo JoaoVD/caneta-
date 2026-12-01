@@ -7,6 +7,7 @@ import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/retorno_local.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dados/conexao.dart';
+import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/inicializacao.dart';
 import 'package:caneta_plus/notificacoes/lembretes.dart';
 import 'package:caneta_plus/telas/onboarding/onboarding_controlador.dart';
@@ -14,6 +15,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'dados/historico_falso.dart';
 import 'dados/repositorios/conteudo_falso.dart';
 import 'dados/repositorios/vinculos_falso.dart';
 import 'telas/onboarding/onboarding_falsos.dart';
@@ -27,13 +29,16 @@ void main() {
   late int rodadas;
   late ProviderContainer c;
   late ConteudoRemotoFalso conteudo;
+  late HistoricoRemotoFalso historico;
   var leiturasPerfil = 0;
+  final idsPerfil = <String>[];
   Object? erroPerfil;
 
   setUp(() {
     leiturasPerfil = 0;
     erroPerfil = null;
     conteudo = ConteudoRemotoFalso();
+    historico = HistoricoRemotoFalso();
     amb = AmbienteOnboarding();
     conexao = StreamController.broadcast();
     ciclo = StreamController.broadcast();
@@ -45,7 +50,9 @@ void main() {
         cicloDeVidaProvider.overrideWithValue(ciclo.stream),
         rodadaSyncProvider.overrideWithValue(() async => rodadas++),
         conteudoRemotoProvider.overrideWithValue(conteudo),
-        lerNomePerfilProvider.overrideWithValue(() async {
+        historicoRemotoProvider.overrideWithValue(historico),
+        lerNomePerfilProvider.overrideWithValue((id) async {
+          idsPerfil.add(id);
           leiturasPerfil++;
           if (erroPerfil != null) throw erroPerfil!;
           return 'Marina Souza';
@@ -125,6 +132,18 @@ void main() {
       expect((a.quando.weekday, a.quando.hour), (DateTime.saturday, 9));
     });
 
+    test('lê o tratamento do paciente atual; se a conta mudar durante a '
+        'leitura, não grava o tratamento no paciente novo', () async {
+      amb.tratamentoNoServidor = linha;
+      amb.aoLerTratamento = () => amb.usuario = 'u2';
+      c.read(lembretesDaContaProvider);
+      await emitir(EstadoConta.pronto);
+      await _fluxo();
+      expect(amb.idsTratamentoLidos, ['u1']);
+      expect(await TratamentoLocal(amb.banco).ler('u1'), isNull);
+      expect(await TratamentoLocal(amb.banco).ler('u2'), isNull);
+    });
+
     test('offline: usa o tratamento já guardado', () async {
       await TratamentoLocal(amb.banco)
           .gravar('u1', {...linha, 'dia_semana': 4});
@@ -136,6 +155,27 @@ void main() {
       expect(a.quando.weekday, DateTime.thursday);
     });
 
+    test('ao voltar do segundo plano com a conta pronta, reagenda', () async {
+      amb.tratamentoNoServidor = linha;
+      c.read(lembretesDaContaProvider);
+      await emitir(EstadoConta.pronto);
+      await _fluxo();
+      await amb.notificacoes.cancelarTodos();
+      ciclo.add(AppLifecycleState.resumed);
+      await _fluxo();
+      expect(amb.notificacoes.aplicacoes, isNotEmpty);
+    });
+
+    test('voltar do segundo plano sem conta pronta não agenda', () async {
+      await TratamentoLocal(amb.banco).gravar('u1', linha);
+      c.read(lembretesDaContaProvider);
+      await emitir(EstadoConta.onboardingPendente);
+      ciclo.add(AppLifecycleState.resumed);
+      ciclo.add(AppLifecycleState.paused);
+      await _fluxo();
+      expect(amb.notificacoes.ativos, isEmpty);
+    });
+
     test('ao sair da conta, cancela todos os lembretes', () async {
       amb.tratamentoNoServidor = linha;
       c.read(lembretesDaContaProvider);
@@ -145,6 +185,69 @@ void main() {
       amb.conta.emitir(EstadoConta.deslogado);
       await _fluxo();
       expect(amb.notificacoes.ativos, isEmpty);
+    });
+  });
+
+  group('histórico do servidor', () {
+    const linha = {
+      'id': 't1',
+      'medicamento': 'Semaglutida',
+      'dose_texto': '0,5 mg',
+      'frequencia': 'semanal',
+      'dia_semana': 4,
+      'horario': '20:00:00',
+      'inicio': '2026-10-01',
+    };
+
+    test('conta pronta ao abrir: baixa o histórico do paciente atual e '
+        'reagenda com ele', () async {
+      amb.tratamentoNoServidor = linha;
+      // Quinta, 26/11, 20h05: a da semana já foi aplicada (hoje: 30/11).
+      historico.linhas[NomeTabela.aplicacoes] = [
+        {
+          'id': 'a1',
+          'paciente_id': 'u1',
+          'aplicada_em': DateTime(
+            2026,
+            11,
+            26,
+            20,
+            5,
+          ).toUtc().toIso8601String(),
+          'dose_texto': '0,5 mg',
+          'local': 'coxa_dir',
+        },
+      ];
+      c.read(lembretesDaContaProvider);
+      c.read(historicoDaContaProvider);
+      await emitir(EstadoConta.pronto);
+      await _fluxo();
+      await _fluxo();
+      expect(historico.pedidos.map((p) => p.paciente).toSet(), {'u1'});
+      expect(await amb.banco.ultimaAplicacao(), isNotNull);
+      expect(await amb.banco.contarFila(), 0);
+      // Sem atraso: as 4 próximas a partir de 03/12.
+      final dias = [for (final a in amb.notificacoes.aplicacoes) a.quando.day];
+      expect(dias, [3, 10, 17, 24]);
+    });
+
+    test('sem conexão: nada quebra e os lembretes saem do guardado', () async {
+      amb.tratamentoNoServidor = linha;
+      historico.erro = Exception('offline');
+      c.read(lembretesDaContaProvider);
+      c.read(historicoDaContaProvider);
+      await emitir(EstadoConta.pronto);
+      await _fluxo();
+      expect(historico.pedidos, isNotEmpty);
+      expect(amb.notificacoes.aplicacoes, isNotEmpty);
+    });
+
+    test('cadastro pendente ou deslogado: não baixa', () async {
+      c.read(historicoDaContaProvider);
+      await emitir(EstadoConta.onboardingPendente);
+      amb.conta.emitir(EstadoConta.deslogado);
+      await _fluxo();
+      expect(historico.pedidos, isEmpty);
     });
   });
 
@@ -188,6 +291,7 @@ void main() {
       await emitir(EstadoConta.pronto);
       await _fluxo();
       expect(leiturasPerfil, 1);
+      expect(idsPerfil.last, 'u1');
       final id = c.read(pacienteIdAtualProvider)!;
       expect(
         await c.read(perfilLocalProvider).observarNome(id).first,

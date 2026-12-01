@@ -21,7 +21,7 @@ Future<void> _abrir(WidgetTester tester, ContaFalsa conta) async {
       ],
       child: Consumer(
         builder: (context, ref, _) => MaterialApp.router(
-          theme: temaCanetaPlus(usarGoogleFonts: false),
+          theme: temaCanetaPlus(),
           routerConfig: ref.watch(rotasProvider),
         ),
       ),

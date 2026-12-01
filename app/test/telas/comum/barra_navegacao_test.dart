@@ -8,7 +8,7 @@ void main() {
   testWidgets('mostra os 5 itens e destaca o atual', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: temaCanetaPlus(usarGoogleFonts: false),
+        theme: temaCanetaPlus(),
         home: const Scaffold(
           bottomNavigationBar: BarraNavegacao(indiceAtual: 1),
         ),
@@ -32,7 +32,7 @@ void main() {
   });
 
   testWidgets('rótulos usam o labelSmall do tema', (tester) async {
-    final tema = temaCanetaPlus(usarGoogleFonts: false);
+    final tema = temaCanetaPlus();
     await tester.pumpWidget(
       MaterialApp(
         theme: tema,

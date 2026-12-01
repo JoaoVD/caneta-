@@ -47,10 +47,18 @@ void main() {
     expect(Raios.pill, v('radius', 'radius-pill'));
   });
 
+  test('o tema usa a fonte embutida em todo texto (sem baixar nada)', () {
+    expect(temaCanetaPlus().textTheme.bodyLarge?.fontFamily, 'PlusJakartaSans');
+    expect(
+      temaCanetaPlus().textTheme.labelLarge?.fontFamily,
+      'PlusJakartaSans',
+    );
+  });
+
   test('os 7 estilos de texto batem com o JSON', () {
     final estilos = (json['type']['groups'][0]['styles'] as List)
         .cast<Map<String, dynamic>>();
-    final tema = temaCanetaPlus(usarGoogleFonts: false).textTheme;
+    final tema = temaCanetaPlus().textTheme;
     final mapa = <String, TextStyle?>{
       'display': tema.displaySmall,
       'title-1': tema.headlineSmall,
@@ -65,6 +73,7 @@ void main() {
       final s = mapa[e['name']]!;
       final tamanho = _px(e['fontSize'] as String);
       expect(s.fontSize, tamanho, reason: e['name']);
+      expect(s.fontFamily, 'PlusJakartaSans', reason: e['name']);
       expect(
         s.fontWeight,
         FontWeight.values[(e['fontWeight'] as int) ~/ 100 - 1],
@@ -81,7 +90,7 @@ void main() {
   });
 
   test('ColorScheme usa as cores da marca', () {
-    final esquema = temaCanetaPlus(usarGoogleFonts: false).colorScheme;
+    final esquema = temaCanetaPlus().colorScheme;
     expect(esquema.primary, Cores.primary);
     expect(esquema.surface, Cores.surface);
     expect(esquema.error, Cores.danger);

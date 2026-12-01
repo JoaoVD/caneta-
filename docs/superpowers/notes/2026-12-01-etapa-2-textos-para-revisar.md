@@ -34,6 +34,7 @@ Levantamento até a Task 8 (commit da fix round 1 da Task 8); seções de Peso e
 - "Criar conta" · "Nome" *spec* · "E-mail" *plano* · "Senha" *plano* · "Entrar" *plano* · "Esqueci minha senha" · "Enviamos um link para o seu e-mail."
 - Validações: "Informe seu nome." · "Informe um e-mail válido." · "Use pelo menos 8 caracteres." *plano* · "Informe sua senha."
 - Erros: "E-mail ou senha incorretos." · "Já existe uma conta com este e-mail." · "Sem conexão. Tente de novo quando estiver online." *plano* · "Não foi possível concluir. Tente de novo."
+- Conta criada com "Confirm email" ligado no Supabase (sem sessão): aviso "Enviamos um link de confirmação para o seu e-mail. Abra o link e depois entre no app." e a tela vai para Entrar.
 
 ## Onboarding: outros passos
 
@@ -127,7 +128,7 @@ Textos aprovados usados como estão: "PRÓXIMA APLICAÇÃO", "Sugestão de local
 - Saudação sem nome guardado: "Oi!".
 - Data antes do início do tratamento: só "terça, 1 de dezembro" (sem "· semana N").
 - Aplicação atrasada: "Aplicação atrasada" · "Prevista para quinta, 20h" · botão "Registrar agora" (abre o mesmo registro da Caneta; não convida a aplicar de novo).
-- Água em litros como no mock, sempre com uma casa e arredondada para baixo (nunca mostra a meta antes de alcançá-la): 2.550 de 2.600 ml aparece "2,5 de 2,6 L"; 1.000 ml, "1,0". O rótulo acessível do cartão usa ml exatos: "Água: 2.550 de 2.600 ml"; o do botão, "Adicionar 250 ml". Mesmo "250 ml registrados." / "Desfazer" da tela Água; o desfazer some ao sair da conta ou trocar de paciente.
+- Água em litros como no mock, sempre com uma casa. O total é arredondado para baixo (nunca mostra a meta antes de alcançá-la) e a meta para cima (nunca parece menor do que é): 2.550 de 2.600 ml aparece "2,5 de 2,6 L"; 2.750 de 2.750 ml, "2,7 de 2,8 L"; 1.000 ml, "1,0". O rótulo acessível do cartão usa ml exatos: "Água: 2.550 de 2.600 ml"; o do botão, "Adicionar 250 ml". Mesmo "250 ml registrados." / "Desfazer" da tela Água; o desfazer some ao sair da conta ou trocar de paciente.
 - Lembrete semanal de peso (7+ dias desde o último, ou nenhum): "Peso da semana" · "Registre seu peso. Uma vez por semana basta."
 - Aviso offline (fila pendente e sem conexão): "Sem conexão — seus registros serão enviados depois" (ícone de nuvem riscada, sem cor de alerta).
 - Sem tratamento guardado no aparelho: o mesmo texto da Caneta ("Seu tratamento ainda não foi carregado neste aparelho. …").
@@ -144,7 +145,14 @@ Textos aprovados usados como estão: "PRÓXIMA APLICAÇÃO", "Sugestão de local
 
 ## Perfil (`telas/perfil/`) — provisório
 
-- "Perfil" · "Meus médicos".
+- "Perfil" · "Seu tratamento" · "Meus médicos" · "Sair da conta".
+- Confirmação de saída: "Sair da conta?" · com registros não enviados: "Você tem N registros ainda não enviados. Se sair agora, eles serão perdidos." (com 1: "Você tem 1 registro ainda não enviado. Se sair agora, ele será perdido.") · sem pendências: "Seus registros continuam guardados na sua conta." · "Cancelar" · "Sair". Erro: "Não foi possível concluir. Tente de novo."
+- Seu tratamento (edição): os mesmos textos do passo 3 do onboarding (tela aprovada "Seu tratamento"), com o botão "Salvar" no lugar de "Continuar". Depois de salvar: "Tratamento atualizado." Sem conexão: "Sem conexão. Tente de novo quando estiver online." Sem tratamento guardado no aparelho: o mesmo texto da Caneta ("Seu tratamento ainda não foi carregado neste aparelho. …").
+- A frase da Caneta "Mudou a dose? Atualize em Perfil › Tratamento conforme a nova receita." (tela aprovada) continua só texto, como no mock; o caminho existe em Perfil › Seu tratamento.
+
+## Pendências de lançamento
+
+- Recuperação de senha: "Esqueci minha senha" manda o e-mail do Supabase, mas o app ainda **não trata o link de volta** (deep link de recuperação). Antes do lançamento: configurar o esquema/URL de retorno no Supabase e no app e criar a tela de nova senha. Até lá, o link abre no navegador.
 
 ## Outros
 

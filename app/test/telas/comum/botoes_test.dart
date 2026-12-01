@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 Widget _app(Widget botao, {double largura = 320, double escala = 1}) {
   return MaterialApp(
-    theme: temaCanetaPlus(usarGoogleFonts: false),
+    theme: temaCanetaPlus(),
     home: MediaQuery(
       data: MediaQueryData(
         size: Size(largura, 640),

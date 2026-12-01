@@ -97,39 +97,64 @@ abstract class LoginNativo {
 
   Future<CredencialApple> credencialApple(String nonceComHash);
 
-  /// Sai da conta do Google no aparelho (se o login foi usado).
-  Future<void> sair();
+  /// Sai da conta do Google no aparelho (melhor esforço). Recebe o mesmo
+  /// nonce de [idTokenGoogle]: se o Google ainda não foi iniciado nesta
+  /// abertura, é iniciado com ele, e um login depois continua válido.
+  Future<void> sair(String nonceGoogleComHash);
 }
 
 /// Implementação com os plugins `google_sign_in` e `sign_in_with_apple`.
+/// Os parâmetros existem para os testes; em `main` valem os padrões.
 class LoginNativoPlugins implements LoginNativo {
-  late final _iniciarGoogle = IniciarUmaVez(_inicializarGoogle);
-  String? _nonceGoogle;
-  bool _googleIniciado = false;
+  LoginNativoPlugins({
+    bool? googleAtivo,
+    Future<void> Function(String? nonce)? inicializarGoogle,
+    Future<void> Function()? sairDoGoogle,
+  }) : _googleAtivo =
+           googleAtivo ??
+           googleConfigurado(
+             defaultTargetPlatform,
+             web: _googleWebClientId,
+             ios: _googleIosClientId,
+           ),
+       _inicializarPlugin = inicializarGoogle ?? _inicializarGoogle,
+       _sairDoGoogle = sairDoGoogle ?? GoogleSignIn.instance.signOut;
 
-  Future<void> _inicializarGoogle() async {
-    if (!googleConfigurado(
-      defaultTargetPlatform,
-      web: _googleWebClientId,
-      ios: _googleIosClientId,
-    )) {
+  final bool _googleAtivo;
+  final Future<void> Function(String? nonce) _inicializarPlugin;
+  final Future<void> Function() _sairDoGoogle;
+  late final _iniciarGoogle = IniciarUmaVez(() {
+    if (!_googleAtivo) {
       throw StateError('Login com Google não configurado (app/README.md).');
     }
+    return _inicializarPlugin(_nonceGoogle);
+  });
+  String? _nonceGoogle;
+
+  static Future<void> _inicializarGoogle(String? nonce) {
     final ios = defaultTargetPlatform == TargetPlatform.iOS;
-    await GoogleSignIn.instance.initialize(
+    return GoogleSignIn.instance.initialize(
       // iOS precisa do cliente iOS; no Android o cliente vem do pacote + SHA-1.
       // Nunca '' (o SDK trataria como um ID): null quando não se aplica.
       clientId: ios ? _googleIosClientId : null,
       // O token sai emitido para o cliente Web, o que o Supabase valida.
       serverClientId: _googleWebClientId,
-      nonce: _nonceGoogle,
+      nonce: nonce,
     );
-    _googleIniciado = true;
   }
 
+  /// Depois de reabrir o app o plugin ainda não foi iniciado; sem iniciar,
+  /// o `signOut` do Google falharia. Nunca lança.
   @override
-  Future<void> sair() async {
-    if (_googleIniciado) await GoogleSignIn.instance.signOut();
+  Future<void> sair(String nonceGoogleComHash) async {
+    if (!_googleAtivo) return;
+    _nonceGoogle ??= nonceGoogleComHash;
+    try {
+      await _iniciarGoogle();
+      await _sairDoGoogle();
+    } catch (_) {
+      // Sair do Google é só conveniência; nunca impede sair da conta.
+    }
   }
 
   @override

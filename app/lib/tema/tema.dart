@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'tokens.dart';
+
+/// Plus Jakarta Sans, embutida no app (`assets/fontes/`, licença OFL). É
+/// uma fonte variável: o Flutter aplica o `fontWeight` ao eixo `wght`.
+const familiaFonte = 'PlusJakartaSans';
 
 TextStyle _estilo(
   double tamanho,
@@ -11,6 +14,7 @@ TextStyle _estilo(
   Color cor = Cores.ink,
 }) {
   return TextStyle(
+    fontFamily: familiaFonte,
     fontSize: tamanho,
     height: altura / tamanho,
     fontWeight: peso,
@@ -42,17 +46,10 @@ OutlineInputBorder _bordaCampo(Color cor, {double largura = 1}) =>
       borderSide: BorderSide(color: cor, width: largura),
     );
 
-/// Tema da marca.
-///
-/// [usarGoogleFonts] aplica Plus Jakarta Sans via `google_fonts` (busca a
-/// fonte em tempo de execução e a guarda em cache). Os testes passam `false`
-/// para não depender de rede nem de arquivos de fonte; os tamanhos, pesos e
-/// alturas continuam idênticos, só muda a família.
-ThemeData temaCanetaPlus({bool usarGoogleFonts = true}) {
-  final base = textoCanetaPlus();
-  final texto = usarGoogleFonts
-      ? GoogleFonts.plusJakartaSansTextTheme(base)
-      : base;
+/// Tema da marca, com a fonte embutida (nada é baixado em tempo de
+/// execução).
+ThemeData temaCanetaPlus() {
+  final texto = textoCanetaPlus();
 
   const esquema = ColorScheme.light(
     primary: Cores.primary,
@@ -74,6 +71,7 @@ ThemeData temaCanetaPlus({bool usarGoogleFonts = true}) {
 
   return ThemeData(
     useMaterial3: true,
+    fontFamily: familiaFonte,
     colorScheme: esquema,
     scaffoldBackgroundColor: Cores.surface,
     textTheme: texto,

@@ -6,6 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Aviso quando o Supabase pede confirmação do e-mail antes de entrar.
+const textoConfirmarEmail =
+    'Enviamos um link de confirmação para o seu e-mail. Abra o link e depois '
+    'entre no app.';
+
 class CriarContaTela extends ConsumerStatefulWidget {
   const CriarContaTela({super.key});
 
@@ -36,14 +41,23 @@ class _CriarContaTelaState extends ConsumerState<CriarContaTela> {
       _erro = null;
     });
     try {
-      await ref
+      final criacao = await ref
           .read(contaRepositorioProvider)
           .criarConta(
             nome: _nome.text.trim(),
             email: _email.text.trim(),
             senha: _senha.text,
           );
-      // O roteador leva ao onboarding quando o estado da conta mudar.
+      // Com sessão, o roteador leva ao onboarding quando o estado mudar.
+      if (criacao == CriacaoConta.confirmarEmail && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(textoConfirmarEmail),
+            duration: Duration(seconds: 10),
+          ),
+        );
+        context.pushReplacement('/entrar');
+      }
     } catch (e) {
       if (mounted) setState(() => _erro = traduzirErroConta(e));
     } finally {

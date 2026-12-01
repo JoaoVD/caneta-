@@ -43,20 +43,42 @@ void main() {
       await local.gravar('u1', linhaServidor);
       await local.atualizar(
         'u1',
-        () async => {...linhaServidor, 'dia_semana': 6, 'horario': '09:30:00'},
+        (_) async => {...linhaServidor, 'dia_semana': 6, 'horario': '09:30:00'},
       );
       final t = await local.ler('u1');
       expect((t?.diaSemana, t?.horario), (6, const TimeOfDayLocal(9, 30)));
 
-      await local.atualizar('u1', () async => throw Exception('offline'));
+      await local.atualizar('u1', (_) async => throw Exception('offline'));
       expect((await local.ler('u1'))?.diaSemana, 6);
     },
   );
 
   test('sem tratamento ativo no servidor: apaga o cache', () async {
     await local.gravar('u1', linhaServidor);
-    await local.atualizar('u1', () async => null);
+    await local.atualizar('u1', (_) async => null);
     expect(await local.ler('u1'), isNull);
+  });
+
+  test('lê o tratamento do paciente pedido', () async {
+    String? pedido;
+    await local.atualizar('u7', (id) async {
+      pedido = id;
+      return linhaServidor;
+    });
+    expect(pedido, 'u7');
+    expect(await local.ler('u7'), isNotNull);
+  });
+
+  test('a conta mudou durante a leitura: não grava nem apaga', () async {
+    await local.gravar('u1', linhaServidor);
+    await local.atualizar(
+      'u1',
+      (_) async => {...linhaServidor, 'dia_semana': 6},
+      aindaAtual: () => false,
+    );
+    expect((await local.ler('u1'))?.diaSemana, 4);
+    await local.atualizar('u1', (_) async => null, aindaAtual: () => false);
+    expect(await local.ler('u1'), isNotNull);
   });
 
   test('observar emite a cada mudança', () async {

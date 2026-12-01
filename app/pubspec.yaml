@@ -1,5 +1,5 @@
 name: caneta_plus
-description: "A new Flutter project."
+description: "App do paciente do Caneta+: acompanhe aplicações, sintomas, peso e água entre as consultas."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -37,7 +37,6 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.5.0
   go_router: ^18.1.5
-  google_fonts: ^9.0.0
   intl: ^0.20.3
   supabase_flutter: ^2.18.3
   drift: ^2.35.4
@@ -78,6 +77,15 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Plus Jakarta Sans (fonte variável oficial do repositório google/fonts),
+  # com a licença OFL ao lado.
+  assets:
+    - assets/fontes/OFL.txt
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fontes/PlusJakartaSans[wght].ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

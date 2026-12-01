@@ -107,6 +107,13 @@ String formatarLitros(int ml) {
   return '${decilitros ~/ 10},${decilitros % 10}';
 }
 
+/// Meta em litros com uma casa, arredondada para cima (nunca mostra uma
+/// meta menor do que a real): 2750 → "2,8", 2500 → "2,5", 950 → "1,0".
+String formatarLitrosMeta(int ml) {
+  final decilitros = (ml + 99) ~/ 100;
+  return '${decilitros ~/ 10},${decilitros % 10}';
+}
+
 /// Primeira palavra de [nome] (null se não há nome).
 String? primeiroNome(String? nome) {
   final partes = (nome ?? '').trim().split(RegExp(r'\s+'));

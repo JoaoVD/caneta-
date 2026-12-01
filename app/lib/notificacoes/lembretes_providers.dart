@@ -25,15 +25,33 @@ final lembretesProvider = Provider<Lembretes>(
   ),
 );
 
+/// Fim do último reagendamento pedido (nunca termina em erro): cada um
+/// espera o anterior.
+Future<void> _ultimoReagendamento = Future.value();
+
 /// Reagenda os lembretes com o tratamento guardado no aparelho, a última
 /// aplicação registrada e o próximo retorno guardado ([RetornoLocal]). Sem
-/// tratamento, só cancela.
+/// tratamento, só cancela. Um de cada vez, e tudo é lido já na vez dele:
+/// um retorno gravado enquanto outro reagendamento roda nunca se perde.
 Future<void> reagendarComDadosDoAparelho({
   required Lembretes lembretes,
   required BancoLocal banco,
   required TratamentoLocal tratamentos,
   required String? pacienteId,
-}) async {
+}) {
+  final vez = _ultimoReagendamento.then(
+    (_) => _reagendar(lembretes, banco, tratamentos, pacienteId),
+  );
+  _ultimoReagendamento = vez.then<void>((_) {}, onError: (Object _) {});
+  return vez;
+}
+
+Future<void> _reagendar(
+  Lembretes lembretes,
+  BancoLocal banco,
+  TratamentoLocal tratamentos,
+  String? pacienteId,
+) async {
   final t = pacienteId == null ? null : await tratamentos.ler(pacienteId);
   if (t == null) {
     await lembretes.cancelarTodos();

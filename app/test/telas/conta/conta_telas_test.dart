@@ -1,3 +1,4 @@
+import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/telas/conta/criar_conta_tela.dart';
 import 'package:caneta_plus/telas/conta/entrar_tela.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +61,40 @@ void main() {
       await tester.tap(find.text('Criar conta').last);
       await tester.pump();
       expect(conta.chamadas, ['criarConta:Ana:ana@exemplo.com:12345678']);
+    });
+
+    testWidgets('sem sessão: pede para confirmar o e-mail e leva a Entrar', (
+      tester,
+    ) async {
+      final conta = ContaFalsa()..criacao = CriacaoConta.confirmarEmail;
+      await tester.pumpWidget(_criar(conta));
+      await _digitar(tester, 'Nome', 'Ana');
+      await _digitar(tester, 'E-mail', 'ana@exemplo.com');
+      await _digitar(tester, 'Senha', '12345678');
+      await tester.tap(find.text('Criar conta').last);
+      await tester.pumpAndSettle();
+      expect(find.text('rota:/entrar'), findsOneWidget);
+      expect(
+        find.text(
+          'Enviamos um link de confirmação para o seu e-mail. Abra o link e '
+          'depois entre no app.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('com sessão: fica para o roteador levar ao onboarding', (
+      tester,
+    ) async {
+      final conta = ContaFalsa();
+      await tester.pumpWidget(_criar(conta));
+      await _digitar(tester, 'Nome', 'Ana');
+      await _digitar(tester, 'E-mail', 'ana@exemplo.com');
+      await _digitar(tester, 'Senha', '12345678');
+      await tester.tap(find.text('Criar conta').last);
+      await tester.pumpAndSettle();
+      expect(find.text('rota:/entrar'), findsNothing);
+      expect(find.textContaining('link de confirmação'), findsNothing);
     });
 
     testWidgets('e-mail já usado mostra a mensagem traduzida', (tester) async {

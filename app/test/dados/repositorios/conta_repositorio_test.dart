@@ -1,8 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -109,6 +112,77 @@ void main() {
       await conta.sair();
       expect(await banco.contarFila(), 0);
       expect(await banco.select(banco.pesos).get(), isEmpty);
+    });
+  });
+
+  group('criar conta', () {
+    const usuario = {
+      'id': 'u1',
+      'aud': 'authenticated',
+      'created_at': '2026-12-01T00:00:00Z',
+      'app_metadata': <String, dynamic>{},
+      'user_metadata': <String, dynamic>{},
+    };
+    late BancoLocal banco;
+    late SupabaseClient cliente;
+    late Map<String, dynamic> resposta;
+
+    setUp(() {
+      banco = BancoLocal.emMemoria(pacienteAtual: () => 'u1');
+      cliente = SupabaseClient(
+        'http://localhost:9',
+        'chave-de-teste',
+        authOptions: const AuthClientOptions(
+          authFlowType: AuthFlowType.implicit,
+        ),
+        httpClient: MockClient(
+          (_) async => http.Response(
+            jsonEncode(resposta),
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
+      );
+    });
+    tearDown(() async {
+      await cliente.dispose();
+      await banco.close();
+    });
+
+    ContaRepositorioSupabase repo() => ContaRepositorioSupabase(
+      cliente,
+      banco,
+      conectividade: const Stream.empty(),
+    );
+
+    test('com sessão (confirmação de e-mail desligada): entrou', () async {
+      resposta = {
+        'access_token': 'acesso',
+        'token_type': 'bearer',
+        'expires_in': 3600,
+        'refresh_token': 'renovar',
+        'user': usuario,
+      };
+      expect(
+        await repo().criarConta(
+          nome: 'Ana',
+          email: 'a@b.com',
+          senha: '12345678',
+        ),
+        CriacaoConta.entrou,
+      );
+    });
+
+    test('sem sessão: precisa confirmar o e-mail', () async {
+      resposta = usuario;
+      expect(
+        await repo().criarConta(
+          nome: 'Ana',
+          email: 'a@b.com',
+          senha: '12345678',
+        ),
+        CriacaoConta.confirmarEmail,
+      );
     });
   });
 }

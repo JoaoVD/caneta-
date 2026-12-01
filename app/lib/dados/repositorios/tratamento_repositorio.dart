@@ -10,8 +10,11 @@ import 'package:caneta_plus/dominio/onboarding.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Lê a linha do tratamento ativo no servidor (null se não há).
-typedef LerTratamentoAtivo = Future<Map<String, Object?>?> Function();
+/// Lê a linha do tratamento ativo de [pacienteId] no servidor (null se não
+/// há).
+typedef LerTratamentoAtivo = Future<Map<String, Object?>?> Function(
+  String pacienteId,
+);
 
 /// Tratamento ativo guardado no aparelho (`Cache`, chave
 /// `tratamento_ativo:<pacienteId>`), para a tela Caneta e os lembretes
@@ -69,15 +72,21 @@ class TratamentoLocal {
       _banco.observarCache(chave(pacienteId)).map(deJson);
 
   /// Troca o cache pelo que está no servidor. Sem conexão (ou qualquer
-  /// erro), mantém o que havia; sem tratamento ativo no servidor, apaga.
-  Future<void> atualizar(String pacienteId, LerTratamentoAtivo ler) async {
+  /// erro), mantém o que havia; sem tratamento ativo no servidor, apaga. Se
+  /// [aindaAtual] diz que a conta mudou durante a leitura, não mexe em nada.
+  Future<void> atualizar(
+    String pacienteId,
+    LerTratamentoAtivo ler, {
+    bool Function()? aindaAtual,
+  }) async {
     final Map<String, Object?>? linha;
     try {
-      linha = await ler();
+      linha = await ler(pacienteId);
     } catch (e) {
       dev.log('Tratamento não atualizado: ${e.runtimeType}', name: 'caneta');
       return;
     }
+    if (aindaAtual != null && !aindaAtual()) return;
     if (linha == null) {
       await _banco.apagarCache(chave(pacienteId));
     } else {
@@ -86,11 +95,9 @@ class TratamentoLocal {
   }
 }
 
-/// Linha do tratamento ativo (sem `encerrado_em`) do usuário logado.
+/// Linha do tratamento ativo (sem `encerrado_em`) do paciente pedido.
 LerTratamentoAtivo lerTratamentoAtivoSupabase(SupabaseClient cliente) =>
-    () async {
-      final uid = cliente.auth.currentUser?.id;
-      if (uid == null) return null;
+    (uid) async {
       final linhas = await cliente
           .from('tratamentos')
           .select(

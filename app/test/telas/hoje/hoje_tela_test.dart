@@ -9,6 +9,7 @@ import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/conteudo_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
+import 'package:caneta_plus/dados/sync/historico.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/telas/caneta/registrar_aplicacao_folha.dart';
 import 'package:caneta_plus/telas/comum/barra_navegacao.dart';
@@ -23,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../dados/historico_falso.dart';
 import '../../dados/repositorios/conta_falsa.dart';
 import '../../dados/repositorios/conteudo_falso.dart';
 import '../registro_ajuda.dart';
@@ -55,7 +57,7 @@ class _Ambiente {
   }) => tester.runAsync(() async {
     await TratamentoLocal(banco).gravar('u1', _tratamento(inicio: inicio));
     if (nome != null) {
-      await PerfilLocal(banco).atualizar('u1', () async => nome);
+      await PerfilLocal(banco).atualizar('u1', (_) async => nome);
     }
     if (aplicouNaSemana) {
       await banco.salvarAplicacao(
@@ -107,7 +109,7 @@ class _Ambiente {
           ),
         ],
         child: MaterialApp.router(
-          theme: temaCanetaPlus(usarGoogleFonts: false),
+          theme: temaCanetaPlus(),
           locale: idiomaApp,
           supportedLocales: const [idiomaApp],
           localizationsDelegates: traducoesApp,
@@ -214,6 +216,28 @@ void main() {
     });
   });
 
+  testeRegistro('reinstalação: a aplicação de ontem baixada do servidor '
+      'tira o atraso e segue o rodízio', (tester) async {
+    await amb.preparar(tester, aplicouNaSemana: false);
+    final remoto = HistoricoRemotoFalso()
+      ..linhas[NomeTabela.aplicacoes] = [
+        {
+          'id': 'a1',
+          'paciente_id': 'u1',
+          'aplicada_em': DateTime(2026, 11, 30, 20).toUtc().toIso8601String(),
+          'dose_texto': '0,5 mg',
+          'local': 'coxa_dir',
+        },
+      ];
+    await tester.runAsync(
+      () => BaixarHistorico(amb.banco, remoto, agora: () => agoraTeste)('u1'),
+    );
+    await amb.abrir(tester);
+    expect(find.text('Aplicação atrasada'), findsNothing);
+    expect(find.text('Quinta, 20h'), findsOneWidget);
+    expect(find.text('Sugestão de local: braço esquerdo'), findsOneWidget);
+  });
+
   group('água', () {
     testeRegistro('"+ 250 ml" soma no cartão e pode ser desfeito', (
       tester,
@@ -243,6 +267,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Registro desfeito.'), findsOneWidget);
       expect(textoRico('1,0 de 1,5 L'), findsOneWidget);
+    });
+
+    testeRegistro('meta em litros arredondada para cima; total para baixo', (
+      tester,
+    ) async {
+      await amb.preparar(tester);
+      await tester.runAsync(() async {
+        await amb.banco.gravarCache('meta_agua:u1', '2750');
+        await amb.banco.salvarAgua(
+          id: 'w1',
+          registradoEm: agoraTeste,
+          ml: 2750,
+        );
+      });
+      await amb.abrir(tester);
+      expect(textoRico('2,7 de 2,8 L'), findsOneWidget);
     });
 
     testeRegistro('com leitor de tela, o cartão também abre Água', (

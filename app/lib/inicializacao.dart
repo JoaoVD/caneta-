@@ -11,6 +11,7 @@ import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/vinculos_repositorio.dart';
 import 'package:caneta_plus/dados/sync/gatilhos.dart';
+import 'package:caneta_plus/dados/sync/historico.dart';
 import 'package:caneta_plus/dados/sync/remoto.dart';
 import 'package:caneta_plus/dados/sync/sincronizador.dart';
 import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
@@ -71,7 +72,9 @@ final gatilhosSyncProvider = Provider<GatilhosSync>((ref) {
 
 /// Lembretes conforme a conta: ao ficar `pronto` (ao abrir o app ou ao fim
 /// do onboarding), atualiza o tratamento ativo do servidor (se houver
-/// conexão; senão usa o guardado) e reagenda; ao sair, cancela todos.
+/// conexão; senão usa o guardado) e reagenda; a cada volta do segundo plano
+/// com a conta pronta, reagenda de novo (a lista agendada nunca acaba
+/// enquanto o app é usado); ao sair, cancela todos.
 final lembretesDaContaProvider = Provider<void>((ref) {
   Future<void> seguro(String o, Future<void> Function() acao) async {
     try {
@@ -92,7 +95,11 @@ final lembretesDaContaProvider = Provider<void>((ref) {
           if (id != null) {
             await ref
                 .read(tratamentoLocalProvider)
-                .atualizar(id, ref.read(lerTratamentoAtivoProvider));
+                .atualizar(
+                  id,
+                  ref.read(lerTratamentoAtivoProvider),
+                  aindaAtual: () => ref.read(usuarioAtualProvider)() == id,
+                );
           }
           await ref.read(reagendarLembretesProvider)();
         }),
@@ -102,6 +109,52 @@ final lembretesDaContaProvider = Provider<void>((ref) {
         seguro('lembretes', () => ref.read(lembretesProvider).cancelarTodos()),
       );
     }
+  }, fireImmediately: true);
+
+  final voltas = ref.watch(cicloDeVidaProvider).listen((s) {
+    if (s != AppLifecycleState.resumed) return;
+    if (ref.read(estadoContaProvider).value != EstadoConta.pronto) return;
+    unawaited(
+      seguro('lembretes', () => ref.read(reagendarLembretesProvider)()),
+    );
+  });
+  ref.onDispose(voltas.cancel);
+});
+
+/// Leitura do histórico no servidor. Preenchido em `main`.
+final historicoRemotoProvider = Provider<HistoricoRemoto>(
+  (ref) => throw UnimplementedError('historicoRemotoProvider não configurado'),
+);
+
+/// Histórico recente (reinstalação, outro aparelho): quando a conta fica
+/// `pronto` (ao abrir o app ou ao fim do onboarding), baixa do servidor as
+/// aplicações, pesos, água e sintomas do paciente atual, mescla no aparelho
+/// sem sobrescrever o que espera envio e reagenda os lembretes. Sem
+/// internet, fica o que há no aparelho; nunca lança erro.
+final historicoDaContaProvider = Provider<void>((ref) {
+  ref.listen<EstadoConta?>(estadoContaProvider.select((e) => e.value), (
+    antes,
+    agora,
+  ) {
+    if (agora != EstadoConta.pronto || antes == EstadoConta.pronto) return;
+    final id = ref.read(usuarioAtualProvider)();
+    if (id == null) return;
+    unawaited(() async {
+      try {
+        final baixar = BaixarHistorico(
+          ref.read(bancoLocalProvider),
+          ref.read(historicoRemotoProvider),
+          agora: ref.read(relogioProvider),
+        );
+        final mesclou = await baixar(
+          id,
+          aindaAtual: () => ref.read(usuarioAtualProvider)() == id,
+        );
+        if (mesclou) await ref.read(reagendarLembretesProvider)();
+      } catch (e) {
+        dev.log('Falha no histórico: ${e.runtimeType}', name: 'caneta');
+      }
+    }());
   }, fireImmediately: true);
 });
 
@@ -136,7 +189,11 @@ final perfilDaContaProvider = Provider<void>((ref) {
       unawaited(
         ref
             .read(perfilLocalProvider)
-            .atualizar(id, () => ref.read(lerNomePerfilProvider)()),
+            .atualizar(
+              id,
+              ref.read(lerNomePerfilProvider),
+              aindaAtual: () => ref.read(usuarioAtualProvider)() == id,
+            ),
       );
     }
   }, fireImmediately: true);
@@ -188,6 +245,7 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
       lerTratamentoAtivoSupabase(cliente),
     ),
     conteudoRemotoProvider.overrideWithValue(ConteudoRemotoSupabase(cliente)),
+    historicoRemotoProvider.overrideWithValue(HistoricoRemotoSupabase(cliente)),
     lerNomePerfilProvider.overrideWithValue(lerNomePerfilSupabase(cliente)),
     aposRegistroProvider.overrideWith(
       (ref) =>
@@ -200,5 +258,6 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
   container.read(conteudoDaContaProvider);
   container.read(perfilDaContaProvider);
   container.read(medicosDaContaProvider);
+  container.read(historicoDaContaProvider);
   return container;
 }

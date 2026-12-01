@@ -7,8 +7,8 @@ import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Lê o nome do usuário logado em `perfis` (null se não há linha).
-typedef LerNomePerfil = Future<String?> Function();
+/// Lê o nome de [pacienteId] em `perfis` (null se não há linha).
+typedef LerNomePerfil = Future<String?> Function(String pacienteId);
 
 /// Nome do perfil guardado no aparelho (`Cache`, chave `perfil:<pacienteId>`,
 /// JSON `{"nome": ...}`), para a saudação funcionar offline.
@@ -33,23 +33,27 @@ class PerfilLocal {
       _banco.observarCache(chave(pacienteId)).map(_nome);
 
   /// Guarda o nome do servidor. Sem conexão (ou qualquer erro) ou sem
-  /// linha, mantém o que havia.
-  Future<void> atualizar(String pacienteId, LerNomePerfil ler) async {
+  /// linha, mantém o que havia; se [aindaAtual] diz que a conta mudou
+  /// durante a leitura, também.
+  Future<void> atualizar(
+    String pacienteId,
+    LerNomePerfil ler, {
+    bool Function()? aindaAtual,
+  }) async {
     final String? nome;
     try {
-      nome = await ler();
+      nome = await ler(pacienteId);
     } catch (e) {
       dev.log('Perfil não atualizado: ${e.runtimeType}', name: 'caneta');
       return;
     }
     if (nome == null) return;
+    if (aindaAtual != null && !aindaAtual()) return;
     await _banco.gravarCache(chave(pacienteId), jsonEncode({'nome': nome}));
   }
 }
 
-LerNomePerfil lerNomePerfilSupabase(SupabaseClient cliente) => () async {
-  final uid = cliente.auth.currentUser?.id;
-  if (uid == null) return null;
+LerNomePerfil lerNomePerfilSupabase(SupabaseClient cliente) => (uid) async {
   final linhas = await cliente
       .from('perfis')
       .select('nome')

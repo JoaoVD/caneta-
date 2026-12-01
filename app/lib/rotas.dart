@@ -13,6 +13,7 @@ import 'telas/hoje/hoje_tela.dart';
 import 'telas/medicos/medicos_tela.dart';
 import 'telas/onboarding/onboarding_controlador.dart';
 import 'telas/onboarding/onboarding_tela.dart';
+import 'telas/perfil/editar_tratamento_tela.dart';
 import 'telas/perfil/perfil_tela.dart';
 import 'telas/peso/peso_tela.dart';
 import 'telas/sintomas/sintomas_tela.dart';
@@ -138,6 +139,10 @@ GoRouter rotas(Ref ref) {
       GoRoute(
         path: '/perfil',
         builder: (context, estado) => const PerfilTela(),
+      ),
+      GoRoute(
+        path: '/perfil/tratamento',
+        builder: (context, estado) => const EditarTratamentoTela(),
       ),
       _rota('/em-breve', 'Em breve'),
     ],

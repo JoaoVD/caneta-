@@ -2,7 +2,7 @@
     <!-- Lembretes agendados voltam depois de reiniciar o aparelho. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="caneta_plus"
+        android:label="Caneta+"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

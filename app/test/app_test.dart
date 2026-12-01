@@ -41,7 +41,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [rotasProvider.overrideWithValue(roteador)],
-        child: const CanetaPlusApp(usarGoogleFonts: false),
+        child: const CanetaPlusApp(),
       ),
     );
     await tester.pumpAndSettle();
