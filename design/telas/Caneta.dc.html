@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Caneta+ — Caneta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+.card{background:#FFFFFF;border:1px solid #E1ECEA;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ov{font-size:12px;line-height:16px;font-weight:600;letter-spacing:1px;color:#4B5F5C;margin:0}
+.site{min-height:44px;border-radius:12px;border:1px solid #E1ECEA;background:#F4F9F8;font:600 12px 'Plus Jakarta Sans',sans-serif;color:#0F1F1D;display:flex;align-items:center;justify-content:center;text-align:center}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #E1ECEA;font-size:14px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;padding:28px 16px 24px;background:#F4F9F8;font-family:'Plus Jakarta Sans',sans-serif;color:#0F1F1D;display:flex;flex-direction:column;gap:14px;overflow:hidden">
+<div style="display:flex;justify-content:space-between;align-items:flex-end">
+<div><span style="font-size:13px;font-weight:500;color:#4B5F5C">Semaglutida · 0,5 mg · semanal</span><h1 style="margin:2px 0 0;font-size:26px;line-height:32px;font-weight:800;letter-spacing:-0.5px">Minha caneta</h1></div>
+<a href="Main.dc.html" style="min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:600;color:#0F766E;text-decoration:none">Hoje</a>
+</div>
+
+<div class="card" style="background:#0F766E;border:0;color:#FFFFFF;gap:14px">
+<div style="display:flex;justify-content:space-between">
+<div><p class="ov" style="color:#CDEBE6">PRÓXIMA APLICAÇÃO</p><div style="font-size:22px;line-height:28px;font-weight:800;margin-top:4px">Quinta, 20h</div></div>
+<div style="text-align:right"><p class="ov" style="color:#CDEBE6">ADESÃO</p><div style="font-size:22px;line-height:28px;font-weight:800;margin-top:4px">6 de 6</div></div>
+</div>
+<button style="min-height:48px;border:0;border-radius:999px;background:#FF5A47;color:#0F1F1D;font:700 15px 'Plus Jakarta Sans',sans-serif">Registrar aplicação</button>
+</div>
+
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><p class="ov">RODÍZIO DO LOCAL</p><span style="font-size:12px;color:#4B5F5C">toque para escolher</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<button class="site">Braço esq.</button><button class="site">Abdome esq.</button><button class="site" style="background:#E3F2EF;border-color:#0F766E;color:#0B5550">Coxa esq.<br>sugerido</button>
+<button class="site">Braço dir.</button><button class="site" style="color:#4B5F5C">Abdome dir.<br>última</button><button class="site">Coxa dir.</button>
+</div>
+<span style="font-size:12px;line-height:16px;color:#4B5F5C">Alternar o local ajuda a evitar irritação na pele.</span>
+</div>
+
+<div class="card" style="gap:0">
+<p class="ov" style="margin-bottom:6px">HISTÓRICO</p>
+<div class="row"><div><div style="font-weight:600">Qui, 26 nov · 20h05</div><div style="font-size:12px;color:#4B5F5C">Abdome direito · 0,5 mg</div></div><span style="font-size:12px;font-weight:700;color:#0B5550;background:#E3F2EF;padding:4px 10px;border-radius:999px">No horário</span></div>
+<div class="row"><div><div style="font-weight:600">Qui, 19 nov · 21h40</div><div style="font-size:12px;color:#4B5F5C">Coxa direita · 0,5 mg</div></div><span style="font-size:12px;font-weight:700;color:#0B5550;background:#E3F2EF;padding:4px 10px;border-radius:999px">No dia</span></div>
+<div class="row"><div><div style="font-weight:600">Qui, 12 nov · 20h00</div><div style="font-size:12px;color:#4B5F5C">Braço esquerdo · 0,5 mg</div></div><span style="font-size:12px;font-weight:700;color:#0B5550;background:#E3F2EF;padding:4px 10px;border-radius:999px">No horário</span></div>
+<div class="row"><div><div style="font-weight:600">Qui, 5 nov · 20h10</div><div style="font-size:12px;color:#4B5F5C">Abdome esquerdo · 0,25 mg</div></div><span style="font-size:12px;font-weight:700;color:#0B5550;background:#E3F2EF;padding:4px 10px;border-radius:999px">No horário</span></div>
+</div>
+<p style="margin:0;font-size:12px;line-height:16px;color:#4B5F5C">Mudou a dose? Atualize em Perfil › Tratamento conforme a nova receita.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

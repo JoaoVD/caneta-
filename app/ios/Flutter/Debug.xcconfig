@@ -1,0 +1,3 @@
+#include "Generated.xcconfig"
+// Login com Google (opcional, não versionado): veja app/README.md.
+#include? "Google.xcconfig"
