@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:ui' show AppLifecycleState;
 
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
+import 'package:caneta_plus/notificacoes/lembretes.dart';
 import 'package:caneta_plus/inicializacao.dart';
 import 'package:caneta_plus/telas/onboarding/onboarding_controlador.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -81,5 +83,50 @@ void main() {
     expect(c.read(syncLiberadoProvider), isTrue);
     await c.read(sincronizarAppProvider)();
     expect(rodadas, 1);
+  });
+
+  group('lembretes da conta', () {
+    const linha = {
+      'id': 't1',
+      'medicamento': 'Semaglutida',
+      'dose_texto': '0,5 mg',
+      'frequencia': 'semanal',
+      'dia_semana': 6,
+      'horario': '09:00:00',
+      'inicio': '2026-10-01',
+    };
+
+    test('conta pronta ao abrir: atualiza o tratamento do servidor e '
+        'reagenda', () async {
+      amb.tratamentoNoServidor = linha;
+      c.read(lembretesDaContaProvider);
+      await emitir(EstadoConta.pronto);
+      await _fluxo();
+      expect((await TratamentoLocal(amb.banco).ler('u1'))?.diaSemana, 6);
+      final a = amb.notificacoes.ativos[IdsLembrete.aplicacao]!;
+      expect((a.quando.weekday, a.quando.hour), (DateTime.saturday, 9));
+    });
+
+    test('offline: usa o tratamento já guardado', () async {
+      await TratamentoLocal(amb.banco)
+          .gravar('u1', {...linha, 'dia_semana': 4});
+      amb.erroTratamentoServidor = Exception('offline');
+      c.read(lembretesDaContaProvider);
+      await emitir(EstadoConta.pronto);
+      await _fluxo();
+      final a = amb.notificacoes.ativos[IdsLembrete.aplicacao]!;
+      expect(a.quando.weekday, DateTime.thursday);
+    });
+
+    test('ao sair da conta, cancela todos os lembretes', () async {
+      amb.tratamentoNoServidor = linha;
+      c.read(lembretesDaContaProvider);
+      await emitir(EstadoConta.pronto);
+      await _fluxo();
+      expect(amb.notificacoes.ativos, isNotEmpty);
+      amb.conta.emitir(EstadoConta.deslogado);
+      await _fluxo();
+      expect(amb.notificacoes.ativos, isEmpty);
+    });
   });
 }

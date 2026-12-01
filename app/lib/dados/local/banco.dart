@@ -306,6 +306,66 @@ class BancoLocal extends _$BancoLocal {
 
   // ---- Leitura (para sincronizador e telas) ----
 
+  /// Aplicações do paciente atual, mais recente primeiro (atualiza sozinho).
+  Stream<List<Aplicacao>> observarAplicacoes() =>
+      (select(aplicacoes)
+            ..where((t) => t.pacienteId.equals(_pacienteAtual()))
+            ..orderBy([(t) => OrderingTerm.desc(t.aplicadaEm)]))
+          .watch();
+
+  /// Última aplicação registrada pelo paciente atual.
+  Future<Aplicacao?> ultimaAplicacao() =>
+      (select(aplicacoes)
+            ..where((t) => t.pacienteId.equals(_pacienteAtual()))
+            ..orderBy([(t) => OrderingTerm.desc(t.aplicadaEm)])
+            ..limit(1))
+          .getSingleOrNull();
+
+  /// Sintomas do paciente atual, dia mais recente primeiro.
+  Stream<List<Sintoma>> observarSintomas() =>
+      (select(sintomas)
+            ..where((t) => t.pacienteId.equals(_pacienteAtual()))
+            ..orderBy([(t) => OrderingTerm.desc(t.dia)]))
+          .watch();
+
+  /// Pesos do paciente atual, mais recente primeiro.
+  Stream<List<Peso>> observarPesos() =>
+      (select(pesos)
+            ..where((t) => t.pacienteId.equals(_pacienteAtual()))
+            ..orderBy([(t) => OrderingTerm.desc(t.medidoEm)]))
+          .watch();
+
+  /// Água do paciente atual, mais recente primeiro.
+  Stream<List<RegistroAgua>> observarAgua() =>
+      (select(agua)
+            ..where((t) => t.pacienteId.equals(_pacienteAtual()))
+            ..orderBy([(t) => OrderingTerm.desc(t.registradoEm)]))
+          .watch();
+
+  // ---- Cache (JSON por chave) ----
+
+  Future<void> gravarCache(String chave, String json) => into(cache)
+      .insertOnConflictUpdate(
+        CacheCompanion.insert(
+          chave: chave,
+          json: json,
+          atualizadoEm: DateTime.now().toUtc(),
+        ),
+      );
+
+  Future<String?> lerCache(String chave) async => (await (select(
+    cache,
+  )..where((c) => c.chave.equals(chave))).getSingleOrNull())?.json;
+
+  Future<void> apagarCache(String chave) =>
+      (delete(cache)..where((c) => c.chave.equals(chave))).go();
+
+  /// JSON guardado em [chave] (null se não há), a cada mudança.
+  Stream<String?> observarCache(String chave) =>
+      (select(cache)..where((c) => c.chave.equals(chave)))
+          .watchSingleOrNull()
+          .map((l) => l?.json);
+
   /// Água do paciente atual.
   Future<List<RegistroAgua>> todasAgua() =>
       (select(agua)..where((t) => t.pacienteId.equals(_pacienteAtual()))).get();

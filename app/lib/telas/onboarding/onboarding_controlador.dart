@@ -1,11 +1,14 @@
 import 'dart:convert';
+import 'dart:developer' as dev;
 
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
+import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/dominio/onboarding.dart';
+import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -245,6 +248,10 @@ class OnboardingControlador extends AsyncNotifier<EstadoOnboarding> {
         await _gravar(_atual.copiar(tratamentoId: ativo));
         await _remoto.upsertTratamento(t.linhaTratamento(ativo, _id));
       }
+      // Cópia local para a tela Caneta e os lembretes funcionarem offline.
+      await ref
+          .read(tratamentoLocalProvider)
+          .gravar(_id, t.linhaTratamento(_atual.tratamentoId, _id));
     });
   }
 
@@ -283,14 +290,45 @@ class OnboardingControlador extends AsyncNotifier<EstadoOnboarding> {
     await _gravar(_atual.copiar(passo: passo - 1));
   }
 
-  /// Passo 7: marca o rascunho como concluído e pede para recalcular a conta.
-  /// O rascunho só é apagado quando a conta for vista `pronto` (no `build`);
-  /// assim, reabrir offline não volta ao passo 1 nem repete o consentimento.
-  /// O roteador leva a `/hoje` quando a conta ficar `pronto`.
+  /// Passo 7: conclui, pede para recalcular a conta, pede permissão de
+  /// notificação (uma vez; negar não impede nada) e agenda os lembretes.
+  ///
+  /// Com a conta já `pronto`, o rascunho é apagado na hora. Senão fica marcado
+  /// como concluído e só é apagado quando a conta for vista `pronto` (no
+  /// `build`); assim, reabrir offline não volta ao passo 1 nem repete o
+  /// consentimento. O roteador leva a `/hoje` quando a conta fica `pronto`.
   Future<void> concluir() async {
     _exigirPasso(totalPassosOnboarding);
-    await _gravar(_atual.copiar(concluido: true));
+    // Lidos antes: reavaliar a conta pode reconstruir este controlador.
+    final container = ref.container;
+    final concluido = _atual.copiar(concluido: true);
+    if (ref.read(estadoContaProvider).value == EstadoConta.pronto) {
+      await _apagarRascunho(_id);
+      state = AsyncData(concluido);
+    } else {
+      await _gravar(concluido);
+    }
     ref.read(contaRepositorioProvider).reavaliar();
+    await _semFalhar(
+      'permissão de notificação',
+      () => container.read(lembretesProvider).pedirPermissao(),
+    );
+    await _semFalhar(
+      'lembretes',
+      () => container.read(reagendarLembretesProvider)(),
+    );
+  }
+
+  /// Lembrete é ajuda: uma falha no plugin nunca impede concluir.
+  static Future<void> _semFalhar(
+    String o,
+    Future<Object?> Function() acao,
+  ) async {
+    try {
+      await acao();
+    } catch (e) {
+      dev.log('Falha em $o: ${e.runtimeType}', name: 'caneta');
+    }
   }
 }
 

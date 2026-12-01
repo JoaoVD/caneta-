@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
+import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dados/sync/gatilhos.dart';
 import 'package:caneta_plus/dados/sync/remoto.dart';
 import 'package:caneta_plus/dados/sync/sincronizador.dart';
+import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
+import 'package:caneta_plus/notificacoes/plugin_local.dart';
 import 'package:caneta_plus/telas/onboarding/onboarding_controlador.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,6 +71,42 @@ final gatilhosSyncProvider = Provider<GatilhosSync>((ref) {
   return gatilhos;
 });
 
+/// Lembretes conforme a conta: ao ficar `pronto` (ao abrir o app ou ao fim
+/// do onboarding), atualiza o tratamento ativo do servidor (se houver
+/// conexão; senão usa o guardado) e reagenda; ao sair, cancela todos.
+final lembretesDaContaProvider = Provider<void>((ref) {
+  Future<void> seguro(String o, Future<void> Function() acao) async {
+    try {
+      await acao();
+    } catch (e) {
+      dev.log('Falha em $o: ${e.runtimeType}', name: 'caneta');
+    }
+  }
+
+  ref.listen<EstadoConta?>(estadoContaProvider.select((e) => e.value), (
+    antes,
+    agora,
+  ) {
+    if (agora == EstadoConta.pronto && antes != EstadoConta.pronto) {
+      unawaited(
+        seguro('lembretes', () async {
+          final id = ref.read(usuarioAtualProvider)();
+          if (id != null) {
+            await ref
+                .read(tratamentoLocalProvider)
+                .atualizar(id, ref.read(lerTratamentoAtivoProvider));
+          }
+          await ref.read(reagendarLembretesProvider)();
+        }),
+      );
+    } else if (agora == EstadoConta.deslogado) {
+      unawaited(
+        seguro('lembretes', () => ref.read(lembretesProvider).cancelarTodos()),
+      );
+    }
+  }, fireImmediately: true);
+});
+
 /// Monta o container do app: um [BancoLocal], um [Sincronizador] e a conta
 /// no Supabase, com a sincronização ligada.
 ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
@@ -92,6 +132,11 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
     ),
     vincularMedicoProvider.overrideWithValue(vincularMedicoSupabase(cliente)),
     rodadaSyncProvider.overrideWithValue(sincronizador.sincronizar),
+    pluginNotificacoesProvider.overrideWithValue(PluginNotificacoesLocal()),
+    fusoHorarioProvider.overrideWithValue(fusoDoAparelho),
+    lerTratamentoAtivoProvider.overrideWithValue(
+      lerTratamentoAtivoSupabase(cliente),
+    ),
     aposRegistroProvider.overrideWith(
       (ref) =>
           () => ref.read(gatilhosSyncProvider).aposRegistro(),
@@ -99,5 +144,6 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
   ];
   container = ProviderContainer(overrides: overrides);
   container.read(gatilhosSyncProvider);
+  container.read(lembretesDaContaProvider);
   return container;
 }

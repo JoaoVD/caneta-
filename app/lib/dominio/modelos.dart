@@ -1,17 +1,22 @@
 enum Frequencia { semanal, diaria }
 
 enum LocalAplicacao {
-  abdomeEsq('abdome_esq', 'Abdome esq.'),
-  abdomeDir('abdome_dir', 'Abdome dir.'),
-  coxaEsq('coxa_esq', 'Coxa esq.'),
-  coxaDir('coxa_dir', 'Coxa dir.'),
-  bracoEsq('braco_esq', 'Braço esq.'),
-  bracoDir('braco_dir', 'Braço dir.');
+  abdomeEsq('abdome_esq', 'Abdome esq.', 'Abdome esquerdo'),
+  abdomeDir('abdome_dir', 'Abdome dir.', 'Abdome direito'),
+  coxaEsq('coxa_esq', 'Coxa esq.', 'Coxa esquerda'),
+  coxaDir('coxa_dir', 'Coxa dir.', 'Coxa direita'),
+  bracoEsq('braco_esq', 'Braço esq.', 'Braço esquerdo'),
+  bracoDir('braco_dir', 'Braço dir.', 'Braço direito');
 
-  const LocalAplicacao(this.valorBanco, this.rotulo);
+  const LocalAplicacao(this.valorBanco, this.rotulo, this.nomeCompleto);
 
   final String valorBanco;
+
+  /// Rótulo curto (grade do rodízio).
   final String rotulo;
+
+  /// Nome por extenso (histórico, leitor de tela).
+  final String nomeCompleto;
 }
 
 class TimeOfDayLocal {

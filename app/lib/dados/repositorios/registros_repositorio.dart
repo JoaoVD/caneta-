@@ -1,0 +1,118 @@
+import 'dart:developer' as dev;
+
+import 'package:caneta_plus/dados/local/banco.dart';
+import 'package:caneta_plus/dados/providers.dart';
+import 'package:caneta_plus/dominio/modelos.dart';
+import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Registros rápidos do paciente. Cada gravação vai para o banco local e a
+/// fila na mesma transação (via [BancoLocal]) e então dispara a
+/// sincronização. As leituras são do paciente atual e atualizam sozinhas.
+class RegistrosRepositorio {
+  RegistrosRepositorio(
+    this._banco, {
+    required this._aposRegistro,
+    this._aposAplicacao,
+  });
+
+  final BancoLocal _banco;
+  final void Function() _aposRegistro;
+
+  /// Depois de registrar uma aplicação (em `main`: reagendar os lembretes).
+  final Future<void> Function()? _aposAplicacao;
+
+  /// [doseTexto] é o texto da receita, como o paciente escreveu.
+  Future<void> registrarAplicacao({
+    required DateTime em,
+    required String doseTexto,
+    required LocalAplicacao local,
+  }) async {
+    final dose = doseTexto.trim();
+    if (dose.isEmpty) throw ArgumentError.value(doseTexto, 'doseTexto');
+    await _banco.salvarAplicacao(
+      id: BancoLocal.novoId(),
+      aplicadaEm: em,
+      doseTexto: dose,
+      local: local,
+    );
+    _aposRegistro();
+    try {
+      await _aposAplicacao?.call();
+    } catch (e) {
+      // Lembrete é ajuda; o registro já está salvo.
+      dev.log('Lembretes não reagendados: ${e.runtimeType}', name: 'caneta');
+    }
+  }
+
+  Future<void> registrarSintoma({
+    required DateTime dia,
+    int? nausea,
+    int? vomito,
+    int? intestinoPreso,
+    int? azia,
+    int? cansaco,
+    int? tontura,
+    int? faltaApetite,
+    int? diarreia,
+    List<String> alarmes = const [],
+    String? nota,
+  }) async {
+    await _banco.salvarSintoma(
+      dia: dia,
+      nausea: nausea,
+      vomito: vomito,
+      intestinoPreso: intestinoPreso,
+      azia: azia,
+      cansaco: cansaco,
+      tontura: tontura,
+      faltaApetite: faltaApetite,
+      diarreia: diarreia,
+      alarmes: alarmes,
+      nota: nota,
+    );
+    _aposRegistro();
+  }
+
+  Future<void> registrarPeso({
+    required DateTime em,
+    required double pesoKg,
+    double? cinturaCm,
+  }) async {
+    await _banco.salvarPeso(
+      id: BancoLocal.novoId(),
+      medidoEm: em,
+      pesoKg: pesoKg,
+      cinturaCm: cinturaCm,
+    );
+    _aposRegistro();
+  }
+
+  Future<void> registrarAgua({required DateTime em, required int ml}) async {
+    await _banco.salvarAgua(id: BancoLocal.novoId(), registradoEm: em, ml: ml);
+    _aposRegistro();
+  }
+
+  /// Mais recente primeiro.
+  Stream<List<Aplicacao>> aplicacoes() => _banco.observarAplicacoes();
+
+  Stream<List<Sintoma>> sintomas() => _banco.observarSintomas();
+
+  Stream<List<Peso>> pesos() => _banco.observarPesos();
+
+  Stream<List<RegistroAgua>> agua() => _banco.observarAgua();
+}
+
+final registrosRepositorioProvider = Provider<RegistrosRepositorio>(
+  (ref) => RegistrosRepositorio(
+    ref.watch(bancoLocalProvider),
+    aposRegistro: () => ref.read(aposRegistroProvider)(),
+    aposAplicacao: () => ref.read(reagendarLembretesProvider)(),
+  ),
+);
+
+/// Histórico de aplicações do paciente logado, mais recente primeiro.
+final aplicacoesProvider = StreamProvider<List<Aplicacao>>((ref) {
+  ref.watch(usuarioAtualProvider)();
+  return ref.watch(registrosRepositorioProvider).aplicacoes();
+});

@@ -4,9 +4,14 @@ import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/dominio/onboarding.dart';
+import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
+import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:timezone/data/latest.dart' as tzdados;
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../dados/repositorios/conta_falsa.dart';
+import '../../notificacoes/plugin_falso.dart';
 
 /// Remoto falso: guarda cada chamada (método e linha) e pode falhar por método.
 class OnboardingRemotoFalso implements OnboardingRemoto {
@@ -75,7 +80,9 @@ final hojeTeste = DateTime(2026, 11, 30, 10);
 
 class AmbienteOnboarding {
   AmbienteOnboarding({this.usuario = 'u1'})
-    : banco = BancoLocal.emMemoria(pacienteAtual: () => 'u1');
+    : banco = BancoLocal.emMemoria(pacienteAtual: () => 'u1') {
+    tzdados.initializeTimeZones();
+  }
 
   final BancoLocal banco;
   final remoto = OnboardingRemotoFalso();
@@ -84,8 +91,21 @@ class AmbienteOnboarding {
   Object? erroVinculo;
   var registrosAvisados = 0;
   String? usuario;
+  final notificacoes = PluginFalso();
+
+  /// Linha do tratamento ativo no servidor (`lerTratamentoAtivoProvider`).
+  Map<String, Object?>? tratamentoNoServidor;
+  Object? erroTratamentoServidor;
 
   List<Override> get overrides => [
+    pluginNotificacoesProvider.overrideWithValue(notificacoes),
+    fusoHorarioProvider.overrideWithValue(
+      () async => tz.getLocation('America/Sao_Paulo'),
+    ),
+    lerTratamentoAtivoProvider.overrideWithValue(() async {
+      if (erroTratamentoServidor != null) throw erroTratamentoServidor!;
+      return tratamentoNoServidor;
+    }),
     bancoLocalProvider.overrideWithValue(banco),
     onboardingRemotoProvider.overrideWithValue(remoto),
     usuarioAtualProvider.overrideWithValue(() => usuario),

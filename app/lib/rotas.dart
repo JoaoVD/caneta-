@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'dados/repositorios/conta_repositorio.dart';
+import 'telas/caneta/caneta_tela.dart';
 import 'telas/carregando/carregando_tela.dart';
 import 'telas/boas_vindas/boas_vindas_tela.dart';
 import 'telas/conta/criar_conta_tela.dart';
@@ -114,7 +115,10 @@ GoRouter rotas(Ref ref) {
         builder: (context, estado) => const OnboardingTela(),
       ),
       _rota('/hoje', 'Hoje'),
-      _rota('/caneta', 'Caneta'),
+      GoRoute(
+        path: '/caneta',
+        builder: (context, estado) => const CanetaTela(),
+      ),
       _rota('/sintomas', 'Sintomas'),
       _rota('/peso', 'Peso'),
       _rota('/agua', 'Água'),

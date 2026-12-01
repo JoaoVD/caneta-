@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
+import 'package:caneta_plus/notificacoes/lembretes.dart';
 import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/dominio/onboarding.dart';
@@ -140,6 +142,36 @@ void main() {
     expect((await estado(c)).passo, 4);
   });
 
+  test('passo 3 guarda o tratamento ativo no cache local', () async {
+    final c = criar();
+    await estado(c);
+    await ctl(c).aceitarConsentimento();
+    await ctl(c).salvarDados(dadosValidos);
+    await ctl(c).salvarTratamento(tratamentoValido);
+    final linha = await (amb.banco.select(
+      amb.banco.cache,
+    )..where((l) => l.chave.equals('tratamento_ativo:u1'))).getSingle();
+    expect(linha.json, contains('"id":"${(await estado(c)).tratamentoId}"'));
+    final t = await TratamentoLocal(amb.banco).ler('u1');
+    expect(t?.doseTexto, '2,5 mg');
+    expect(t?.diaSemana, 4);
+    expect(t?.horario, const TimeOfDayLocal(20, 0));
+    expect(t?.inicio, DateTime(2026, 10, 20));
+  });
+
+  test('passo 3 offline não grava o tratamento no cache', () async {
+    final c = criar();
+    await estado(c);
+    await ctl(c).aceitarConsentimento();
+    await ctl(c).salvarDados(dadosValidos);
+    amb.remoto.erros['tratamento'] = const ErroOnboarding.semConexao();
+    await expectLater(
+      ctl(c).salvarTratamento(tratamentoValido),
+      throwsA(isA<ErroOnboarding>()),
+    );
+    expect(await TratamentoLocal(amb.banco).ler('u1'), isNull);
+  });
+
   test(
     'offline num passo: respostas ficam salvas e o passo não muda',
     () async {
@@ -258,6 +290,51 @@ void main() {
         throwsA(isA<ErroOnboarding>()),
       );
       expect((await estado(c)).passo, 6);
+    });
+
+    test('concluir pede permissão de notificação uma vez e agenda os '
+        'lembretes do tratamento', () async {
+      final c = await ateMedico();
+      await ctl(c).pularMedico();
+      await ctl(c).concluir();
+      final n = amb.notificacoes;
+      expect(n.chamadas.where((x) => x == 'pedirPermissao'), hasLength(1));
+      // Tratamento de quinta, 20h; hoje é segunda, 30/11.
+      final aplicacao = n.ativos[IdsLembrete.aplicacao]!;
+      expect(aplicacao.quando.weekday, DateTime.thursday);
+      expect((aplicacao.quando.hour, aplicacao.quando.day), (20, 3));
+    });
+
+    test('permissão negada: conclui e agenda do mesmo jeito', () async {
+      amb.notificacoes.permitir = false;
+      final c = await ateMedico();
+      await ctl(c).pularMedico();
+      await ctl(c).concluir();
+      expect((await estado(c)).concluido, isTrue);
+      expect(amb.notificacoes.ativos, isNotEmpty);
+    });
+
+    test('falha no plugin de notificações não impede concluir', () async {
+      amb.notificacoes.erro = StateError('plugin');
+      final c = await ateMedico();
+      await ctl(c).pularMedico();
+      await ctl(c).concluir();
+      expect((await estado(c)).concluido, isTrue);
+      expect(amb.conta.chamadas, contains('reavaliar'));
+    });
+
+    test('conta já pronta ao concluir: o rascunho é apagado na hora', () async {
+      final c = await ateMedico();
+      c.listen(estadoContaProvider, (_, _) {});
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      amb.conta.emitir(EstadoConta.pronto);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await ctl(c).pularMedico();
+      await ctl(c).concluir();
+      final cache = await amb.banco.select(amb.banco.cache).get();
+      expect(cache.where((l) => l.chave.startsWith('onboarding:')), isEmpty);
+      expect((await estado(c)).concluido, isTrue);
+      expect(c.read(onboardingEmAndamentoProvider), isFalse);
     });
 
     test('pular vai ao 7; concluir apaga o cache e reavalia a conta', () async {
