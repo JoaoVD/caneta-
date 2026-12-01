@@ -95,7 +95,7 @@ values ('00000000-0000-0000-0000-0000000000e1', 'mensal', 'gateway', 'ativa', no
 -- ===== resumo_mensal: paciente lendo o próprio =====
 select tests.como('00000000-0000-0000-0000-0000000000e1');
 set local role authenticated;
-select set_config('t.mensal', public.resumo_mensal('00000000-0000-0000-0000-0000000000e1', '2026-11-17')::text, false);
+select set_config('t.mensal', public.resumo_mensal('00000000-0000-0000-0000-0000000000e1', '2026-11-17', '2026-12-05T12:00:00Z')::text, false);
 reset role;
 
 do $$
@@ -132,7 +132,7 @@ end $$;
 delete from aplicacoes where id = '00000000-0000-0000-0000-00000000a004';
 select tests.como('00000000-0000-0000-0000-0000000000e1');
 set local role authenticated;
-select set_config('t.mensal', public.resumo_mensal('00000000-0000-0000-0000-0000000000e1', '2026-11-01')::text, false);
+select set_config('t.mensal', public.resumo_mensal('00000000-0000-0000-0000-0000000000e1', '2026-11-01', '2026-12-05T12:00:00Z')::text, false);
 reset role;
 do $$ begin
   assert (current_setting('t.mensal')::jsonb -> 'aplicacoes' ->> 'adesao_pct')::int = 75, 'adesao 75';
@@ -189,7 +189,7 @@ do $$ begin assert (select count(*) from acessos_medico) = 0, 'paciente não ger
 -- ===== médico vinculado: lê e gera um registro por chamada =====
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
-select set_config('t.m', public.resumo_mensal('00000000-0000-0000-0000-0000000000e1', '2026-11-01')::text, false);
+select set_config('t.m', public.resumo_mensal('00000000-0000-0000-0000-0000000000e1', '2026-11-01', '2026-12-05T12:00:00Z')::text, false);
 reset role;
 do $$ begin
   assert (current_setting('t.m')::jsonb -> 'aplicacoes' ->> 'registradas')::int = 4, 'médico lê mensal';

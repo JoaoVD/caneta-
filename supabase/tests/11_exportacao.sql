@@ -268,6 +268,18 @@ begin
   if current_setting('t.antes') <> current_setting('t.depois') then raise exception 'exportar_meus_dados gravou acessos_medico'; end if;
 end $$;
 
+-- ===== Médico Q (desvinculado de A): exportação só traz vínculos ativos =====
+select tests.como('00000000-0000-0000-0000-0000000000e4');
+set local role authenticated;
+select set_config('t.exp_q', exportar_meus_dados()::text, false);
+reset role;
+do $$
+declare j jsonb := current_setting('t.exp_q')::jsonb;
+begin
+  if jsonb_array_length(j -> 'vinculos') <> 0 then raise exception 'Q não deveria ver vínculos revogados: %', j -> 'vinculos'; end if;
+  if j::text like '%0000000000e1%' then raise exception 'paciente_id antigo no export de Q'; end if;
+end $$;
+
 -- ===== Admin: perfil + gerado_em =====
 select tests.como('00000000-0000-0000-0000-0000000000e5');
 set local role authenticated;

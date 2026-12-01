@@ -128,10 +128,6 @@ set local role anon;
 select tests.espera_erro($q$select * from exclusoes_pendentes$q$, 'permission denied');
 select tests.espera_erro($q$select excluir_minha_conta('EXCLUIR')$q$, 'permission denied');
 reset role;
-set local role service_role;
-do $$ begin assert (select count(*) from exclusoes_pendentes) = 0, 'service_role lê exclusoes_pendentes'; end $$;
-reset role;
-
 -- ===== Erros: nada muda =====
 -- sem login
 select set_config('request.jwt.claim.sub', '', true);
@@ -215,6 +211,14 @@ do $$ begin
   assert (select count(*) from assinaturas where paciente_id = '00000000-0000-0000-0000-0000000000e2') = 1, 'assinatura de B intacta';
 end $$;
 
+-- service_role enxerga a fila de remoção do login
+set local role service_role;
+do $$ begin
+  assert (select count(*) from exclusoes_pendentes where usuario_id = '00000000-0000-0000-0000-0000000000e1') = 1,
+    'service_role lê exclusoes_pendentes';
+end $$;
+reset role;
+
 -- M (antes vinculado) não vê mais nada de A; vê B
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
@@ -272,7 +276,17 @@ reset role;
 
 do $$ begin
   assert tests.linhas_do_titular('00000000-0000-0000-0000-0000000000e4') = 0, 'zero linhas de D (medicos, vinculos, perfis)';
-  assert (select count(*) from vinculos where paciente_id = '00000000-0000-0000-0000-0000000000e2') = 1, 'B fica só com o vínculo de M';
+  assert (select count(*) from vinculos where paciente_id = '00000000-0000-0000-0000-0000000000e2' and ativo) = 1, 'B fica só com o vínculo ativo de M';
+  assert (select count(*) from vinculos where paciente_id = '00000000-0000-0000-0000-0000000000e2'
+                                          and medico_id is null and not ativo and revogado_em is not null) = 1,
+    'vínculo de B com D retido como histórico: inativo, revogado e sem médico';
+  assert (select count(*) from consentimentos where usuario_id = '00000000-0000-0000-0000-0000000000e2'
+                                                 and finalidade = 'compartilhar_medico' and revogado_em is not null) = 1,
+    'consentimento de B com D revogado';
+  assert (select count(*) from consentimentos where usuario_id = '00000000-0000-0000-0000-0000000000e2'
+                                                 and finalidade = 'compartilhar_medico' and revogado_em is null
+                                                 and medico_id = '00000000-0000-0000-0000-0000000000e3') = 1,
+    'consentimento de B com M segue aberto';
   assert (select count(*) from consentimentos where titular_hash = public.hash_titular('00000000-0000-0000-0000-0000000000e4')
                                                  and usuario_id is null and revogado_em is not null) = 1,
     'consentimento de D retido, revogado e sem dono';
@@ -284,6 +298,19 @@ do $$ begin
   assert (select count(*) from exclusoes_pendentes where usuario_id = '00000000-0000-0000-0000-0000000000e4') = 1,
     'D marcado em exclusoes_pendentes';
   assert (select count(*) from pacientes where id = '00000000-0000-0000-0000-0000000000e2') = 1, 'B intacta após excluir D';
+end $$;
+
+-- B segue vendo D pelo nome no histórico de acessos (snapshot) e não vê D em vínculos ativos
+select tests.como('00000000-0000-0000-0000-0000000000e2');
+set local role authenticated;
+select set_config('t.exp_b', exportar_meus_dados()::text, false);
+reset role;
+do $$
+declare j jsonb := current_setting('t.exp_b')::jsonb;
+begin
+  assert exists (select 1 from jsonb_array_elements(j -> 'acessos_medico') e
+                  where e ->> 'nome' = 'Bruno Lima' and e ->> 'recurso' = 'exportacao'),
+    'export de B nomeia D (snapshot) depois que D exclui a conta';
 end $$;
 
 rollback;
