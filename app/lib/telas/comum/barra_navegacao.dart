@@ -38,11 +38,8 @@ class BarraNavegacao extends StatelessWidget {
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((estados) {
           final ativo = estados.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: ativo ? Cores.primary : Cores.inkMuted,
-          );
+          return Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: ativo ? Cores.primary : Cores.inkMuted);
         }),
       ),
       child: NavigationBar(

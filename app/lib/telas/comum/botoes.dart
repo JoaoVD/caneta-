@@ -7,6 +7,8 @@ const double _alturaBotao = 52;
 ButtonStyle _estiloBase({
   required Color fundo,
   required Color texto,
+  required Color fundoPressionado,
+  required Color sobreposicao,
   BorderSide? borda,
 }) {
   return ButtonStyle(
@@ -14,13 +16,27 @@ ButtonStyle _estiloBase({
     padding: const WidgetStatePropertyAll(
       EdgeInsets.symmetric(horizontal: Espacos.s6, vertical: Espacos.s3),
     ),
-    backgroundColor: WidgetStatePropertyAll(fundo),
-    foregroundColor: WidgetStatePropertyAll(texto),
+    backgroundColor: WidgetStateProperty.resolveWith((estados) {
+      if (estados.contains(WidgetState.disabled)) return Cores.border;
+      if (estados.contains(WidgetState.pressed)) return fundoPressionado;
+      return fundo;
+    }),
+    foregroundColor: WidgetStateProperty.resolveWith(
+      (estados) =>
+          estados.contains(WidgetState.disabled) ? Cores.inkMuted : texto,
+    ),
+    overlayColor: WidgetStateProperty.resolveWith(
+      (estados) => estados.contains(WidgetState.pressed) ? sobreposicao : null,
+    ),
     side: borda == null ? null : WidgetStatePropertyAll(borda),
     shape: const WidgetStatePropertyAll(StadiumBorder()),
     elevation: const WidgetStatePropertyAll(0),
   );
 }
+
+/// Sobreposição ao pressionar: `primary-strong` translúcida, para o texto
+/// continuar legível sobre qualquer fundo.
+final Color _sobreposicaoPadrao = Cores.primaryStrong.withValues(alpha: 0.16);
 
 class _BotaoBase extends StatelessWidget {
   const _BotaoBase({
@@ -28,6 +44,7 @@ class _BotaoBase extends StatelessWidget {
     required this.onPressed,
     required this.fundo,
     required this.corTexto,
+    required this.fundoPressionado,
     this.borda,
   });
 
@@ -35,17 +52,25 @@ class _BotaoBase extends StatelessWidget {
   final VoidCallback? onPressed;
   final Color fundo;
   final Color corTexto;
+  final Color fundoPressionado;
   final BorderSide? borda;
 
   @override
   Widget build(BuildContext context) {
+    final habilitado = onPressed != null;
     final estiloTexto = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(color: corTexto);
+        ?.copyWith(color: habilitado ? corTexto : Cores.inkMuted);
     return SizedBox(
       width: double.infinity,
       child: FilledButton(
         onPressed: onPressed,
-        style: _estiloBase(fundo: fundo, texto: corTexto, borda: borda),
+        style: _estiloBase(
+          fundo: fundo,
+          texto: corTexto,
+          fundoPressionado: fundoPressionado,
+          sobreposicao: _sobreposicaoPadrao,
+          borda: borda,
+        ),
         child: Text(texto, textAlign: TextAlign.center, style: estiloTexto),
       ),
     );
@@ -69,6 +94,7 @@ class BotaoPrincipal extends StatelessWidget {
     onPressed: onPressed,
     fundo: Cores.primary,
     corTexto: Cores.card,
+    fundoPressionado: Cores.primaryStrong,
   );
 }
 
@@ -86,6 +112,7 @@ class BotaoAcao extends StatelessWidget {
     onPressed: onPressed,
     fundo: Cores.accent,
     corTexto: Cores.ink,
+    fundoPressionado: Cores.accent,
   );
 }
 
@@ -106,6 +133,7 @@ class BotaoSecundario extends StatelessWidget {
     onPressed: onPressed,
     fundo: Cores.primaryTint,
     corTexto: Cores.primaryStrong,
+    fundoPressionado: Cores.primaryTint,
     borda: const BorderSide(color: Cores.borderStrong),
   );
 }

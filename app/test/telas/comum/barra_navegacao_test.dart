@@ -30,4 +30,22 @@ void main() {
     );
     expect(ativo, isNotNull);
   });
+
+  testWidgets('rótulos usam o labelSmall do tema', (tester) async {
+    final tema = temaCanetaPlus(usarGoogleFonts: false);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: tema,
+        home: const Scaffold(
+          bottomNavigationBar: BarraNavegacao(indiceAtual: 0),
+        ),
+      ),
+    );
+    final estilo = tester.widget<Text>(find.text('Caneta')).style!;
+    expect(estilo.letterSpacing, tema.textTheme.labelSmall!.letterSpacing);
+    expect(estilo.fontSize, tema.textTheme.labelSmall!.fontSize);
+    expect(estilo.color, Cores.inkMuted);
+    final ativo = tester.widget<Text>(find.text('Hoje')).style!;
+    expect(ativo.color, Cores.primary);
+  });
 }

@@ -80,9 +80,12 @@ class Sincronizador {
       }
       json = paraJson(linha);
       conflito = onConflictDe(item.tabela);
-    } on Object catch (e) {
-      // Falha local ao montar o envio: repetir não adianta.
-      throw ErroPermanente('local', e.runtimeType.toString());
+    } on ArgumentError catch (e) {
+      throw _erroLocal(e);
+    } on StateError catch (e) {
+      throw _erroLocal(e);
+    } on TypeError catch (e) {
+      throw _erroLocal(e);
     }
     // Daqui em diante o servidor pode ter gravado mesmo sem resposta.
     await _banco.marcarTentativaDeEnvio(item.id);
@@ -94,6 +97,12 @@ class Sincronizador {
     }
     return true;
   }
+
+  /// Falha de programação ao montar o envio (tabela desconhecida, dado fora
+  /// do formato): repetir não adianta. Outros erros locais (ex.: disco ou
+  /// banco ocupado) são transitórios e seguem o caminho de [classificarErro].
+  ErroPermanente _erroLocal(Object e) =>
+      ErroPermanente('local', e.runtimeType.toString());
 
   Future<void> _registrarFalha(ItemFila item, ErroPermanente erro) async {
     if (item.tentativas + 1 >= maxTentativas) {

@@ -37,6 +37,14 @@ class BancoLocal extends _$BancoLocal {
   /// Novo id de registro (UUID v4) gerado no aparelho.
   static String novoId() => _uuid.v4();
 
+  /// Apaga todas as linhas de todas as tabelas (registros, fila, falhas e
+  /// cache). Usado ao sair da conta: nada do paciente fica no aparelho.
+  Future<void> limparTudo() => transaction(() async {
+    for (final tabela in allTables) {
+      await delete(tabela).go();
+    }
+  });
+
   // ---- Registros: gravam a linha e enfileiram na mesma transação ----
 
   Future<void> salvarAplicacao({

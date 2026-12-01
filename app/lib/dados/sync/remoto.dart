@@ -34,8 +34,9 @@ abstract class Remoto {
 }
 
 /// Converte qualquer exceção em [ErroRede] ou [ErroPermanente].
-/// Se o servidor respondeu com erro de dado (22xxx, 23xxx, 42xxx, PGRST2xx)
-/// repetir não adianta: permanente. Autenticação (PGRST301...), 5xx, timeout e
+/// Se o servidor respondeu com erro de dado (22xxx, 23xxx, 42xxx, PGRST2xx) ou
+/// com um status HTTP 4xx numérico (exceto 401, 408 e 429), repetir não
+/// adianta: permanente. Autenticação (PGRST301...), 5xx, timeout e
 /// falta de conexão são [ErroRede]. Erro desconhecido também (nada se perde),
 /// mas é registrado no log sem dados do registro.
 Exception classificarErro(Object e) {
@@ -46,10 +47,15 @@ Exception classificarErro(Object e) {
   }
   if (e is PostgrestException) {
     final c = e.code ?? '';
-    if (c.startsWith('22') ||
-        c.startsWith('23') ||
-        c.startsWith('42') ||
-        c.startsWith('PGRST2')) {
+    // Status HTTP numérico (3 dígitos) vem antes do SQLSTATE (5 caracteres):
+    // '429' começa com '42' mas é limite de requisições, não erro de dado.
+    final status = RegExp(r'^\d{3}$').hasMatch(c);
+    if (status
+        ? _http4xxPermanente(c)
+        : (c.startsWith('22') ||
+              c.startsWith('23') ||
+              c.startsWith('42') ||
+              c.startsWith('PGRST2'))) {
       return ErroPermanente(c, e.message);
     }
     return ErroRede(c.isEmpty ? e.message : c);
@@ -59,6 +65,13 @@ Exception classificarErro(Object e) {
     name: 'caneta.sync',
   );
   return ErroRede(e.runtimeType.toString());
+}
+
+/// Código que é um status HTTP 4xx (ex.: '400', '403', '404'), salvo os que
+/// podem passar sozinhos: 401 (sessão), 408 (tempo esgotado) e 429 (limite).
+bool _http4xxPermanente(String c) {
+  if (!RegExp(r'^4\d\d$').hasMatch(c)) return false;
+  return c != '401' && c != '408' && c != '429';
 }
 
 class RemotoSupabase implements Remoto {

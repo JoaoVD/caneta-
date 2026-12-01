@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/native.dart';
 
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/sync/remoto.dart';
@@ -15,6 +18,16 @@ const _outro = '22222222-2222-4222-8222-222222222222';
 const _id1 = 'aaaaaaaa-0000-4000-8000-000000000001';
 const _id2 = 'aaaaaaaa-0000-4000-8000-000000000002';
 const _id3 = 'aaaaaaaa-0000-4000-8000-000000000003';
+
+/// Banco cuja leitura da linha falha com um erro local transitório.
+class _BancoFragil extends BancoLocal {
+  _BancoFragil(String Function() dono)
+    : super(NativeDatabase.memory(), pacienteAtual: dono);
+
+  @override
+  Future<Object?> linhaAtual(String tabela, String id) =>
+      throw const FileSystemException('disco ocupado');
+}
 
 void main() {
   late BancoLocal banco;
@@ -238,6 +251,23 @@ void main() {
         expect((await banco.filaOrdenada()).single.tentativas, 1);
       },
     );
+
+    test('erro local que não é de programação continua transitório', () async {
+      final fragil = _BancoFragil(() => atual);
+      addTearDown(fragil.close);
+      await fragil.salvarAgua(
+        id: _id1,
+        registradoEm: DateTime.utc(2026, 12, 1, 10),
+        ml: 100,
+      );
+      final s = Sincronizador(fragil, remoto, pacienteAtual: () => atual);
+
+      final r = await s.sincronizar();
+
+      expect((r.enviados, r.falhas, r.pendentes), (0, 0, 1));
+      expect(await fragil.falhas(), isEmpty);
+      expect((await fragil.filaOrdenada()).single.tentativas, 0);
+    });
 
     test(
       'rejeição do servidor com código de dado (22P02) não trava a fila',

@@ -30,6 +30,34 @@ void main() {
       }
     });
 
+    test(
+      'Postgrest com status HTTP 4xx numérico é permanente, menos 401/408/429',
+      () {
+        for (final codigo in ['400', '403', '404', '409', '422']) {
+          expect(
+            classificarErro(PostgrestException(message: 'm', code: codigo)),
+            isA<ErroPermanente>(),
+            reason: codigo,
+          );
+        }
+        for (final codigo in [
+          '401',
+          '408',
+          '429',
+          '500',
+          '503',
+          '4xx',
+          '4000',
+        ]) {
+          expect(
+            classificarErro(PostgrestException(message: 'm', code: codigo)),
+            isA<ErroRede>(),
+            reason: codigo,
+          );
+        }
+      },
+    );
+
     test('auth, 5xx e erros desconhecidos viram ErroRede', () {
       for (final codigo in ['57014', '53300', 'PGRST301', 'PGRST000']) {
         expect(

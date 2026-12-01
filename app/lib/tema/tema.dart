@@ -36,6 +36,12 @@ TextTheme textoCanetaPlus() {
   );
 }
 
+OutlineInputBorder _bordaCampo(Color cor, {double largura = 1}) =>
+    OutlineInputBorder(
+      borderRadius: BorderRadius.circular(Raios.sm),
+      borderSide: BorderSide(color: cor, width: largura),
+    );
+
 /// Tema da marca.
 ///
 /// [usarGoogleFonts] aplica Plus Jakarta Sans via `google_fonts` (busca a
@@ -79,5 +85,16 @@ ThemeData temaCanetaPlus({bool usarGoogleFonts = true}) {
       titleTextStyle: texto.headlineSmall,
     ),
     dividerColor: Cores.border,
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: Cores.card,
+      labelStyle: texto.bodyLarge?.copyWith(color: Cores.inkMuted),
+      errorStyle: texto.bodySmall?.copyWith(color: Cores.danger),
+      border: _bordaCampo(Cores.borderStrong),
+      enabledBorder: _bordaCampo(Cores.borderStrong),
+      focusedBorder: _bordaCampo(Cores.primary, largura: 2),
+      errorBorder: _bordaCampo(Cores.danger),
+      focusedErrorBorder: _bordaCampo(Cores.danger, largura: 2),
+    ),
   );
 }

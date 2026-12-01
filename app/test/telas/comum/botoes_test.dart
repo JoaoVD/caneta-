@@ -89,6 +89,45 @@ void main() {
     expect(botao.style?.side?.resolve({})?.color, Cores.borderStrong);
   });
 
+  testWidgets('estado desabilitado: fundo mudo e texto legível', (
+    tester,
+  ) async {
+    for (final botao in [
+      BotaoPrincipal(texto: 'Ir', onPressed: null),
+      BotaoAcao(texto: 'Ir', onPressed: null),
+      BotaoSecundario(texto: 'Ir', onPressed: null),
+    ]) {
+      await tester.pumpWidget(_app(botao));
+      final b = tester.widget<FilledButton>(find.byType(FilledButton));
+      expect(b.onPressed, isNull);
+      expect(
+        b.style?.backgroundColor?.resolve({WidgetState.disabled}),
+        Cores.border,
+      );
+      expect(tester.widget<Text>(find.text('Ir')).style?.color, Cores.inkMuted);
+    }
+  });
+
+  testWidgets('estado pressionado usa primary-strong', (tester) async {
+    await tester.pumpWidget(_app(botoes['BotaoPrincipal']!()));
+    var b = tester.widget<FilledButton>(find.byType(FilledButton));
+    expect(
+      b.style?.backgroundColor?.resolve({WidgetState.pressed}),
+      Cores.primaryStrong,
+    );
+    for (final k in ['BotaoAcao', 'BotaoSecundario']) {
+      await tester.pumpWidget(_app(botoes[k]!()));
+      b = tester.widget<FilledButton>(find.byType(FilledButton));
+      final overlay = b.style?.overlayColor?.resolve({WidgetState.pressed});
+      expect(overlay, isNotNull, reason: k);
+      expect(
+        overlay!.toARGB32() & 0xFFFFFF,
+        Cores.primaryStrong.toARGB32() & 0xFFFFFF,
+      );
+      expect(overlay.a, greaterThan(0));
+    }
+  });
+
   testWidgets('botão chama onPressed ao tocar', (tester) async {
     var toques = 0;
     await tester.pumpWidget(

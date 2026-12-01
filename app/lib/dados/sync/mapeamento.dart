@@ -9,8 +9,9 @@ String _data(DateTime d) {
 
 String _instante(DateTime d) => d.toUtc().toIso8601String();
 
-/// Linha local -> JSON (com o dono guardado na linha) do servidor (snake_case, enum do banco, datas
-/// `YYYY-MM-DD`, instantes UTC ISO-8601).
+/// Linha local -> JSON do servidor: snake_case, enum do banco, datas
+/// `YYYY-MM-DD`, instantes UTC ISO-8601 e `paciente_id` com o dono guardado
+/// na própria linha.
 Map<String, dynamic> paraJson(Object linha) {
   switch (linha) {
     case Aplicacao a:
