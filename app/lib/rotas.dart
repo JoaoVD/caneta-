@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'dados/repositorios/conta_repositorio.dart';
+import 'telas/carregando/carregando_tela.dart';
 import 'telas/boas_vindas/boas_vindas_tela.dart';
 import 'telas/conta/criar_conta_tela.dart';
 import 'telas/conta/entrar_tela.dart';
@@ -66,8 +67,7 @@ GoRouter rotas(Ref ref) {
     routes: [
       GoRoute(
         path: '/carregando',
-        builder: (context, estado) =>
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
+        builder: (context, estado) => const CarregandoTela(),
       ),
       GoRoute(
         path: '/boas-vindas',

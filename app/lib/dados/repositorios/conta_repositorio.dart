@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:caneta_plus/dados/local/banco.dart';
+import 'package:caneta_plus/dados/repositorios/avaliador_conta.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -27,6 +29,12 @@ abstract class ContaRepositorio {
   Future<void> sair();
 
   Future<void> redefinirSenha(String email);
+
+  /// Recalcula o estado (ex.: "Tentar de novo" ou fim do onboarding).
+  void reavaliar() {}
+
+  /// true quando o estado não pôde ser carregado e não há cache.
+  Stream<bool> falhaAoCarregar() => const Stream.empty();
 }
 
 const _msgPadrao = 'Não foi possível concluir. Tente de novo.';
@@ -53,52 +61,19 @@ String traduzirErroConta(Object erro) {
   return _msgPadrao;
 }
 
-class ContaRepositorioSupabase implements ContaRepositorio {
-  ContaRepositorioSupabase(this._cliente, this._banco);
+/// Consulta ao Supabase: `pronto` quando há linhas em `pacientes`,
+/// `tratamentos` (ativo) e `preferencias`.
+class FonteContaSupabase implements FonteConta {
+  FonteContaSupabase(this._cliente, this._cache);
 
   final SupabaseClient _cliente;
-  final BancoLocal _banco;
-  final _reavaliar = StreamController<void>.broadcast();
-
-  GoTrueClient get _auth => _cliente.auth;
-
-  /// Pede para recalcular o estado (ex.: ao concluir o onboarding).
-  void reavaliar() => _reavaliar.add(null);
+  final CacheEstadoConta _cache;
 
   @override
-  Stream<EstadoConta> estado() {
-    late final StreamController<EstadoConta> saida;
-    final assinaturas = <StreamSubscription<void>>[];
+  String? usuarioAtual() => _cliente.auth.currentUser?.id;
 
-    Future<void> emitir() async {
-      try {
-        final estado = await _avaliar();
-        if (!saida.isClosed) saida.add(estado);
-      } catch (_) {
-        // Sem como saber (ex.: offline): mantém o último estado emitido.
-      }
-    }
-
-    saida = StreamController<EstadoConta>(
-      onListen: () {
-        assinaturas
-          ..add(_auth.onAuthStateChange.listen((_) => emitir()))
-          ..add(_reavaliar.stream.listen((_) => emitir()));
-        emitir();
-      },
-      onCancel: () async {
-        for (final a in assinaturas) {
-          await a.cancel();
-        }
-      },
-    );
-    return saida.stream;
-  }
-
-  Future<EstadoConta> _avaliar() async {
-    final usuario = _auth.currentUser;
-    if (usuario == null) return EstadoConta.deslogado;
-    final id = usuario.id;
+  @override
+  Future<EstadoConta> consultar(String id) async {
     final resultados = await Future.wait([
       _cliente.from('pacientes').select('id').eq('id', id).limit(1),
       _cliente
@@ -116,6 +91,56 @@ class ContaRepositorioSupabase implements ContaRepositorio {
     return resultados.every((r) => r.isNotEmpty)
         ? EstadoConta.pronto
         : EstadoConta.onboardingPendente;
+  }
+
+  @override
+  Future<EstadoConta?> lerCache(String id) => _cache.ler(id);
+
+  @override
+  Future<void> gravarCache(String id, EstadoConta estado) =>
+      _cache.gravar(id, estado);
+}
+
+class ContaRepositorioSupabase implements ContaRepositorio {
+  ContaRepositorioSupabase(
+    this._cliente,
+    this._banco, {
+    Stream<List<ConnectivityResult>>? conectividade,
+  }) : _conectividade = conectividade ?? Connectivity().onConnectivityChanged {
+    _avaliador = AvaliadorConta(
+      FonteContaSupabase(_cliente, CacheEstadoConta(_banco)),
+    );
+  }
+
+  final SupabaseClient _cliente;
+  final BancoLocal _banco;
+  final Stream<List<ConnectivityResult>> _conectividade;
+  late final AvaliadorConta _avaliador;
+
+  GoTrueClient get _auth => _cliente.auth;
+
+  /// Pede para recalcular o estado (ex.: ao concluir o onboarding).
+  @override
+  void reavaliar() => unawaited(_avaliador.avaliar());
+
+  @override
+  Stream<bool> falhaAoCarregar() => _avaliador.falhou;
+
+  @override
+  Stream<EstadoConta> estado() {
+    late final StreamController<EstadoConta> saida;
+    StreamSubscription<EstadoConta>? assinatura;
+    saida = StreamController<EstadoConta>(
+      onListen: () {
+        assinatura = _avaliador.estados.listen(saida.add);
+        _avaliador.iniciar(
+          mudancasAuth: _auth.onAuthStateChange,
+          conectividade: _conectividade,
+        );
+      },
+      onCancel: () => assinatura?.cancel(),
+    );
+    return saida.stream;
   }
 
   @override
@@ -158,6 +183,11 @@ final contaRepositorioProvider = Provider<ContaRepositorio>(
 /// `null` enquanto o estado ainda é desconhecido (carregando).
 final estadoContaProvider = StreamProvider<EstadoConta>(
   (ref) => ref.watch(contaRepositorioProvider).estado(),
+);
+
+/// true enquanto o estado não carregou e a consulta falhou sem cache.
+final falhaCarregamentoProvider = StreamProvider<bool>(
+  (ref) => ref.watch(contaRepositorioProvider).falhaAoCarregar(),
 );
 
 /// Passo salvo do onboarding. Até existir o onboarding (Task 6), sempre 1.

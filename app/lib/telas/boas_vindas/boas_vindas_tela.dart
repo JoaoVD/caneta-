@@ -1,4 +1,5 @@
 import 'package:caneta_plus/telas/comum/botoes.dart';
+import 'package:caneta_plus/telas/comum/marca_caneta.dart';
 import 'package:caneta_plus/tema/tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,7 +28,7 @@ class BoasVindasTela extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const _Marca(),
+                  const MarcaCaneta(),
                   const SizedBox(height: Espacos.s8),
                   Text(
                     'Sua caneta, acompanhada de perto.',
@@ -96,28 +97,6 @@ class BoasVindasTela extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Marca extends StatelessWidget {
-  const _Marca();
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Ícone Caneta+',
-      child: ExcludeSemantics(
-        child: Container(
-          width: 88,
-          height: 88,
-          decoration: BoxDecoration(
-            color: Cores.primary,
-            borderRadius: BorderRadius.circular(Raios.lg),
-          ),
-          child: const Icon(Icons.vaccines, color: Cores.card, size: 48),
         ),
       ),
     );

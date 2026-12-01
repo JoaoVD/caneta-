@@ -9,10 +9,19 @@ class ContaFalsa implements ContaRepositorio {
   }
 
   final _controle = StreamController<EstadoConta>.broadcast();
+  final _falha = StreamController<bool>.broadcast();
   final chamadas = <String>[];
   Object? erro;
 
   void emitir(EstadoConta e) => _controle.add(e);
+
+  void emitirFalha(bool v) => _falha.add(v);
+
+  @override
+  void reavaliar() => chamadas.add('reavaliar');
+
+  @override
+  Stream<bool> falhaAoCarregar() => _falha.stream;
 
   @override
   Stream<EstadoConta> estado() => _controle.stream;

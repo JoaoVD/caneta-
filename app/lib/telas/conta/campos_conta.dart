@@ -52,12 +52,14 @@ class CampoConta extends StatelessWidget {
       autofillHints: dicasAutopreenchimento,
       textInputAction: acao,
       onFieldSubmitted: aoEnviar == null ? null : (_) => aoEnviar!(),
+      errorBuilder: (context, erro) => MensagemConta(erro),
       decoration: InputDecoration(labelText: rotulo),
     );
   }
 }
 
-/// Mensagem de erro (ou aviso) do formulário, anunciada por leitores de tela.
+/// Mensagem do formulário, anunciada por leitores de tela. Erro (`danger`)
+/// sempre vem com ícone e texto.
 class MensagemConta extends StatelessWidget {
   const MensagemConta(this.texto, {super.key, this.erro = true});
 
@@ -66,12 +68,21 @@ class MensagemConta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final estilo = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: erro ? Cores.danger : Cores.primaryStrong);
     return Semantics(
       liveRegion: true,
-      child: Text(
-        texto,
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: erro ? Cores.danger : Cores.primaryStrong),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (erro) ...[
+            const ExcludeSemantics(
+              child: Icon(Icons.error_outline, size: 16, color: Cores.danger),
+            ),
+            const SizedBox(width: Espacos.s1),
+          ],
+          Expanded(child: Text(texto, style: estilo)),
+        ],
       ),
     );
   }
