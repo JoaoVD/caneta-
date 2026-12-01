@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsAction;
 
 import 'package:caneta_plus/app.dart';
 import 'package:caneta_plus/dados/conexao.dart';
@@ -11,8 +12,11 @@ import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/telas/caneta/registrar_aplicacao_folha.dart';
 import 'package:caneta_plus/telas/comum/barra_navegacao.dart';
+import 'package:caneta_plus/telas/comum/logo_caneta.dart';
+import 'package:caneta_plus/telas/comum/marca_caneta.dart';
 import 'package:caneta_plus/telas/hoje/hoje_tela.dart';
 import 'package:caneta_plus/tema/tema.dart';
+import 'package:caneta_plus/tema/tokens.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,6 +42,8 @@ class _Ambiente {
   final banco = BancoLocal.emMemoria(pacienteAtual: () => 'u1');
   final conexao = StreamController<List<ConnectivityResult>>.broadcast();
   var conexaoInicial = [ConnectivityResult.wifi];
+  String? usuario = 'u1';
+  final conta = ContaFalsa(EstadoConta.pronto);
   late GoRouter roteador;
 
   Future<void> preparar(
@@ -88,10 +94,8 @@ class _Ambiente {
       ProviderScope(
         overrides: [
           bancoLocalProvider.overrideWithValue(banco),
-          usuarioAtualProvider.overrideWithValue(() => 'u1'),
-          contaRepositorioProvider.overrideWithValue(
-            ContaFalsa(EstadoConta.pronto),
-          ),
+          usuarioAtualProvider.overrideWithValue(() => usuario),
+          contaRepositorioProvider.overrideWithValue(conta),
           relogioProvider.overrideWithValue(() => agoraTeste),
           aposRegistroProvider.overrideWithValue(() {}),
           conteudoRemotoProvider.overrideWithValue(
@@ -135,6 +139,33 @@ void main() {
   Finder textoRico(String t) => find.textContaining(t, findRichText: true);
 
   group('saudação', () {
+    testeRegistro('marca "C" + selo, como no mock, lida como "Caneta+"', (
+      tester,
+    ) async {
+      final semantica = tester.ensureSemantics();
+      await amb.preparar(tester);
+      await amb.abrir(tester);
+      expect(find.bySemanticsLabel('Caneta+'), findsOneWidget);
+      expect(find.byType(MarcaCaneta), findsNothing);
+      final selo = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is SeloCanetaPintor,
+      );
+      expect(selo, findsOneWidget);
+      expect(tester.getSize(selo), const Size(20, 20));
+      // Fundo accent com raio sm (escala 20/30) e a cruz em ink.
+      expect(
+        tester.renderObject(selo),
+        paints
+          ..rrect(
+            rrect: RRect.fromLTRBR(0, 0, 30, 30, const Radius.circular(9)),
+            color: Cores.accent,
+          )
+          ..rrect(color: Cores.ink)
+          ..rrect(color: Cores.ink),
+      );
+      semantica.dispose();
+    });
+
     testeRegistro('primeiro nome e "dia, data · semana N"', (tester) async {
       await amb.preparar(tester);
       await amb.abrir(tester);
@@ -195,20 +226,66 @@ void main() {
       await amb.abrir(tester);
       expect(find.text('ÁGUA'), findsOneWidget);
       // Sem peso: meta mínima de 1.500 ml.
-      expect(textoRico('1 de 1,5 L'), findsOneWidget);
+      expect(textoRico('1,0 de 1,5 L'), findsOneWidget);
+      expect(find.bySemanticsLabel('Água: 1.000 de 1.500 ml'), findsOneWidget);
 
       await tocar(tester, find.text('+ 250 ml'));
       await tester.pump();
-      expect(textoRico('1,25 de 1,5 L'), findsOneWidget);
+      // Uma casa, para baixo: 1.250 ml aparece como 1,2 L.
+      expect(textoRico('1,2 de 1,5 L'), findsOneWidget);
+      expect(find.bySemanticsLabel('Água: 1.250 de 1.500 ml'), findsOneWidget);
       expect(find.text('250 ml registrados.'), findsOneWidget);
 
       await tester.pumpAndSettle();
       await tester.tap(find.text('Desfazer'));
       await tester.pump();
       await esperarBanco(tester);
-      expect(textoRico('1 de 1,5 L'), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.text('Registro desfeito.'), findsOneWidget);
+      expect(textoRico('1,0 de 1,5 L'), findsOneWidget);
+    });
+
+    testeRegistro('com leitor de tela, o cartão também abre Água', (
+      tester,
+    ) async {
+      final semantica = tester.ensureSemantics();
+      await amb.preparar(tester);
+      await amb.abrir(tester);
+      final cartao = find.bySemanticsLabel(RegExp('^Água: '));
+      expect(
+        tester
+            .getSemantics(cartao)
+            .getSemanticsData()
+            .hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      tester.semantics.tap(find.semantics.byLabel(RegExp('^Água: ')));
+      await tester.pumpAndSettle();
+      expect(find.text('rota:/agua'), findsOneWidget);
+      semantica.dispose();
+    });
+
+    testeRegistro('ao sair da conta ou trocar de paciente, o desfazer da '
+        'água some e não apaga mais nada', (tester) async {
+      await amb.preparar(tester);
+      await amb.abrir(tester);
+      await tocar(tester, find.text('+ 250 ml'));
+      await tester.pumpAndSettle();
+      expect(find.text('Desfazer'), findsOneWidget);
+
+      amb.usuario = 'u2';
+      amb.conta.emitir(EstadoConta.pronto);
+      amb.usuario = null;
+      amb.conta.emitir(EstadoConta.deslogado);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.text('Desfazer'), findsNothing);
+      final ml = await tester.runAsync(
+        () async => (await amb.banco.observarAgua(paciente: 'u1').first)
+            .map((a) => a.ml)
+            .toList(),
+      );
+      expect(ml, [250]);
     });
 
     testeRegistro('o cartão abre Água com voltar', (tester) async {

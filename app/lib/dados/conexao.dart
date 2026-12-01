@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:developer' as dev;
+
 import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -18,11 +21,36 @@ final verificarConexaoProvider =
 bool _semConexao(List<ConnectivityResult> r) =>
     r.every((c) => c == ConnectivityResult.none);
 
-/// true quando o aparelho está sem nenhuma conexão.
-final semConexaoProvider = StreamProvider<bool>((ref) async* {
-  final mudancas = ref.watch(conectividadeProvider);
-  yield _semConexao(await ref.watch(verificarConexaoProvider)());
-  yield* mudancas.map(_semConexao);
+/// true quando o aparelho está sem nenhuma conexão. Ouve as mudanças antes
+/// de verificar o estado atual: uma mudança vale mais que a verificação
+/// (que pode responder depois dela), e uma verificação que falha não
+/// interrompe o que vem das mudanças.
+final semConexaoProvider = StreamProvider<bool>((ref) {
+  final saida = StreamController<bool>();
+  var houveMudanca = false;
+  void emitir(List<ConnectivityResult> r) {
+    if (!saida.isClosed) saida.add(_semConexao(r));
+  }
+
+  final assinatura = ref.watch(conectividadeProvider).listen(
+    (r) {
+      houveMudanca = true;
+      emitir(r);
+    },
+    onError: (Object e) => dev.log('Conexão: ${e.runtimeType}', name: 'caneta'),
+  );
+  ref.watch(verificarConexaoProvider)().then(
+    (r) {
+      if (!houveMudanca) emitir(r);
+    },
+    onError: (Object e) =>
+        dev.log('Conexão não verificada: ${e.runtimeType}', name: 'caneta'),
+  );
+  ref.onDispose(() {
+    assinatura.cancel();
+    saida.close();
+  });
+  return saida.stream;
 });
 
 /// Registros do paciente logado que ainda esperam envio.

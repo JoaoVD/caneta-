@@ -127,11 +127,11 @@ Textos aprovados usados como estão: "PRÓXIMA APLICAÇÃO", "Sugestão de local
 - Saudação sem nome guardado: "Oi!".
 - Data antes do início do tratamento: só "terça, 1 de dezembro" (sem "· semana N").
 - Aplicação atrasada: "Aplicação atrasada" · "Prevista para quinta, 20h" · botão "Registrar agora" (abre o mesmo registro da Caneta; não convida a aplicar de novo).
-- Água em litros como no mock, com até duas casas: "1,25 de 1,5 L" (o mock só mostra uma casa: "1,2 de 2,6 L"). Rótulo acessível do cartão: "Água: 1,25 de 1,5 L"; do botão: "Adicionar 250 ml". Mesmo "250 ml registrados." / "Desfazer" da tela Água.
+- Água em litros como no mock, sempre com uma casa e arredondada para baixo (nunca mostra a meta antes de alcançá-la): 2.550 de 2.600 ml aparece "2,5 de 2,6 L"; 1.000 ml, "1,0". O rótulo acessível do cartão usa ml exatos: "Água: 2.550 de 2.600 ml"; o do botão, "Adicionar 250 ml". Mesmo "250 ml registrados." / "Desfazer" da tela Água; o desfazer some ao sair da conta ou trocar de paciente.
 - Lembrete semanal de peso (7+ dias desde o último, ou nenhum): "Peso da semana" · "Registre seu peso. Uma vez por semana basta."
 - Aviso offline (fila pendente e sem conexão): "Sem conexão — seus registros serão enviados depois" (ícone de nuvem riscada, sem cor de alerta).
 - Sem tratamento guardado no aparelho: o mesmo texto da Caneta ("Seu tratamento ainda não foi carregado neste aparelho. …").
 
 ## Outros
 
-- Rótulo acessível do ícone da marca: "Ícone Caneta+".
+- Rótulo acessível do ícone da marca: "Ícone Caneta+". Logo do cabeçalho da Hoje ("C" + selo): "Caneta+".

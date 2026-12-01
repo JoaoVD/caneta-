@@ -14,7 +14,7 @@ import 'package:caneta_plus/telas/caneta/caneta_tela.dart';
 import 'package:caneta_plus/telas/caneta/registrar_aplicacao_folha.dart';
 import 'package:caneta_plus/telas/comum/barra_navegacao.dart';
 import 'package:caneta_plus/telas/comum/cartao.dart';
-import 'package:caneta_plus/telas/comum/marca_caneta.dart';
+import 'package:caneta_plus/telas/comum/logo_caneta.dart';
 import 'package:caneta_plus/telas/hoje/cartao_agua_hoje.dart';
 import 'package:caneta_plus/telas/hoje/hoje_cartoes.dart';
 import 'package:caneta_plus/telas/hoje/textos_hoje.dart';
@@ -151,7 +151,7 @@ class _Cabecalho extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Espacos.s2),
-        const ExcludeSemantics(child: MarcaCaneta(tamanho: Espacos.s8)),
+        const LogoCaneta(),
       ],
     );
   }

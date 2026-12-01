@@ -1,6 +1,7 @@
 import 'dart:developer' as dev;
 
 import 'package:caneta_plus/dados/providers.dart';
+import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/conteudo_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/registros_repositorio.dart';
 import 'package:caneta_plus/dominio/meta_agua.dart';
@@ -38,11 +39,30 @@ const _prazoDesfazer = Duration(seconds: 5);
 /// de desfazer é do app, não da tela.
 _Desfazer? _ultimo;
 
+/// Esquece o desfazer pendente e fecha a barra dele: depois de sair da conta
+/// ou trocar de paciente, ninguém desfaz o registro de outra pessoa.
+void esquecerDesfazerAgua() {
+  final ultimo = _ultimo;
+  _ultimo = null;
+  if (ultimo == null) return;
+  ultimo.valido = false;
+  if (ultimo._mensageiro.mounted) ultimo._mensageiro.clearSnackBars();
+}
+
+/// Ativo desde o primeiro registro de água: a cada troca de paciente (sair,
+/// entrar em outra conta), chama [esquecerDesfazerAgua].
+final desfazerAguaDaContaProvider = Provider<void>((ref) {
+  ref.listen<String?>(pacienteIdAtualProvider, (antes, agora) {
+    if (antes != agora) esquecerDesfazerAgua();
+  });
+});
+
 /// Registra [ml] de água agora (linha, fila e sincronização) e mostra
 /// "250 ml registrados." com "Desfazer".
 Future<void> adicionarAgua(BuildContext context, WidgetRef ref, int ml) async {
   // Tudo o que o desfazer usa é capturado antes da espera: ele continua
   // funcionando depois de sair da tela (a barra fica no app).
+  ref.read(desfazerAguaDaContaProvider);
   final repo = ref.read(registrosRepositorioProvider);
   final mensageiro = ScaffoldMessenger.of(context);
   final leitorDeTela = MediaQuery.accessibleNavigationOf(context);

@@ -36,6 +36,7 @@ class CartaoAgua extends StatelessWidget {
           Semantics(
             button: true,
             label: TextosHoje.rotuloAgua(total, meta.ml),
+            onTap: aoAbrir,
             excludeSemantics: true,
             child: Material(
               type: MaterialType.transparency,

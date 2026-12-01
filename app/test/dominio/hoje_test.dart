@@ -42,14 +42,15 @@ void main() {
   });
 
   group('formatarLitros', () {
-    test('até duas casas, vírgula decimal, sem zeros à direita', () {
+    test('sempre uma casa, vírgula decimal, arredondado para baixo', () {
       expect(formatarLitros(1200), '1,2');
       expect(formatarLitros(2600), '2,6');
-      expect(formatarLitros(1250), '1,25');
-      expect(formatarLitros(1000), '1');
-      expect(formatarLitros(0), '0');
-      expect(formatarLitros(950), '0,95');
-      expect(formatarLitros(2590), '2,59');
+      expect(formatarLitros(1250), '1,2');
+      expect(formatarLitros(2550), '2,5');
+      expect(formatarLitros(2599), '2,5', reason: 'nunca mostra a meta antes');
+      expect(formatarLitros(1000), '1,0');
+      expect(formatarLitros(0), '0,0');
+      expect(formatarLitros(950), '0,9');
     });
   });
 

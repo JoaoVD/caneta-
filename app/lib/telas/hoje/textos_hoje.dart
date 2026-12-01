@@ -37,7 +37,8 @@ abstract final class TextosHoje {
     return 'Prevista para ${dia[0].toLowerCase()}${dia.substring(1)}';
   }
 
-  /// Rótulo do cartão de água para leitor de tela: "Água: 1,2 de 2,6 L".
+  /// Rótulo do cartão de água para leitor de tela, em ml exatos:
+  /// "Água: 2.550 de 2.600 ml".
   static String rotuloAgua(int total, int meta) =>
-      'Água: ${formatarLitros(total)} de ${formatarLitros(meta)} L';
+      'Água: ${formatarMilhar(total)} de ${formatarMl(meta)}';
 }

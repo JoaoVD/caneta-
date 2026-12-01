@@ -100,14 +100,11 @@ String formatarDiaMes(DateTime d) {
 String formatarCm(double cm) =>
     '${cm.toString().replaceAll(RegExp(r'\.0$'), '').replaceAll('.', ',')} cm';
 
-/// Litros com até duas casas, sem zeros à direita: 1200 → "1,2",
-/// 1250 → "1,25", 1000 → "1".
+/// Litros com uma casa, arredondados para baixo (nunca mostra a meta
+/// antes de alcançá-la): 1250 → "1,2", 2599 → "2,5", 1000 → "1,0".
 String formatarLitros(int ml) {
-  final centesimos = (ml / 10).round();
-  final inteiro = centesimos ~/ 100;
-  final resto = (centesimos % 100).toString().padLeft(2, '0');
-  final decimais = resto.replaceAll(RegExp(r'0+$'), '');
-  return decimais.isEmpty ? '$inteiro' : '$inteiro,$decimais';
+  final decilitros = ml ~/ 100;
+  return '${decilitros ~/ 10},${decilitros % 10}';
 }
 
 /// Primeira palavra de [nome] (null se não há nome).
