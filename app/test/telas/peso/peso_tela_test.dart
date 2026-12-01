@@ -140,8 +140,8 @@ void main() {
     semantica.dispose();
     expect(find.text('Últimas 12 semanas'), findsOneWidget);
     expect(find.text('01/12 · 80,2 kg'), findsOneWidget);
-    expect(find.text('20/10 · 82,0 kg'), findsOneWidget);
-    expect(find.textContaining('90,0 kg'), findsNothing);
+    expect(find.text('20/10 · 82 kg'), findsOneWidget);
+    expect(find.textContaining('90 kg'), findsNothing);
   });
 
   testeRegistro('fonte a 200% em 320 px: sem estouro e alvos ≥ 44', (

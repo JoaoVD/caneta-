@@ -57,5 +57,10 @@ Map<String, dynamic> paraJson(Object linha) {
   throw ArgumentError('Linha desconhecida: ${linha.runtimeType}');
 }
 
-String onConflictDe(String tabela) =>
-    tabela == NomeTabela.sintomas ? 'paciente_id,dia' : 'id';
+/// Sintomas e pesos são um por paciente e dia no servidor (o mais novo
+/// vale); os demais, pelo id.
+String onConflictDe(String tabela) => switch (tabela) {
+  NomeTabela.sintomas => 'paciente_id,dia',
+  NomeTabela.pesos => 'paciente_id,medido_em',
+  _ => 'id',
+};

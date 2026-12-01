@@ -86,9 +86,9 @@ String formatarMilhar(int n) {
 /// "2.500 ml".
 String formatarMl(int ml) => '${formatarMilhar(ml)} ml';
 
-/// "84,6 kg" (sempre uma casa decimal).
+/// "84,6 kg" ou "80 kg": uma casa decimal, sem ",0" (como no onboarding).
 String formatarKg(double kg) =>
-    '${kg.toStringAsFixed(1).replaceAll('.', ',')} kg';
+    '${kg.toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '').replaceAll('.', ',')} kg';
 
 /// "01/09".
 String formatarDiaMes(DateTime d) {

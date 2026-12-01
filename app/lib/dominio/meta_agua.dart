@@ -46,13 +46,35 @@ int metaParaAjuste(int ml) =>
       metaAjustadaMaxMl,
     );
 
-/// [parametros] com `agua_ml_por_kg`, `agua_ml_min` e `agua_ml_max`. Sem
-/// peso, a sugerida é o mínimo. Uma [ajustadaMl] inválida é ignorada.
+/// Valores do seed do servidor; usados quando os parâmetros recebidos não
+/// fazem sentido.
+const parametrosAguaPadrao = <String, double>{
+  'agua_ml_por_kg': 35,
+  'agua_ml_min': 1500,
+  'agua_ml_max': 3500,
+};
+
+bool _parametrosValidos(Map<String, double> p) {
+  final (porKg, min, max) = (
+    p['agua_ml_por_kg'],
+    p['agua_ml_min'],
+    p['agua_ml_max'],
+  );
+  if (porKg == null || min == null || max == null) return false;
+  if (!porKg.isFinite || !min.isFinite || !max.isFinite) return false;
+  return porKg > 0 && min > 0 && max >= min;
+}
+
+/// [parametros] com `agua_ml_por_kg`, `agua_ml_min` e `agua_ml_max`; se
+/// faltam ou são inválidos (min > max, não positivos), valem os
+/// [parametrosAguaPadrao]. Sem peso, a sugerida é o mínimo. Uma
+/// [ajustadaMl] inválida é ignorada.
 MetaAgua calcularMetaAgua({
   required double? pesoKg,
   required Map<String, double> parametros,
   int? ajustadaMl,
 }) {
+  if (!_parametrosValidos(parametros)) parametros = parametrosAguaPadrao;
   final minMl = parametros['agua_ml_min']!.round();
   final sugerida = pesoKg == null
       ? minMl

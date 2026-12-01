@@ -129,6 +129,23 @@ void main() {
     expect(find.text('Passo 2 de 7'), findsOneWidget);
   });
 
+  testWidgets('passo 2: peso e cintura com as regras do registro de peso', (
+    tester,
+  ) async {
+    await _prepararAte(amb, 2);
+    await _abrir(tester, amb);
+    await _tocar(tester, find.text('Feminino'));
+    await _digitar(tester, 'Data de nascimento', '01/12/1990');
+    await _digitar(tester, 'Altura (cm)', '160');
+    // Duas casas: o servidor arredondaria em silêncio; aqui é recusado.
+    await _digitar(tester, 'Peso atual (kg)', '84,65');
+    await _digitar(tester, 'Cintura (cm, opcional)', '300');
+    await _tocar(tester, _continuar());
+    expect(find.text('Informe um peso entre 30 e 400 kg.'), findsOneWidget);
+    expect(find.text('Informe uma cintura entre 40 e 250 cm.'), findsOneWidget);
+    expect(amb.remoto.de('paciente'), isEmpty);
+  });
+
   group('passo 3: tratamento', () {
     testWidgets('textos iguais aos da tela aprovada e dose sem valor', (
       tester,

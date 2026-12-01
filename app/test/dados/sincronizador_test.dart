@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 
 import 'package:caneta_plus/dados/local/banco.dart';
+import 'package:caneta_plus/dados/sync/mapeamento.dart';
 import 'package:caneta_plus/dados/sync/remoto.dart';
 import 'package:caneta_plus/dados/sync/sincronizador.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
@@ -83,9 +84,18 @@ void main() {
         );
         await sync.sincronizar();
 
-        final linhas = verify(
-          () => remoto.upsert(any(), captureAny(), onConflict: 'id'),
-        ).captured.cast<Map<String, dynamic>>();
+        final linhas = [
+          verify(
+            () => remoto.upsert('aplicacoes', captureAny(), onConflict: 'id'),
+          ).captured.single,
+          verify(
+            () => remoto.upsert(
+              'pesos',
+              captureAny(),
+              onConflict: 'paciente_id,medido_em',
+            ),
+          ).captured.single,
+        ].cast<Map<String, dynamic>>();
         expect(linhas[0], {
           'id': _id1,
           'paciente_id': _paciente,
@@ -150,6 +160,13 @@ void main() {
         expect(linha['alarmes'], <String>[]);
       },
     );
+  });
+
+  test('onConflict: um por dia em sintomas e pesos; id nos demais', () {
+    expect(onConflictDe(NomeTabela.sintomas), 'paciente_id,dia');
+    expect(onConflictDe(NomeTabela.pesos), 'paciente_id,medido_em');
+    expect(onConflictDe(NomeTabela.aplicacoes), 'id');
+    expect(onConflictDe(NomeTabela.agua), 'id');
   });
 
   group('erros', () {

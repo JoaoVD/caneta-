@@ -1,5 +1,6 @@
 import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dominio/onboarding.dart';
+import 'package:caneta_plus/dominio/peso.dart';
 import 'package:caneta_plus/telas/onboarding/componentes_onboarding.dart';
 import 'package:caneta_plus/telas/onboarding/onboarding_controlador.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,8 +11,8 @@ String _numero(double? v) => v == null
     : v.toString().replaceAll(RegExp(r'\.0$'), '').replaceAll('.', ',');
 
 /// Campo opcional: vazio passa; preenchido precisa ser válido.
-String? _opcional(String? v, String? Function(double?) validar) =>
-    (v ?? '').trim().isEmpty ? null : validar(lerNumero(v!));
+String? _opcional(String? v, String? Function(String) validar) =>
+    (v ?? '').trim().isEmpty ? null : validar(v!);
 
 /// Passo 2: dados básicos (`pacientes` + primeiro peso).
 class PassoDados extends ConsumerStatefulWidget {
@@ -58,9 +59,9 @@ class _PassoDadosState extends ConsumerState<PassoDados> with EnvioPasso {
       sexo: _sexo!,
       nascimento: lerData(_nascimento.text)!,
       alturaCm: lerNumero(_altura.text)!,
-      pesoAtualKg: lerNumero(_peso.text)!,
-      pesoPartidaKg: lerNumero(_partida.text),
-      cinturaCm: lerNumero(_cintura.text),
+      pesoAtualKg: lerPeso(_peso.text)!,
+      pesoPartidaKg: lerPeso(_partida.text),
+      cinturaCm: lerCintura(_cintura.text),
     );
     enviar(() => ref.read(onboardingProvider.notifier).salvarDados(dados));
   }
@@ -102,7 +103,7 @@ class _PassoDadosState extends ConsumerState<PassoDados> with EnvioPasso {
             rotulo: 'Peso atual (kg)',
             controlador: _peso,
             teclado: const TextInputType.numberWithOptions(decimal: true),
-            validador: (v) => validarPeso(lerNumero(v ?? '')),
+            validador: (v) => validarPeso(v ?? ''),
           ),
           CampoOnboarding(
             rotulo: 'Peso quando começou o tratamento (kg, opcional)',

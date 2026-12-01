@@ -126,7 +126,11 @@ void main() {
     await abrir(tester);
     await adicionar(tester, 250);
     expect(find.text('Desfazer'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
+    // Os 5 s contam a partir da barra já na tela.
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('Desfazer'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('Desfazer'), findsNothing);
     expect(await mlSalvos(tester), [250]);
@@ -165,6 +169,62 @@ void main() {
       await fecharRegistro(tester);
     },
   );
+
+  testWidgets('leitor de tela: o desfazer não expira por tempo', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final semantica = tester.ensureSemantics();
+    await abrir(tester);
+    await adicionar(tester, 250);
+    await adicionar(tester, 500);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(find.text('Desfazer'), findsOneWidget);
+    await tester.tap(find.text('Desfazer'));
+    await tester.pump();
+    await esperarBanco(tester);
+    await tester.pumpAndSettle();
+    expect(await mlSalvos(tester), [250]);
+    semantica.dispose();
+    await fecharRegistro(tester);
+  });
+
+  testWidgets('desfazer funciona depois de voltar da tela', (tester) async {
+    final semantica = tester.ensureSemantics();
+    await abrir(tester);
+    await adicionar(tester, 250);
+    await adicionar(tester, 500);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    expect(find.text('rota:/hoje'), findsOneWidget);
+    expect(find.text('Desfazer'), findsOneWidget);
+    await tester.tap(find.text('Desfazer'));
+    await tester.pump();
+    await esperarBanco(tester);
+    await tester.pumpAndSettle();
+    expect(await mlSalvos(tester), [250]);
+    expect(find.text('Registro desfeito.'), findsOneWidget);
+    semantica.dispose();
+    await fecharRegistro(tester);
+  });
+
+  testWidgets('dica sobre orientação do médico', (tester) async {
+    await abrir(tester);
+    expect(
+      find.text(
+        'Se o seu médico orientou outra quantidade de líquidos por dia, '
+        'ajuste a meta.',
+      ),
+      findsOneWidget,
+    );
+    await fecharRegistro(tester);
+  });
 
   testWidgets('meta ajustada: limites de 500 e 6.000 ml', (tester) async {
     await tester.runAsync(() => amb.banco.gravarCache('meta_agua:u1', '6000'));

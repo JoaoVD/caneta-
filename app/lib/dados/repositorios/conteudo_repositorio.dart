@@ -5,6 +5,7 @@ import 'dart:developer' as dev;
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dominio/alarmes.dart';
+import 'package:caneta_plus/dominio/meta_agua.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -30,11 +31,7 @@ const sinaisAlarmeEmbutidos = [
 ];
 
 /// Cópia embutida de `parametros`, idêntica ao seed do servidor.
-const parametrosEmbutidos = <String, double>{
-  'agua_ml_por_kg': 35,
-  'agua_ml_min': 1500,
-  'agua_ml_max': 3500,
-};
+const parametrosEmbutidos = <String, double>{...parametrosAguaPadrao};
 
 /// Leitura do conteúdo de referência no servidor (só usuários logados).
 abstract interface class ConteudoRemoto {

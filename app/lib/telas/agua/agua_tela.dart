@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:developer' as dev;
 
 import 'package:caneta_plus/dados/providers.dart';
@@ -23,7 +22,8 @@ abstract final class TextosAgua {
   static const sugeridaSemPeso = 'Sugerida até você registrar seu peso.';
   static const ajustadaPorVoce = 'Meta ajustada por você.';
   static const dica =
-      'Se o seu médico indicou outra quantidade, ajuste a meta.';
+      'Se o seu médico orientou outra quantidade de líquidos por dia, '
+      'ajuste a meta.';
   static const ajustar = 'Ajustar meta';
   static const usarSugerida = 'Usar meta sugerida';
   static const desfazer = 'Desfazer';
@@ -47,7 +47,7 @@ abstract final class TextosAgua {
 
 const _quantidades = [200, 250, 500];
 
-/// Por quanto tempo o último toque pode ser desfeito.
+/// Por quanto tempo o último toque pode ser desfeito (sem leitor de tela).
 const _prazoDesfazer = Duration(seconds: 5);
 
 class AguaTela extends ConsumerStatefulWidget {
@@ -58,69 +58,50 @@ class AguaTela extends ConsumerStatefulWidget {
 }
 
 class _AguaTelaState extends ConsumerState<AguaTela> {
-  /// Último registro que ainda pode ser desfeito.
-  String? _ultimo;
-  Timer? _prazo;
-
-  @override
-  void dispose() {
-    _prazo?.cancel();
-    super.dispose();
-  }
+  /// Último toque, o único que pode ser desfeito.
+  _Desfazer? _ultimo;
 
   RegistrosRepositorio get _repo => ref.read(registrosRepositorioProvider);
 
-  void _aviso(SnackBar barra) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(barra);
-
   Future<void> _adicionar(int ml) async {
+    // Tudo o que o desfazer usa é capturado antes da espera: ele continua
+    // funcionando depois de voltar da tela (a barra fica no app).
+    final repo = _repo;
+    final mensageiro = ScaffoldMessenger.of(context);
+    final leitorDeTela = MediaQuery.accessibleNavigationOf(context);
     final String id;
     try {
-      id = await _repo.registrarAgua(em: ref.read(relogioProvider)(), ml: ml);
+      id = await repo.registrarAgua(em: ref.read(relogioProvider)(), ml: ml);
     } catch (e) {
       dev.log('Água não registrada: ${e.runtimeType}', name: 'caneta');
-      if (mounted) {
-        _aviso(const SnackBar(content: Text(TextosAgua.erroRegistrar)));
-      }
+      mensageiro
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text(TextosAgua.erroRegistrar)));
       return;
     }
-    if (!mounted) return;
-    _prazo?.cancel();
-    _ultimo = id;
-    final mensageiro = ScaffoldMessenger.of(context);
-    _prazo = Timer(_prazoDesfazer, () {
-      if (_ultimo != id) return;
-      _ultimo = null;
-      mensageiro.hideCurrentSnackBar();
-    });
-    _aviso(
-      SnackBar(
-        content: Text(TextosAgua.registrado(ml)),
-        duration: _prazoDesfazer,
-        persist: false,
-        action: SnackBarAction(
-          label: TextosAgua.desfazer,
-          onPressed: () => _desfazer(id),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _desfazer(String id) async {
-    // Só o último toque, e só dentro do prazo.
-    if (_ultimo != id) return;
-    _ultimo = null;
-    _prazo?.cancel();
-    try {
-      await _repo.desfazerAgua(id);
-      if (mounted) _aviso(const SnackBar(content: Text(TextosAgua.desfeito)));
-    } catch (e) {
-      dev.log('Água não desfeita: ${e.runtimeType}', name: 'caneta');
-      if (mounted) {
-        _aviso(const SnackBar(content: Text(TextosAgua.erroRegistrar)));
-      }
-    }
+    _ultimo?.valido = false;
+    final desfazer = _Desfazer(id, repo, mensageiro);
+    _ultimo = desfazer;
+    mensageiro.hideCurrentSnackBar();
+    mensageiro
+        .showSnackBar(
+          SnackBar(
+            content: Text(TextosAgua.registrado(ml)),
+            duration: _prazoDesfazer,
+            // Com leitor de tela a barra não some por tempo: só com o
+            // próximo toque, ao ser dispensada ou com o desfazer.
+            persist: leitorDeTela,
+            action: SnackBarAction(
+              label: TextosAgua.desfazer,
+              onPressed: desfazer.executar,
+            ),
+          ),
+        )
+        .closed
+        .then((motivo) {
+          // A ação também fecha a barra; ela já foi tratada em executar.
+          if (motivo != SnackBarClosedReason.action) desfazer.valido = false;
+        });
   }
 
   Future<void> _ajustar(int atual) async {
@@ -280,4 +261,31 @@ class _BotaoAgua extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Desfazer de um toque: vale enquanto a barra dele estiver na tela e ele
+/// for o último. Não depende da tela (que pode já ter sido fechada).
+class _Desfazer {
+  _Desfazer(this.id, this._repo, this._mensageiro);
+
+  final String id;
+  final RegistrosRepositorio _repo;
+  final ScaffoldMessengerState _mensageiro;
+  var valido = true;
+
+  Future<void> executar() async {
+    if (!valido) return;
+    valido = false;
+    var texto = TextosAgua.desfeito;
+    try {
+      await _repo.desfazerAgua(id);
+    } catch (e) {
+      dev.log('Água não desfeita: ${e.runtimeType}', name: 'caneta');
+      texto = TextosAgua.erroRegistrar;
+    }
+    if (!_mensageiro.mounted) return;
+    _mensageiro
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(texto)));
+  }
 }

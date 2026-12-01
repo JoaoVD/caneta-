@@ -42,8 +42,8 @@ Levantamento até a Task 8 (commit da fix round 1 da Task 8); seções de Peso e
   - "Informe a data no formato DD/MM/AAAA."
   - "O Caneta+ é para maiores de 18 anos."
   - "Informe a altura em cm, entre 100 e 250."
-  - "Informe o peso em kg, entre 30 e 400."
-  - "Informe a cintura em cm, entre 40 e 250."
+  - "Informe um peso entre 30 e 400 kg." (o mesmo texto da tela Peso; constante `MsgPeso.peso`, vale também para o peso de partida)
+  - "Informe uma cintura entre 40 e 250 cm." (o mesmo da tela Peso; `MsgPeso.cintura`)
   - "Informe o nome do medicamento."
   - "Copie a dose da sua receita."
   - "Escolha o dia da aplicação."
@@ -105,7 +105,8 @@ Tom neutro: nenhuma comemoração, nenhum "você perdeu X kg", nenhuma cor de "b
 - "Data: hoje" / "Data: <terça, 1 de dezembro>" · "Alterar data".
 - "Um registro por dia: salvar de novo substitui."
 - "Salvar peso" · "Peso salvo." · "Não foi possível salvar. Tente de novo."
-- Validações: "Informe um peso entre 30 e 400 kg." · "Informe uma cintura entre 40 e 250 cm." (no onboarding o texto do peso é outro: "Informe o peso em kg, entre 30 e 400." — alinhar).
+- Validações: "Informe um peso entre 30 e 400 kg." · "Informe uma cintura entre 40 e 250 cm." Iguais no onboarding, com a mesma regra (30–400 kg e 40–250 cm, no máximo uma casa decimal, vírgula ou ponto).
+- Peso exibido com uma casa e sem ",0": "84,6 kg", "80 kg" (igual em todo o app).
 - Gráfico: "Últimas 12 semanas" · "Nenhum peso registrado ainda." · linhas "01/12 · 84,6 kg · cintura 92 cm".
 - Rótulo acessível do gráfico: "Peso de 84,6 kg em 01/09 a 80,2 kg em 01/12" (um ponto: "Peso de 80,2 kg em 01/12").
 
@@ -113,9 +114,9 @@ Tom neutro: nenhuma comemoração, nenhum "você perdeu X kg", nenhuma cor de "b
 
 - Título "Água" · "Hoje" · "950 de 2.500 ml" · rótulo acessível da barra: "Água de hoje".
 - Botões "+200 ml", "+250 ml", "+500 ml"; rótulos acessíveis "Adicionar 200 ml" etc.
-- Após o toque: "250 ml registrados." com a ação "Desfazer" (5 s) · "Registro desfeito." · "Não foi possível registrar. Tente de novo."
+- Após o toque: "250 ml registrados." com a ação "Desfazer" (5 s; com leitor de tela a barra não some por tempo; o desfazer funciona mesmo depois de voltar da tela) · "Registro desfeito." · "Não foi possível registrar. Tente de novo."
 - Origem da meta: "Sugerida pelo seu peso mais recente." · "Sugerida até você registrar seu peso." · "Meta ajustada por você." + "Sugerida: 2.500 ml".
-- "Se o seu médico indicou outra quantidade, ajuste a meta." (pensado para quem tem restrição de líquidos; revisar com o médico consultor).
+- "Se o seu médico orientou outra quantidade de líquidos por dia, ajuste a meta." (pensado para quem tem restrição de líquidos; **revisar com o médico consultor**).
 - "Ajustar meta" · "Usar meta sugerida".
 - Diálogo: "Meta de água" · "Diminuir 250 ml" / "Aumentar 250 ml" (dicas dos botões) · "Entre 500 e 6.000 ml." · "Cancelar" · "Salvar".
 

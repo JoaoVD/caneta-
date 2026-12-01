@@ -1,5 +1,6 @@
 import 'package:caneta_plus/dominio/datas.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
+import 'package:caneta_plus/dominio/peso.dart';
 
 /// Respostas do onboarding, validadas aqui (Dart puro). Os valores dos enums
 /// são os do banco (`valorBanco`).
@@ -137,8 +138,8 @@ abstract final class MsgOnboarding {
   static const data = 'Informe a data no formato DD/MM/AAAA.';
   static const menorDeIdade = 'O Caneta+ é para maiores de 18 anos.';
   static const altura = 'Informe a altura em cm, entre 100 e 250.';
-  static const peso = 'Informe o peso em kg, entre 30 e 400.';
-  static const cintura = 'Informe a cintura em cm, entre 40 e 250.';
+  static const peso = MsgPeso.peso;
+  static const cintura = MsgPeso.cintura;
   static const nomeMedicamento = 'Informe o nome do medicamento.';
   static const dose = 'Copie a dose da sua receita.';
   static const dia = 'Escolha o dia da aplicação.';
@@ -148,12 +149,6 @@ abstract final class MsgOnboarding {
 
 String? validarAltura(double? v) =>
     v == null || v < 100 || v > 250 ? MsgOnboarding.altura : null;
-
-String? validarPeso(double? v) =>
-    v == null || v < 30 || v > 400 ? MsgOnboarding.peso : null;
-
-String? validarCintura(double? v) =>
-    v == null || v < 40 || v > 250 ? MsgOnboarding.cintura : null;
 
 /// Data de nascimento: formato, não futura e 18+ (mesma regra do banco).
 String? validarNascimento(DateTime? d, DateTime hoje) {

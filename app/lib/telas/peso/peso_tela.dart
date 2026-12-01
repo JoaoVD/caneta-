@@ -21,8 +21,6 @@ abstract final class TextosPeso {
   static const campoCintura = 'Cintura (cm, opcional)';
   static const alterarData = 'Alterar data';
   static const salvar = 'Salvar peso';
-  static const erroPeso = 'Informe um peso entre 30 e 400 kg.';
-  static const erroCintura = 'Informe uma cintura entre 40 e 250 cm.';
   static const salvo = 'Peso salvo.';
   static const erroSalvar = 'Não foi possível salvar. Tente de novo.';
   static const grafico = 'Últimas 12 semanas';
@@ -119,20 +117,15 @@ class _PesoTelaState extends ConsumerState<PesoTela> {
                       chave: 'peso',
                       controlador: _peso,
                       rotulo: TextosPeso.campoPeso,
-                      validador: (v) =>
-                          lerPeso(v ?? '') == null ? TextosPeso.erroPeso : null,
+                      validador: (v) => validarPeso(v ?? ''),
                     ),
                     const SizedBox(height: Espacos.s3),
                     _Campo(
                       chave: 'cintura',
                       controlador: _cintura,
                       rotulo: TextosPeso.campoCintura,
-                      validador: (v) {
-                        final t = (v ?? '').trim();
-                        return t.isNotEmpty && lerCintura(t) == null
-                            ? TextosPeso.erroCintura
-                            : null;
-                      },
+                      validador: (v) =>
+                          (v ?? '').trim().isEmpty ? null : validarCintura(v!),
                     ),
                     const SizedBox(height: Espacos.s3),
                     Wrap(

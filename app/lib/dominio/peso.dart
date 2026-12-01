@@ -22,6 +22,21 @@ double? lerPeso(String texto) => _naFaixa(_lerUmaCasa(texto), 30, 400);
 /// Cintura digitada: 40–250 cm, inteiro ou uma casa decimal; senão null.
 double? lerCintura(String texto) => _naFaixa(_lerUmaCasa(texto), 40, 250);
 
+/// Mensagens de peso e cintura, iguais no registro e no onboarding.
+abstract final class MsgPeso {
+  static const peso = 'Informe um peso entre 30 e 400 kg.';
+  static const cintura = 'Informe uma cintura entre 40 e 250 cm.';
+}
+
+/// null se o peso digitado é válido; senão a mensagem.
+String? validarPeso(String texto) =>
+    lerPeso(texto) == null ? MsgPeso.peso : null;
+
+/// null se a cintura digitada é válida; senão a mensagem (vazio é inválido:
+/// campo opcional se valida só quando preenchido).
+String? validarCintura(String texto) =>
+    lerCintura(texto) == null ? MsgPeso.cintura : null;
+
 /// Pesos das últimas 12 semanas até [hoje] (inclusive), do mais antigo ao
 /// mais recente.
 List<PontoPeso> pesosDasUltimas12Semanas(

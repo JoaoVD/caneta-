@@ -1,5 +1,6 @@
 import 'package:caneta_plus/dominio/formatos.dart';
 import 'package:caneta_plus/dominio/meta_agua.dart';
+import 'package:caneta_plus/dominio/onboarding.dart';
 import 'package:caneta_plus/dominio/peso.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,6 +28,16 @@ void main() {
     });
   });
 
+  test('mensagens únicas de peso e cintura (registro e onboarding)', () {
+    expect(validarPeso('84,6'), isNull);
+    expect(validarPeso('84,65'), 'Informe um peso entre 30 e 400 kg.');
+    expect(validarPeso(''), 'Informe um peso entre 30 e 400 kg.');
+    expect(validarCintura('92'), isNull);
+    expect(validarCintura('300'), 'Informe uma cintura entre 40 e 250 cm.');
+    expect(MsgOnboarding.peso, MsgPeso.peso);
+    expect(MsgOnboarding.cintura, MsgPeso.cintura);
+  });
+
   group('lerCintura', () {
     test('inteiro ou uma casa decimal, entre 40 e 250', () {
       expect(lerCintura('92'), 92);
@@ -51,9 +62,10 @@ void main() {
       expect(formatarMilhar(1234567), '1.234.567');
     });
 
-    test('kg com uma casa e vírgula', () {
+    test('kg com vírgula e sem ",0" (como no onboarding)', () {
       expect(formatarKg(84.6), '84,6 kg');
-      expect(formatarKg(80), '80,0 kg');
+      expect(formatarKg(80), '80 kg');
+      expect(formatarKg(80.04), '80 kg');
     });
 
     test('dia e mês com dois dígitos', () {
@@ -85,6 +97,32 @@ void main() {
       expect(meta.ml, 3000);
       expect(meta.sugerida, 2500);
       expect(meta.ajustada, isTrue);
+    });
+
+    test('parâmetros inválidos: usa os padrões embutidos, sem lançar', () {
+      for (final ruins in <Map<String, double>>[
+        {'agua_ml_por_kg': 35, 'agua_ml_min': 4000, 'agua_ml_max': 1000},
+        {'agua_ml_por_kg': 0, 'agua_ml_min': 1500, 'agua_ml_max': 3500},
+        {'agua_ml_por_kg': 35, 'agua_ml_min': -1, 'agua_ml_max': 3500},
+        {'agua_ml_por_kg': 35, 'agua_ml_min': 1500},
+        {
+          'agua_ml_por_kg': double.nan,
+          'agua_ml_min': 1500,
+          'agua_ml_max': 3500,
+        },
+      ]) {
+        expect(
+          calcularMetaAgua(pesoKg: 70, parametros: ruins).ml,
+          2500,
+          reason: '$ruins',
+        );
+        expect(
+          calcularMetaAgua(pesoKg: null, parametros: ruins).ml,
+          1500,
+          reason: '$ruins',
+        );
+      }
+      expect(parametrosAguaPadrao, _parametros);
     });
 
     test('meta ajustada válida: 500–6000 em passos de 250', () {
