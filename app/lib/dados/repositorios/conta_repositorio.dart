@@ -36,6 +36,10 @@ abstract class ContaRepositorio {
 
   /// true quando o estado não pôde ser carregado e não há cache.
   Stream<bool> falhaAoCarregar() => const Stream.empty();
+
+  /// Tenta enviar o que está na fila e devolve quantos registros ainda não
+  /// chegaram ao servidor (a tela pode avisar antes de sair da conta).
+  Future<int> pendentesDeEnvio() async => 0;
 }
 
 const _msgPadrao = 'Não foi possível concluir. Tente de novo.';
@@ -107,6 +111,7 @@ class ContaRepositorioSupabase implements ContaRepositorio {
     this._cliente,
     this._banco, {
     Stream<List<ConnectivityResult>>? conectividade,
+    this._sincronizar,
   }) : _conectividade = conectividade ?? Connectivity().onConnectivityChanged {
     _avaliador = AvaliadorConta(
       FonteContaSupabase(_cliente, CacheEstadoConta(_banco)),
@@ -116,6 +121,9 @@ class ContaRepositorioSupabase implements ContaRepositorio {
   final SupabaseClient _cliente;
   final BancoLocal _banco;
   final Stream<List<ConnectivityResult>> _conectividade;
+
+  /// Uma rodada de sincronização (em `main`: o `Sincronizador` do app).
+  final Future<void> Function()? _sincronizar;
   late final AvaliadorConta _avaliador;
 
   GoTrueClient get _auth => _cliente.auth;
@@ -163,7 +171,24 @@ class ContaRepositorioSupabase implements ContaRepositorio {
   }
 
   @override
+  Future<int> pendentesDeEnvio() async {
+    try {
+      await _sincronizar?.call();
+    } catch (_) {
+      // Sem conexão: o que sobrou continua na fila e é contado abaixo.
+    }
+    return _banco.contarFila(paciente: _auth.currentUser?.id);
+  }
+
+  /// Tenta enviar o que falta antes de apagar tudo; o que não chegar ao
+  /// servidor se perde (use [pendentesDeEnvio] antes para avisar).
+  @override
   Future<void> sair() async {
+    try {
+      await pendentesDeEnvio();
+    } catch (_) {
+      // Sair nunca depende do envio.
+    }
     try {
       await _auth.signOut();
     } finally {

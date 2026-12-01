@@ -3,6 +3,7 @@ import 'package:caneta_plus/dominio/datas.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:drift_flutter/drift_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 part 'banco.g.dart';
@@ -26,6 +27,13 @@ class BancoLocal extends _$BancoLocal {
 
   factory BancoLocal.emMemoria({required String Function() pacienteAtual}) =>
       BancoLocal(NativeDatabase.memory(), pacienteAtual: pacienteAtual);
+
+  /// Banco do app, no arquivo `caneta_plus.sqlite` da pasta de documentos.
+  factory BancoLocal.arquivo({required String Function() pacienteAtual}) =>
+      BancoLocal(
+        driftDatabase(name: 'caneta_plus'),
+        pacienteAtual: pacienteAtual,
+      );
 
   final String Function() _pacienteAtual;
 

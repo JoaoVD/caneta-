@@ -42,6 +42,11 @@ class ContaFalsa implements ContaRepositorio {
   Future<void> entrar(String email, String senha) =>
       _executar('entrar:$email:$senha');
 
+  int pendentes = 0;
+
+  @override
+  Future<int> pendentesDeEnvio() async => pendentes;
+
   @override
   Future<void> sair() => _executar('sair');
 

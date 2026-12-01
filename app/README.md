@@ -8,8 +8,13 @@ Flutter + Riverpod + go_router + drift. Marca em `../design/` (tokens em `lib/te
 flutter pub get
 flutter analyze
 flutter test
-flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
+cp env/exemplo.json.txt env/dev.json   # preencha a URL e a chave anônima
+flutter run --dart-define-from-file=env/dev.json
 ```
+
+`env/*.json` não é versionado (segredos); só o modelo `env/exemplo.json.txt`
+vai para o repositório. Sem a configuração o app para na abertura com uma
+mensagem dizendo o que falta.
 
 ## Notas
 
@@ -19,3 +24,5 @@ flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
 - Os arquivos gerados do drift (`lib/dados/local/banco.g.dart`) são versionados para o app compilar sem etapa de geração. Ao mudar `lib/dados/local/tabelas.dart` ou `banco.dart`, rode `dart run build_runner build` e commite o resultado.
 - Sincronização: `lib/dados/sync/`. A fila guarda um item por registro; o `Sincronizador` lê a linha atual ao enviar (upsert idempotente por `id`; sintomas por `paciente_id,dia`). O app usa o fuso do aparelho: instantes ficam em UTC no banco local e `soData`/`mesmoDia` convertem com `toLocal()`.
 - Banco local ainda não publicado — a partir da primeira versão publicada, toda mudança de esquema sobe schemaVersion com migração.
+- Inicialização (`lib/inicializacao.dart`): um `BancoLocal.arquivo()` (`caneta_plus.sqlite`, via `drift_flutter`), um `Sincronizador` e `GatilhosSync` ligados ao abrir. Nada é enviado antes do consentimento de uso (`syncLiberadoProvider`: conta `pronto` ou onboarding depois do passo 1). Ao sair da conta, o app tenta uma rodada de envio antes de apagar os dados locais; `ContaRepositorio.pendentesDeEnvio()` diz quantos registros ainda não chegaram ao servidor.
+- Onboarding (`lib/telas/onboarding/`): o passo e as respostas ficam no `Cache` local (`onboarding:<pacienteId>`); o app retoma do último passo salvo. Precisa de conexão (cada passo grava no servidor por upsert); os registros depois do onboarding funcionam offline.
