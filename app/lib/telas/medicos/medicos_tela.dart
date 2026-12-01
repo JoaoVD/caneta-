@@ -43,10 +43,10 @@ class _MedicosTelaState extends ConsumerState<MedicosTela> {
 
   Future<void> _adicionar() async {
     setState(() => _erro = null);
-    if (await abrirVincularFolha(context) && mounted) {
-      setState(() => _desatualizada = false);
-      _avisar(TextosMedicos.vinculado);
-    }
+    final atualizada = await abrirVincularFolha(context);
+    if (atualizada == null || !mounted) return;
+    setState(() => _desatualizada = !atualizada);
+    _avisar(TextosMedicos.vinculado);
   }
 
   Future<void> _desvincular(MedicoVinculado m) async {
@@ -59,14 +59,17 @@ class _MedicosTelaState extends ConsumerState<MedicosTela> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(contexto).pop(false),
-            style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(44, 44),
+              foregroundColor: Cores.primaryStrong,
+            ),
             child: const Text(TextosMedicos.cancelar),
           ),
           TextButton(
             onPressed: () => Navigator.of(contexto).pop(true),
             style: TextButton.styleFrom(
               minimumSize: const Size(44, 44),
-              foregroundColor: Cores.danger,
+              foregroundColor: Cores.primaryStrong,
             ),
             child: const Text(TextosMedicos.desvincular),
           ),
@@ -156,9 +159,17 @@ class _CartaoMedico extends StatelessWidget {
   Widget build(BuildContext context) {
     final texto = Theme.of(context).textTheme;
     final r = medico.proximoRetorno;
-    final retorno = r != null && !r.isBefore(hoje)
-        ? TextosMedicos.retorno(r)
-        : TextosMedicos.semRetorno;
+    // Médico não verificado: o status no lugar do retorno (texto + ícone).
+    final (icone, linha) = switch (medico.status) {
+      'verificado' => (
+        Icons.event_outlined,
+        r != null && !r.isBefore(hoje)
+            ? TextosMedicos.retorno(r)
+            : TextosMedicos.semRetorno,
+      ),
+      'recusado' => (Icons.hourglass_empty, TextosMedicos.recusado),
+      _ => (Icons.hourglass_empty, TextosMedicos.pendente),
+    };
     return CartaoCaneta(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -175,11 +186,9 @@ class _CartaoMedico extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const ExcludeSemantics(
-                child: Icon(Icons.event_outlined, size: 20, color: Cores.ink),
-              ),
+              ExcludeSemantics(child: Icon(icone, size: 20, color: Cores.ink)),
               const SizedBox(width: Espacos.s2),
-              Expanded(child: Text(retorno, style: texto.bodyMedium)),
+              Expanded(child: Text(linha, style: texto.bodyMedium)),
             ],
           ),
           const SizedBox(height: Espacos.s3),

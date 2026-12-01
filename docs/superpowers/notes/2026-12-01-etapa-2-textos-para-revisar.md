@@ -137,6 +137,7 @@ Textos aprovados usados como estão: "PRÓXIMA APLICAÇÃO", "Sugestão de local
 - Título "Meus médicos" · "Adicionar médico".
 - Lista vazia: "Nenhum médico vinculado ainda." · "Se o seu médico usa o Caneta+, peça o código dele e vincule aqui. Ele passa a acompanhar seus registros entre as consultas."
 - Cartão: nome, especialidade e "Próximo retorno: quinta, 10 de dezembro" ou "Nenhum retorno marcado" (retorno já passado também mostra "Nenhum retorno marcado").
+- Médico com vínculo ativo mas não verificado (lista vem de `meus_medicos()`; o paciente sempre pode desvincular): no lugar do retorno, "Aguardando verificação" (pendente) ou "CRM não verificado" (recusado), com ícone de ampulheta.
 - "Desvincular" (rótulo acessível "Desvincular <nome>"). Confirmação: "Desvincular <nome>?" · "A partir de agora, este médico deixa de ver seus registros. Para vincular de novo, você vai precisar do código dele." · "Cancelar" · "Desvincular".
 - Avisos: "Médico vinculado." · "Vínculo desfeito." · offline: "Não foi possível atualizar. Esta é a última lista salva."
 - Folha: "Vincular médico" · "Fechar" (rótulo acessível do X).

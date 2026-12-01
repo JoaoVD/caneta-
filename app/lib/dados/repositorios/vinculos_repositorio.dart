@@ -14,19 +14,26 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// (`textoConsentimentoMedico`), registrada a cada vínculo.
 const versaoConsentimentoCompartilhar = 'compartilhar-2026-11-30';
 
-/// Médico com vínculo ativo e CRM verificado.
+/// Médico com vínculo ativo (verificado ou não: o paciente sempre vê e
+/// pode desvincular quem tem o consentimento dele).
 class MedicoVinculado {
   const MedicoVinculado({
     required this.medicoId,
     required this.nome,
     required this.especialidade,
     required this.vinculadoEm,
+    this.status = 'verificado',
     this.proximoRetorno,
   });
 
   final String medicoId;
   final String nome;
   final String especialidade;
+
+  /// `status_medico`: `verificado`, `pendente` ou `recusado`.
+  final String status;
+
+  bool get verificado => status == 'verificado';
 
   /// Data local (só o dia) marcada pelo médico; null se não há.
   final DateTime? proximoRetorno;
@@ -36,6 +43,7 @@ class MedicoVinculado {
     'medico_id': medicoId,
     'nome': nome,
     'especialidade': especialidade,
+    'status': status,
     'proximo_retorno': proximoRetorno == null
         ? null
         : RetornoLocal.paraTexto(proximoRetorno!),
@@ -48,7 +56,12 @@ class MedicoVinculado {
     final nome = j['nome'];
     final especialidade = j['especialidade'];
     final em = DateTime.tryParse('${j['vinculado_em']}');
-    if (id is! String || nome is! String || especialidade is! String) {
+    // Listas guardadas antes do status só tinham médicos verificados.
+    final status = j['status'] ?? 'verificado';
+    if (id is! String ||
+        nome is! String ||
+        especialidade is! String ||
+        status is! String) {
       return null;
     }
     if (em == null) return null;
@@ -56,6 +69,7 @@ class MedicoVinculado {
       medicoId: id,
       nome: nome,
       especialidade: especialidade,
+      status: status,
       proximoRetorno: RetornoLocal.deTexto(j['proximo_retorno'] as String?),
       vinculadoEm: em,
     );
@@ -109,7 +123,7 @@ abstract class VinculosRemoto {
   /// `desvincular_medico(p_medico)`.
   Future<void> desvincular(String medicoId);
 
-  /// Vínculos ativos do paciente logado com médicos verificados.
+  /// Vínculos ativos do paciente logado, com o status do médico.
   Future<List<MedicoVinculado>> listar();
 }
 
@@ -132,32 +146,12 @@ class VinculosRemotoSupabase implements VinculosRemoto {
   Future<void> desvincular(String medicoId) =>
       _cliente.rpc('desvincular_medico', params: {'p_medico': medicoId});
 
-  /// RLS: o paciente lê os próprios vínculos e, com vínculo ativo, a linha
-  /// de `medicos` e o `perfis` do médico (`paciente_ve_medico`).
+  /// `meus_medicos()`: vínculos ativos do paciente logado, só com nome,
+  /// especialidade, status e retorno (nulo se o médico não é verificado).
   @override
   Future<List<MedicoVinculado>> listar() async {
-    final uid = _cliente.auth.currentUser?.id;
-    if (uid == null) throw const ErroVinculo.generico();
-    final linhas = await _cliente
-        .from('vinculos')
-        .select(
-          'medico_id, proximo_retorno, criado_em, '
-          'medicos!inner(especialidade, status, perfis!inner(nome))',
-        )
-        .eq('paciente_id', uid)
-        .eq('ativo', true)
-        .eq('medicos.status', 'verificado')
-        .order('criado_em');
-    return [
-      for (final l in linhas)
-        ?MedicoVinculado.fromJson({
-          'medico_id': l['medico_id'],
-          'nome': (l['medicos'] as Map?)?['perfis']?['nome'],
-          'especialidade': (l['medicos'] as Map?)?['especialidade'],
-          'proximo_retorno': l['proximo_retorno'],
-          'vinculado_em': l['criado_em'],
-        }),
-    ];
+    final linhas = await _cliente.rpc<List<dynamic>>('meus_medicos');
+    return [for (final l in linhas) ?MedicoVinculado.fromJson(l)];
   }
 }
 
@@ -200,9 +194,10 @@ class VinculosRepositorio {
     return _banco.observarCache(chave(id)).map(_deJson);
   }
 
-  /// Vincula pelo código, com o consentimento de compartilhamento.
-  /// Lança [ErroVinculo].
-  Future<void> vincular(String codigo) async {
+  /// Vincula pelo código, com o consentimento de compartilhamento, e
+  /// atualiza a lista. Devolve false se o vínculo foi feito mas a lista não
+  /// pôde ser atualizada (fica a guardada). Lança [ErroVinculo].
+  Future<bool> vincular(String codigo) async {
     if (_pacienteId == null) throw const ErroVinculo.generico();
     try {
       await _remoto.vincular(
@@ -212,7 +207,7 @@ class VinculosRepositorio {
     } catch (e) {
       throw _converter(e);
     }
-    await atualizar();
+    return atualizar();
   }
 
   /// Desfaz o vínculo (já desfeito conta como feito). Lança [ErroVinculo].
@@ -259,6 +254,7 @@ class VinculosRepositorio {
     final hoje = DateTime(agora.year, agora.month, agora.day);
     final proximas =
         lista
+            .where((m) => m.verificado)
             .map((m) => m.proximoRetorno)
             .whereType<DateTime>()
             .where((d) => !d.isBefore(hoje))

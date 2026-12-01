@@ -64,10 +64,12 @@ MedicoVinculado medicoTeste(
   String especialidade = 'Endocrinologia',
   DateTime? retorno,
   DateTime? vinculadoEm,
+  String status = 'verificado',
 }) => MedicoVinculado(
   medicoId: id,
   nome: nome,
   especialidade: especialidade,
+  status: status,
   proximoRetorno: retorno,
   vinculadoEm: vinculadoEm ?? DateTime.utc(2026, 11, 30, 12),
 );

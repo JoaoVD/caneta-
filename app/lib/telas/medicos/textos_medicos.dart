@@ -10,6 +10,8 @@ abstract final class TextosMedicos {
       'Ele passa a acompanhar seus registros entre as consultas.';
   static const adicionar = 'Adicionar médico';
   static const semRetorno = 'Nenhum retorno marcado';
+  static const pendente = 'Aguardando verificação';
+  static const recusado = 'CRM não verificado';
   static String retorno(DateTime d) =>
       'Próximo retorno: ${formatarDataPorExtenso(d)}';
   static const desvincular = 'Desvincular';

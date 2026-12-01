@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:caneta_plus/dados/repositorios/vinculos_repositorio.dart';
 import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
 import 'package:caneta_plus/telas/medicos/medicos_tela.dart';
+import 'package:caneta_plus/tema/tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -117,6 +118,75 @@ void main() {
     expect(find.text('Endocrinologia'), findsOneWidget);
     expect(find.text('Nenhum retorno marcado'), findsOneWidget);
     expect(find.text('Médico vinculado.'), findsOneWidget);
+  });
+
+  testeRegistro('vinculou mas a lista não atualizou: avisa que é a última '
+      'lista salva', (tester) async {
+    await abrir(tester);
+    remoto.erroListar = const SocketException('sem rede');
+    await vincular(tester, 'DR-ANA-4821');
+    expect(remoto.vinculos, hasLength(1));
+    expect(_campoCodigo, findsNothing);
+    expect(find.text('Médico vinculado.'), findsOneWidget);
+    expect(
+      find.text('Não foi possível atualizar. Esta é a última lista salva.'),
+      findsOneWidget,
+    );
+  });
+
+  testeRegistro('médico pendente: "Aguardando verificação" no lugar do '
+      'retorno, e pode desvincular', (tester) async {
+    remoto.ativos.addAll([
+      medicoTeste('m1', 'Ana Ribeiro', status: 'pendente'),
+      medicoTeste('m2', 'Bruno Lima', status: 'recusado'),
+    ]);
+    await abrir(tester);
+    expect(find.text('Aguardando verificação'), findsOneWidget);
+    expect(find.text('CRM não verificado'), findsOneWidget);
+    expect(find.textContaining('retorno'), findsNothing);
+    expect(find.byIcon(Icons.hourglass_empty), findsNWidgets(2));
+    await tocar(tester, find.bySemanticsLabel('Desvincular Ana Ribeiro'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Desvincular'),
+      ),
+    );
+    await tester.pump();
+    await esperarBanco(tester);
+    await tester.pumpAndSettle();
+    expect(remoto.desvinculados, ['m1']);
+    expect(find.text('Ana Ribeiro'), findsNothing);
+  });
+
+  testeRegistro('confirmação de desvincular não usa a cor de alarme', (
+    tester,
+  ) async {
+    remoto.ativos.add(medicoTeste('m1', 'Ana Ribeiro'));
+    await abrir(tester);
+    await tocar(tester, find.bySemanticsLabel('Desvincular Ana Ribeiro'));
+    await tester.pumpAndSettle();
+    final botoes = tester.widgetList<TextButton>(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextButton),
+      ),
+    );
+    for (final b in botoes) {
+      final cor = b.style?.foregroundColor?.resolve({});
+      expect(cor, isNot(Cores.danger));
+    }
+    final confirmar = tester.widget<TextButton>(
+      find.ancestor(
+        of: find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Desvincular'),
+        ),
+        matching: find.byType(TextButton),
+      ),
+    );
+    expect(confirmar.style?.foregroundColor?.resolve({}), Cores.primaryStrong);
   });
 
   for (final (nome, preparar, mensagem) in [

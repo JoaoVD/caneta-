@@ -38,12 +38,51 @@ void main() {
 
   test('vincular envia o código sem espaços e a versão '
       'compartilhar-2026-11-30, e o médico entra na lista', () async {
-    await repo.vincular('  DR-ANA-4821 ');
+    expect(await repo.vincular('  DR-ANA-4821 '), isTrue);
     expect(remoto.vinculos, [('DR-ANA-4821', 'compartilhar-2026-11-30')]);
     expect(versaoConsentimentoCompartilhar, 'compartilhar-2026-11-30');
     final lista = await repo.medicos().first;
     expect(lista.single.nome, 'Ana Ribeiro');
     expect(lista.single.especialidade, 'Endocrinologia');
+  });
+
+  test('vincular deu certo mas a lista não atualizou: devolve false e '
+      'mantém a lista guardada', () async {
+    remoto.ativos.add(medicoTeste('m2', 'Bruno Lima'));
+    await repo.atualizar();
+    remoto.erroListar = const SocketException('sem rede');
+    expect(await repo.vincular('DR-ANA-4821'), isFalse);
+    expect(remoto.vinculos, hasLength(1));
+    expect((await repo.medicos().first).map((m) => m.nome), ['Bruno Lima']);
+  });
+
+  test('médico pendente ou recusado aparece na lista com o status', () async {
+    remoto.ativos.addAll([
+      medicoTeste('m1', 'Ana'),
+      medicoTeste('m2', 'Bruno', status: 'pendente'),
+      medicoTeste('m3', 'Carla', status: 'recusado'),
+    ]);
+    await repo.atualizar();
+    final lista = await repo.medicos().first;
+    expect(lista.map((m) => (m.nome, m.status, m.verificado)), [
+      ('Ana', 'verificado', true),
+      ('Bruno', 'pendente', false),
+      ('Carla', 'recusado', false),
+    ]);
+  });
+
+  test('lista guardada antes do status (só verificados): lida como '
+      'verificados', () async {
+    await banco.gravarCache(
+      'medicos:u1',
+      '[{"medico_id":"m1","nome":"Ana","especialidade":"Endocrinologia",'
+          '"proximo_retorno":"2026-12-10",'
+          '"vinculado_em":"2026-11-30T12:00:00.000Z"}]',
+    );
+    final m = (await repo.medicos().first).single;
+    expect(m.status, 'verificado');
+    expect(m.verificado, isTrue);
+    expect(m.proximoRetorno, DateTime(2026, 12, 10));
   });
 
   group('erros do vínculo viram mensagem para a tela', () {
@@ -135,6 +174,20 @@ void main() {
       await repo.atualizar();
       expect(await retornoGuardado(), DateTime(2026, 12, 10));
       expect(reagendamentos, 1);
+    });
+
+    test('retorno de médico não verificado é ignorado', () async {
+      remoto.ativos.addAll([
+        medicoTeste(
+          'm1',
+          'Ana',
+          status: 'pendente',
+          retorno: DateTime(2026, 12, 5),
+        ),
+        medicoTeste('m2', 'Bruno', retorno: DateTime(2026, 12, 12)),
+      ]);
+      await repo.atualizar();
+      expect(await retornoGuardado(), DateTime(2026, 12, 12));
     });
 
     test('a mesma data de novo não reagenda', () async {

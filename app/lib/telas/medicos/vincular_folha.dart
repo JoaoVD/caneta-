@@ -7,16 +7,16 @@ import 'package:caneta_plus/tema/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Abre a folha "Vincular médico". Devolve true se vinculou.
-Future<bool> abrirVincularFolha(BuildContext context) async =>
-    await showModalBottomSheet<bool>(
+/// Abre a folha "Vincular médico". Devolve null se não vinculou; senão, se
+/// a lista foi atualizada depois do vínculo (false: ficou a guardada).
+Future<bool?> abrirVincularFolha(BuildContext context) =>
+    showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Cores.card,
       builder: (_) => const VincularFolha(),
-    ) ==
-    true;
+    );
 
 /// Código do médico, consentimento de compartilhamento e "Vincular".
 /// Erros aparecem na folha, que continua aberta.
@@ -46,8 +46,10 @@ class _VincularFolhaState extends ConsumerState<VincularFolha> {
       _erro = null;
     });
     try {
-      await ref.read(vinculosRepositorioProvider).vincular(_codigo.text);
-      if (mounted) Navigator.of(context).pop(true);
+      final atualizada = await ref
+          .read(vinculosRepositorioProvider)
+          .vincular(_codigo.text);
+      if (mounted) Navigator.of(context).pop(atualizada);
     } catch (e) {
       final mensagem = e is ErroVinculo
           ? e.mensagem
@@ -82,7 +84,7 @@ class _VincularFolhaState extends ConsumerState<VincularFolha> {
                     ),
                   ),
                   IconButton(
-                    onPressed: () => Navigator.of(context).pop(false),
+                    onPressed: () => Navigator.of(context).pop(),
                     tooltip: TextosMedicos.fechar,
                     icon: const Icon(Icons.close),
                   ),
