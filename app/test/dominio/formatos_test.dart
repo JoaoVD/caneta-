@@ -16,6 +16,17 @@ void main() {
     expect(formatarRegistro(DateTime(2026, 11, 12, 20)), 'Qui, 12 nov · 20h00');
   });
 
+  test('data do dia por extenso, em minúsculas', () {
+    expect(
+      formatarDataPorExtenso(DateTime(2026, 12, 1, 10)),
+      'terça, 1 de dezembro',
+    );
+    expect(
+      formatarDataPorExtenso(DateTime(2027, 3, 14)),
+      'domingo, 14 de março',
+    );
+  });
+
   test('frequência e nomes completos dos locais', () {
     expect(rotuloFrequencia(Frequencia.semanal), 'semanal');
     expect(rotuloFrequencia(Frequencia.diaria), 'diária');

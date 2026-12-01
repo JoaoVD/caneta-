@@ -4,6 +4,7 @@ import 'dart:developer' as dev;
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/conteudo_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dados/sync/gatilhos.dart';
@@ -107,6 +108,22 @@ final lembretesDaContaProvider = Provider<void>((ref) {
   }, fireImmediately: true);
 });
 
+/// Sinais de alarme e parâmetros: ao entrar na conta (ou abrir o app já
+/// logado), busca a versão do servidor e guarda no aparelho. Sem internet,
+/// fica a cópia guardada (ou a embutida); nunca lança erro.
+final conteudoDaContaProvider = Provider<void>((ref) {
+  ref.listen<EstadoConta?>(estadoContaProvider.select((e) => e.value), (
+    antes,
+    agora,
+  ) {
+    final logado = agora != null && agora != EstadoConta.deslogado;
+    final estavaLogado = antes != null && antes != EstadoConta.deslogado;
+    if (logado && !estavaLogado) {
+      unawaited(ref.read(conteudoRepositorioProvider).atualizar());
+    }
+  }, fireImmediately: true);
+});
+
 /// Monta o container do app: um [BancoLocal], um [Sincronizador] e a conta
 /// no Supabase, com a sincronização ligada.
 ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
@@ -137,6 +154,7 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
     lerTratamentoAtivoProvider.overrideWithValue(
       lerTratamentoAtivoSupabase(cliente),
     ),
+    conteudoRemotoProvider.overrideWithValue(ConteudoRemotoSupabase(cliente)),
     aposRegistroProvider.overrideWith(
       (ref) =>
           () => ref.read(gatilhosSyncProvider).aposRegistro(),
@@ -145,5 +163,6 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
   container = ProviderContainer(overrides: overrides);
   container.read(gatilhosSyncProvider);
   container.read(lembretesDaContaProvider);
+  container.read(conteudoDaContaProvider);
   return container;
 }

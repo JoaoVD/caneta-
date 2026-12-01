@@ -10,6 +10,7 @@ import 'telas/conta/criar_conta_tela.dart';
 import 'telas/conta/entrar_tela.dart';
 import 'telas/onboarding/onboarding_controlador.dart';
 import 'telas/onboarding/onboarding_tela.dart';
+import 'telas/sintomas/sintomas_tela.dart';
 
 /// Tela provisória com o título da rota (as telas reais chegam nas próximas
 /// tarefas).
@@ -119,7 +120,10 @@ GoRouter rotas(Ref ref) {
         path: '/caneta',
         builder: (context, estado) => const CanetaTela(),
       ),
-      _rota('/sintomas', 'Sintomas'),
+      GoRoute(
+        path: '/sintomas',
+        builder: (context, estado) => const SintomasTela(),
+      ),
       _rota('/peso', 'Peso'),
       _rota('/agua', 'Água'),
       _rota('/medicos', 'Médicos'),

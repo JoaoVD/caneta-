@@ -122,4 +122,17 @@ void main() {
     expect(avisos, 3);
     expect(reagendamentos, 0);
   });
+
+  test('sintoma do dia: o de hoje do paciente dado, ou null', () async {
+    expect(await repo.sintomaDoDia(DateTime(2026, 12, 1, 9)), isNull);
+    await repo.registrarSintoma(dia: DateTime(2026, 12, 1, 8), nausea: 2);
+    await repo.registrarSintoma(dia: DateTime(2026, 11, 30, 8), azia: 1);
+    final hoje = await repo.sintomaDoDia(DateTime(2026, 12, 1, 22));
+    expect(hoje?.nausea, 2);
+    expect(hoje?.azia, isNull);
+    expect(
+      await repo.sintomaDoDia(DateTime(2026, 12, 1), paciente: 'outro'),
+      isNull,
+    );
+  });
 }

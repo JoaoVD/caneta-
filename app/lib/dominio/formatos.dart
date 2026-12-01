@@ -27,6 +27,21 @@ const _meses = [
   'dez',
 ];
 
+const _mesesPorExtenso = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
+
 String _doisDigitos(int n) => n.toString().padLeft(2, '0');
 
 /// "20h", "8h30".
@@ -44,6 +59,13 @@ String formatarRegistro(DateTime d) {
   final l = d.toLocal();
   return '${_diasCurtos[l.weekday % 7]}, ${l.day} ${_meses[l.month - 1]} · '
       '${l.hour}h${_doisDigitos(l.minute)}';
+}
+
+/// "terça, 1 de dezembro" (horário local).
+String formatarDataPorExtenso(DateTime d) {
+  final l = d.toLocal();
+  final dia = _diasPorExtenso[l.weekday % 7].toLowerCase();
+  return '$dia, ${l.day} de ${_mesesPorExtenso[l.month - 1]}';
 }
 
 String rotuloFrequencia(Frequencia f) => switch (f) {

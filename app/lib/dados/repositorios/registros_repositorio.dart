@@ -3,6 +3,7 @@ import 'dart:developer' as dev;
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
+import 'package:caneta_plus/dominio/datas.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,6 +102,10 @@ class RegistrosRepositorio {
   Stream<List<Sintoma>> sintomas({String? paciente}) =>
       _banco.observarSintomas(paciente: paciente);
 
+  /// Registro de sintomas do dia de [dia] (null se ainda não há).
+  Future<Sintoma?> sintomaDoDia(DateTime dia, {String? paciente}) =>
+      _banco.sintomaDoDia(dia, paciente: paciente);
+
   Stream<List<Peso>> pesos({String? paciente}) =>
       _banco.observarPesos(paciente: paciente);
 
@@ -122,4 +127,15 @@ final aplicacoesProvider = StreamProvider<List<Aplicacao>>((ref) {
   final id = ref.watch(pacienteIdAtualProvider);
   if (id == null) return Stream.value(const []);
   return ref.watch(registrosRepositorioProvider).aplicacoes(paciente: id);
+});
+
+/// Registro de sintomas de hoje do paciente logado (null se não há), lido ao
+/// abrir a tela. Refeito a cada troca de conta ([pacienteIdAtualProvider]).
+final sintomaDeHojeProvider = FutureProvider.autoDispose<Sintoma?>((ref) {
+  final id = ref.watch(pacienteIdAtualProvider);
+  if (id == null) return Future.value();
+  final hoje = soData(ref.watch(relogioProvider)());
+  return ref
+      .watch(registrosRepositorioProvider)
+      .sintomaDoDia(hoje, paciente: id);
 });

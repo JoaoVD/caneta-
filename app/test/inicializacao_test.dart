@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show AppLifecycleState;
 
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/conteudo_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/inicializacao.dart';
 import 'package:caneta_plus/telas/onboarding/onboarding_controlador.dart';
@@ -9,6 +10,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'dados/repositorios/conteudo_falso.dart';
 import 'telas/onboarding/onboarding_falsos.dart';
 
 Future<void> _fluxo() => Future<void>.delayed(const Duration(milliseconds: 10));
@@ -19,8 +21,10 @@ void main() {
   late StreamController<AppLifecycleState> ciclo;
   late int rodadas;
   late ProviderContainer c;
+  late ConteudoRemotoFalso conteudo;
 
   setUp(() {
+    conteudo = ConteudoRemotoFalso();
     amb = AmbienteOnboarding();
     conexao = StreamController.broadcast();
     ciclo = StreamController.broadcast();
@@ -31,6 +35,7 @@ void main() {
         conectividadeProvider.overrideWithValue(conexao.stream),
         cicloDeVidaProvider.overrideWithValue(ciclo.stream),
         rodadaSyncProvider.overrideWithValue(() async => rodadas++),
+        conteudoRemotoProvider.overrideWithValue(conteudo),
       ],
     );
   });
@@ -126,6 +131,40 @@ void main() {
       amb.conta.emitir(EstadoConta.deslogado);
       await _fluxo();
       expect(amb.notificacoes.ativos, isEmpty);
+    });
+  });
+
+  group('conteúdo (sinais de alarme e parâmetros)', () {
+    test('ao entrar na conta, atualiza a cópia local do servidor', () async {
+      conteudo.sinais = [
+        {'codigo': 'x', 'texto': 'X', 'ordem': 1},
+      ];
+      conteudo.parametrosServidor = [
+        {'chave': 'agua_ml_min', 'valor': 1000},
+      ];
+      c.read(conteudoDaContaProvider);
+      await emitir(EstadoConta.pronto);
+      await _fluxo();
+      expect(conteudo.chamadas, 2);
+      final repo = c.read(conteudoRepositorioProvider);
+      expect((await repo.sinaisAlarmeSalvos()).single.codigo, 'x');
+    });
+
+    test('deslogado: não busca', () async {
+      c.read(conteudoDaContaProvider);
+      await emitir(EstadoConta.deslogado);
+      await _fluxo();
+      expect(conteudo.chamadas, 0);
+    });
+
+    test('offline: não lança e mantém a cópia embutida', () async {
+      conteudo.erro = Exception('offline');
+      c.read(conteudoDaContaProvider);
+      await emitir(EstadoConta.onboardingPendente);
+      await _fluxo();
+      expect(conteudo.chamadas, 2);
+      final repo = c.read(conteudoRepositorioProvider);
+      expect(await repo.sinaisAlarmeSalvos(), hasLength(3));
     });
   });
 }

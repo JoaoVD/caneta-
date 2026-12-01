@@ -331,6 +331,15 @@ class BancoLocal extends _$BancoLocal {
             ..orderBy([(t) => OrderingTerm.desc(t.dia)]))
           .watch();
 
+  /// Sintoma do [dia] (meia-noite local) do [paciente] dado ou do atual.
+  Future<Sintoma?> sintomaDoDia(DateTime dia, {String? paciente}) =>
+      (select(sintomas)..where(
+            (s) =>
+                s.dia.equals(soData(dia)) &
+                s.pacienteId.equals(paciente ?? _pacienteAtual()),
+          ))
+          .getSingleOrNull();
+
   /// Pesos do paciente atual, mais recente primeiro.
   Stream<List<Peso>> observarPesos({String? paciente}) =>
       (select(pesos)
