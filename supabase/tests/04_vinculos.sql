@@ -86,9 +86,9 @@ do $$ begin
           and medico_id='00000000-0000-0000-0000-0000000000d3' and usuario_id = auth.uid()
           and versao_texto='v1' and revogado_em is null) = 1, 'consentimento gravado';
   -- paciente lê o médico vinculado (medicos + perfil), nada além
-  assert (select count(*) from medicos) = 1 and (select id from medicos) = '00000000-0000-0000-0000-0000000000d3';
-  assert (select nome from perfis where id='00000000-0000-0000-0000-0000000000d3') = 'Ana Ribeiro', 'paciente lê nome do médico';
-  assert (select count(*) from perfis) = 2;
+  assert (select count(*) from public.meus_medicos()) = 1 and (select medico_id from public.meus_medicos()) = '00000000-0000-0000-0000-0000000000d3';
+  assert (select nome from public.meus_medicos()) = 'Ana Ribeiro', 'paciente lê nome do médico pelo RPC';
+  assert (select count(*) from perfis) = 1;
 end $$;
 -- escrita direta proibida
 select tests.espera_erro($q$insert into vinculos (paciente_id, medico_id) values (auth.uid(), '00000000-0000-0000-0000-0000000000d4')$q$, 'row-level security');
@@ -130,13 +130,13 @@ set local role authenticated;
 do $$ begin
   assert medico_ve_paciente('00000000-0000-0000-0000-0000000000d1') = true;
   assert medico_ve_paciente('00000000-0000-0000-0000-0000000000d2') = false;
-  assert (select count(*) from vinculos) = 1, 'médico vê só o próprio vínculo';
+  assert (select count(*) from vinculos) = 0, 'médico usa RPC auditado';
   assert (select count(*) from consentimentos) = 0, 'médico não vê consentimentos do paciente';
-  assert (select nome from perfis where id='00000000-0000-0000-0000-0000000000d1') = 'Paula', 'médico lê perfil do paciente';
+  assert public.painel_ficha('00000000-0000-0000-0000-0000000000d1')->>'nome' = 'Paula', 'médico lê identificação pela ficha';
   assert (select count(*) from perfis where id='00000000-0000-0000-0000-0000000000d2') = 0, 'médico não lê perfil de não vinculado';
 end $$;
 select definir_retorno('00000000-0000-0000-0000-0000000000d1', date '2027-01-15');
-do $$ begin assert (select proximo_retorno from vinculos) = date '2027-01-15'; end $$;
+do $$ begin assert public.painel_ficha('00000000-0000-0000-0000-0000000000d1')->>'proximo_retorno' = '2027-01-15'; end $$;
 select tests.espera_erro($q$select definir_retorno('00000000-0000-0000-0000-0000000000d2', date '2027-01-15')$q$, 'sem vínculo ativo com o paciente');
 reset role;
 
@@ -165,8 +165,8 @@ values ('00000000-0000-0000-0000-0000000000d1', 'Mounjaro', '5 mg', 'diaria', '0
 select tests.como('00000000-0000-0000-0000-0000000000d3');
 set local role authenticated;
 do $$ begin
-  assert (select count(*) from pacientes where id='00000000-0000-0000-0000-0000000000d1') = 1, 'médico vinculado lê pacientes';
-  assert (select count(*) from tratamentos where paciente_id='00000000-0000-0000-0000-0000000000d1') = 1, 'médico vinculado lê tratamentos';
+  assert (select count(*) from pacientes where id='00000000-0000-0000-0000-0000000000d1') = 0, 'cadastro fora da ficha está restrito';
+  assert (select count(*) from tratamentos where paciente_id='00000000-0000-0000-0000-0000000000d1') = 0, 'tratamento fora da ficha está restrito';
 end $$;
 update pacientes set altura_cm = 100 where id='00000000-0000-0000-0000-0000000000d1';
 update tratamentos set medicamento = 'X' where paciente_id='00000000-0000-0000-0000-0000000000d1';
@@ -219,8 +219,7 @@ select tests.como('00000000-0000-0000-0000-0000000000d3');
 set local role authenticated;
 do $$ begin
   assert medico_ve_paciente('00000000-0000-0000-0000-0000000000d1') = true;
-  assert (select count(*) from vinculos where ativo) = 1, 'um vínculo ativo';
-  assert (select count(*) from vinculos) = 1, 'médico vê só vínculos ativos';
+  assert jsonb_array_length(public.painel_pacientes()) = 1, 'só vínculo ativo no painel';
 end $$;
 reset role;
 do $$ begin

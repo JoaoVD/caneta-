@@ -354,7 +354,7 @@ insert into alertas (paciente_id, tipo, referencia) values ('00000000-0000-0000-
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
 do $$ begin
-  assert (select count(*) from alertas) > 0, 'médico vinculado vê alertas de A';
+  assert jsonb_array_length(public.painel_ficha('00000000-0000-0000-0000-0000000000e1')->'alertas') > 0, 'médico vinculado vê alertas de A na ficha';
   assert (select count(*) from alertas where paciente_id = '00000000-0000-0000-0000-0000000000e2') = 0, 'médico não vê alertas de paciente não vinculado';
 end $$;
 select tests.espera_erro($q$insert into alertas (paciente_id, tipo, referencia) values ('00000000-0000-0000-0000-0000000000e1', 'sem_registros', '2026-01-01')$q$, 'permission denied');

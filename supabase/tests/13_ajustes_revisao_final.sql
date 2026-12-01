@@ -69,7 +69,7 @@ delete from assinaturas where paciente_id = '00000000-0000-0000-0000-0000000000e
 -- ===== acessos_medico: snapshot do médico =====
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
-select registrar_acesso('00000000-0000-0000-0000-0000000000e1', 'ficha');
+select public.painel_ficha('00000000-0000-0000-0000-0000000000e1');
 reset role;
 do $$ begin
   assert (select medico_hash from acessos_medico where recurso = 'ficha') = public.hash_titular('00000000-0000-0000-0000-0000000000e3'), 'snapshot: medico_hash';

@@ -55,14 +55,15 @@ end $$;
 -- ===== M (vinculado) registra acesso =====
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
-select registrar_acesso('00000000-0000-0000-0000-0000000000e1', 'ficha');
-select registrar_acesso('00000000-0000-0000-0000-0000000000e1', 'exportacao');
+select public.painel_ficha('00000000-0000-0000-0000-0000000000e1');
+select public.painel_ficha('00000000-0000-0000-0000-0000000000e1');
 do $$ begin
   assert (select count(*) from acessos_medico) = 2, 'M vê os próprios acessos';
 end $$;
 -- M não está vinculado a B
-select tests.espera_erro($q$select registrar_acesso('00000000-0000-0000-0000-0000000000e2', 'ficha')$q$, 'sem vínculo ativo com o paciente');
+select tests.espera_erro($q$select public.painel_ficha('00000000-0000-0000-0000-0000000000e2')$q$, 'sem vínculo ativo com o paciente');
 -- escrita direta barrada
+select tests.espera_erro($q$select registrar_acesso('00000000-0000-0000-0000-0000000000e1', 'ficha')$q$, 'permission denied');
 select tests.espera_erro($q$insert into acessos_medico (medico_id, paciente_id, titular_hash, recurso)
   values (auth.uid(), '00000000-0000-0000-0000-0000000000e1', 'x', 'ficha')$q$, 'permission denied');
 select tests.espera_erro($q$update acessos_medico set recurso = 'ficha'$q$, 'permission denied');
@@ -80,12 +81,11 @@ select tests.como('00000000-0000-0000-0000-0000000000e1');
 set local role authenticated;
 do $$ begin
   assert (select count(*) from acessos_medico) = 2, 'A vê os acessos aos próprios dados';
-  assert (select count(*) from acessos_medico where recurso::text = 'ficha') = 1, 'A vê o recurso ficha';
-  assert (select count(*) from acessos_medico where recurso::text = 'exportacao') = 1, 'A vê o recurso exportacao';
+  assert (select count(*) from acessos_medico where recurso::text = 'ficha') = 2, 'A vê o recurso ficha';
 end $$;
 select tests.espera_erro($q$insert into acessos_medico (medico_id, paciente_id, titular_hash, recurso)
   values (null, auth.uid(), 'x', 'ficha')$q$, 'permission denied');
-select tests.espera_erro($q$select registrar_acesso(auth.uid(), 'ficha')$q$, 'sem vínculo ativo com o paciente');
+select tests.espera_erro($q$select public.painel_ficha(auth.uid())$q$, 'sem vínculo ativo com o paciente');
 reset role;
 
 -- ===== B não vê acessos aos dados de A =====
@@ -102,7 +102,7 @@ set local role authenticated;
 do $$ begin
   assert (select count(*) from acessos_medico) = 0, 'Q não vê acessos de M';
 end $$;
-select registrar_acesso('00000000-0000-0000-0000-0000000000e1', 'relatorio_mensal');
+select public.painel_ficha('00000000-0000-0000-0000-0000000000e1');
 do $$ begin
   assert (select count(*) from acessos_medico) = 1, 'Q vê só o próprio acesso';
 end $$;
@@ -118,7 +118,7 @@ reset role;
 
 select tests.como('00000000-0000-0000-0000-0000000000e4');
 set local role authenticated;
-select tests.espera_erro($q$select registrar_acesso('00000000-0000-0000-0000-0000000000e1', 'relatorio_diario')$q$, 'sem vínculo ativo com o paciente');
+select tests.espera_erro($q$select public.painel_ficha('00000000-0000-0000-0000-0000000000e1')$q$, 'sem vínculo ativo com o paciente');
 reset role;
 
 -- ===== A desvincula M: M não registra mais, mas o histórico fica =====
@@ -131,14 +131,14 @@ end $$;
 reset role;
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
-select tests.espera_erro($q$select registrar_acesso('00000000-0000-0000-0000-0000000000e1', 'ficha')$q$, 'sem vínculo ativo com o paciente');
+select tests.espera_erro($q$select public.painel_ficha('00000000-0000-0000-0000-0000000000e1')$q$, 'sem vínculo ativo com o paciente');
 reset role;
 
 -- ===== Anônimo =====
 set local role anon;
 select set_config('request.jwt.claim.sub', '', true);
 select tests.espera_erro($q$select count(*) from acessos_medico$q$, 'permission denied');
-select tests.espera_erro($q$select registrar_acesso('00000000-0000-0000-0000-0000000000e1', 'ficha')$q$, 'permission denied');
+select tests.espera_erro($q$select public.painel_ficha('00000000-0000-0000-0000-0000000000e1')$q$, 'permission denied');
 reset role;
 
 rollback;
