@@ -288,6 +288,41 @@ void main() {
         expect((r.enviados, r.falhas, r.pendentes), (1, 1, 1));
       },
     );
+
+    test('sintoma recusado por gatilho com P0001 (alarme desconhecido) soma '
+        'tentativa e não trava os registros seguintes', () async {
+      final idSintoma = await banco.salvarSintoma(
+        dia: DateTime(2026, 12, 1),
+        alarmes: const ['codigo_antigo'],
+      );
+      await agua(_id1, 100);
+      when(
+        () => remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+      ).thenAnswer((i) async {
+        if (i.positionalArguments[0] == NomeTabela.sintomas) {
+          throw classificarErro(
+            PostgrestException(
+              message: 'sinal de alarme desconhecido',
+              code: 'P0001',
+            ),
+          );
+        }
+      });
+
+      final r = await sync.sincronizar();
+
+      expect((r.enviados, r.falhas, r.pendentes), (1, 1, 1));
+      final fila = await banco.filaOrdenada();
+      expect(fila.single.registroId, idSintoma);
+      expect(fila.single.tentativas, 1);
+      verify(
+        () => remoto.upsert(
+          NomeTabela.agua,
+          any(),
+          onConflict: any(named: 'onConflict'),
+        ),
+      ).called(1);
+    });
   });
 
   group('dono do registro', () {

@@ -69,6 +69,18 @@ void main() {
       expect(classificarErro(StateError('x')), isA<ErroRede>());
     });
 
+    test('P0001 (raise sem código num gatilho) é permanente: não trava a '
+        'fila', () {
+      final e = classificarErro(
+        PostgrestException(
+          message: 'sinal de alarme desconhecido',
+          code: 'P0001',
+        ),
+      );
+      expect(e, isA<ErroPermanente>());
+      expect((e as ErroPermanente).codigo, 'P0001');
+    });
+
     test('ErroRede e ErroPermanente passam sem mudança', () {
       const e = ErroRede('a');
       expect(identical(classificarErro(e), e), isTrue);

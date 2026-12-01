@@ -34,7 +34,8 @@ abstract class Remoto {
 }
 
 /// Converte qualquer exceção em [ErroRede] ou [ErroPermanente].
-/// Se o servidor respondeu com erro de dado (22xxx, 23xxx, 42xxx, PGRST2xx) ou
+/// Se o servidor respondeu com erro de dado (22xxx, 23xxx, 42xxx, PGRST2xx),
+/// com `raise exception` sem código num gatilho (P0001: regra do banco) ou
 /// com um status HTTP 4xx numérico (exceto 401, 408 e 429), repetir não
 /// adianta: permanente. Autenticação (PGRST301...), 5xx, timeout e
 /// falta de conexão são [ErroRede]. Erro desconhecido também (nada se perde),
@@ -55,6 +56,7 @@ Exception classificarErro(Object e) {
         : (c.startsWith('22') ||
               c.startsWith('23') ||
               c.startsWith('42') ||
+              c == 'P0001' ||
               c.startsWith('PGRST2'))) {
       return ErroPermanente(c, e.message);
     }
