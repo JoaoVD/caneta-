@@ -103,7 +103,7 @@ reset role;
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
 do $$ begin
-  assert (select count(*) from preferencias) = 1, 'M vê só a preferência de A';
+  assert (select count(*) from preferencias) = 0, 'registro direto restrito ao titular';
   assert (select count(*) from preferencias where paciente_id = '00000000-0000-0000-0000-0000000000e2') = 0, 'M não vê a de B';
 end $$;
 select tests.espera_erro($q$insert into preferencias (paciente_id, padrao_alimentar, orcamento, refeicoes_por_dia,

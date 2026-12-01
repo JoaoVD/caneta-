@@ -94,12 +94,12 @@ insert into alertas (paciente_id, tipo, referencia) values
 -- M e D registram acessos
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
-select registrar_acesso('00000000-0000-0000-0000-0000000000e1', 'ficha');
-select registrar_acesso('00000000-0000-0000-0000-0000000000e2', 'ficha');
+select public.painel_ficha('00000000-0000-0000-0000-0000000000e1');
+select public.painel_ficha('00000000-0000-0000-0000-0000000000e2');
 reset role;
 select tests.como('00000000-0000-0000-0000-0000000000e4');
 set local role authenticated;
-select registrar_acesso('00000000-0000-0000-0000-0000000000e2', 'exportacao');
+select public.painel_ficha('00000000-0000-0000-0000-0000000000e2');
 reset role;
 
 -- ===== hash_titular: valor conhecido (SHA-256 de '00000000-0000-0000-0000-000000000001') =====
@@ -226,9 +226,9 @@ do $$ begin
   assert (select count(*) from pacientes where id = '00000000-0000-0000-0000-0000000000e1') = 0, 'M vê 0 de A (pacientes)';
   assert (select count(*) from perfis where id = '00000000-0000-0000-0000-0000000000e1') = 0, 'M vê 0 de A (perfis)';
   assert (select count(*) from pesos where paciente_id = '00000000-0000-0000-0000-0000000000e1') = 0, 'M vê 0 de A (pesos)';
-  assert (select count(*) from pacientes where id = '00000000-0000-0000-0000-0000000000e2') = 1, 'M continua vendo B';
+  assert public.painel_ficha('00000000-0000-0000-0000-0000000000e2')->>'nome' is not null, 'M continua vendo B pela ficha';
 end $$;
-select tests.espera_erro($q$select registrar_acesso('00000000-0000-0000-0000-0000000000e1', 'ficha')$q$, 'sem vínculo ativo com o paciente');
+select tests.espera_erro($q$select public.painel_ficha('00000000-0000-0000-0000-0000000000e1')$q$, 'sem vínculo ativo com o paciente');
 reset role;
 
 -- A não consegue mais nada; e_premium de B segue funcionando
@@ -293,7 +293,7 @@ do $$ begin
   assert (select count(*) from consentimentos where usuario_id = '00000000-0000-0000-0000-0000000000e2'
                                                  and finalidade = 'compartilhar_medico' and medico_id is null) = 1,
     'consentimento de B com D fica com medico_id nulo';
-  assert (select count(*) from acessos_medico where medico_id is null and recurso = 'exportacao') = 1,
+  assert (select count(*) from acessos_medico where medico_id is null and recurso = 'ficha') = 1,
     'acesso de D a B preservado com medico_id nulo';
   assert (select count(*) from exclusoes_pendentes where usuario_id = '00000000-0000-0000-0000-0000000000e4') = 1,
     'D marcado em exclusoes_pendentes';
@@ -309,7 +309,7 @@ do $$
 declare j jsonb := current_setting('t.exp_b')::jsonb;
 begin
   assert exists (select 1 from jsonb_array_elements(j -> 'acessos_medico') e
-                  where e ->> 'nome' = 'Bruno Lima' and e ->> 'recurso' = 'exportacao'),
+                  where e ->> 'nome' = 'Bruno Lima' and e ->> 'recurso' = 'ficha'),
     'export de B nomeia D (snapshot) depois que D exclui a conta';
 end $$;
 

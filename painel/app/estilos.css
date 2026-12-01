@@ -1,0 +1,69 @@
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/plus-jakarta-sans.ttf") format("truetype");
+  font-weight: 200 800;
+  font-display: swap;
+}
+:root {
+  --primary: #0f766e;
+  --primary-strong: #0b5550;
+  --primary-tint: #e3f2ef;
+  --accent: #ff5a47;
+  --surface: #f4f9f8;
+  --card: #fff;
+  --border: #e1ecea;
+  --border-strong: #c7dad6;
+  --ink: #0f1f1d;
+  --muted: #4b5f5c;
+  --danger: #b42318;
+  --danger-tint: #fdecea;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 "Plus Jakarta Sans", system-ui, sans-serif; color: var(--ink); background: var(--surface); }
+p { margin: .5rem 0; }
+h1, h2, h3 { line-height: 1.24; letter-spacing: -.03em; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
+a { color: var(--primary-strong); text-underline-offset: .22em; font-weight: 700; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
+.largura { width: min(100% - 2rem, 72rem); margin-inline: auto; }
+.barra { background: var(--card); border-bottom: 1px solid var(--border); }
+.barra .largura { display: flex; align-items: center; gap: 1rem; min-height: 4rem; }
+.marca { text-decoration: none; color: var(--ink); font-size: 1.25rem; font-weight: 800; }
+.marca span { background: var(--accent); border-radius: 9px; padding: .05rem .38rem; margin-left: .22rem; }
+.produto { color: var(--muted); font-size: .875rem; }
+.corpo { padding-block: 2rem 4rem; }
+.cabecalho { margin: 0 0 1.25rem; }
+.sobretitulo { color: var(--muted); font-size: .875rem; }
+.linha { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; justify-content: space-between; }
+.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.cartao { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 1.25rem; margin-bottom: 1rem; min-width: 0; }
+.grade .cartao { margin-bottom: 0; }
+.codigo { background: var(--primary-tint); }
+.codigo strong { font-size: 1.35rem; letter-spacing: .04em; }
+.codigo img { border-radius: 9px; }
+.formulario { width: min(100%, 31rem); margin: 2rem auto; }
+form { display: grid; gap: .75rem; }
+.formulario form { margin: 1rem 0; }
+label { display: grid; gap: .35rem; font-weight: 650; }
+input, select { width: 100%; min-height: 44px; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--border-strong); border-radius: 9px; padding: .5rem .75rem; }
+.duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+button, .botao { font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .5rem 1rem; border: 1px solid var(--primary); background: var(--primary); color: var(--card); border-radius: 999px; text-decoration: none; }
+.secundario { border-color: var(--border-strong); background: var(--primary-tint); color: var(--primary-strong); }
+.tabela { overflow-x: auto; padding: 0; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { vertical-align: middle; padding: .85rem 1rem; border-bottom: 1px solid var(--border); }
+thead { background: var(--surface); font-size: .875rem; color: var(--muted); }
+tbody tr:last-child :is(th,td) { border-bottom: 0; }
+small { display: block; color: var(--muted); font-weight: 400; }
+.etiqueta { border-radius: 999px; padding: .18rem .6rem; display: inline-block; font-size: .85rem; background: var(--primary-tint); color: var(--primary-strong); }
+.alerta, .erro { color: var(--danger); }
+.alerta { background: var(--danger-tint); }
+.registros { list-style: none; margin: .5rem 0 0; padding: 0; max-height: 28rem; overflow: auto; }
+.registros li { padding-block: .55rem; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.registros li:last-child { border: 0; }
+.observacao { white-space: pre-wrap; }
+.grafico { margin: 1rem 0 .5rem; color: var(--primary); }
+.grafico figcaption { color: var(--muted); font-size: .875rem; }
+.grafico svg { width: 100%; height: auto; background: var(--surface); border-radius: 9px; display: block; }
