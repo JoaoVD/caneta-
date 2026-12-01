@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { contaAutenticada } from "../../dados/supabase";
 import { sair, verificarMedico } from "../acoes";
@@ -25,6 +26,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const { erro } = await searchParams;
   return <>
     <div className="linha cabecalho"><h1>Verificação de CRM</h1><form action={sair}><button className="secundario">Sair</button></form></div>
+    <p><Link href="/admin/conteudo">Revisão de conteúdo</Link></p>
     {erro && <p className="erro" role="alert">Não foi possível atualizar o cadastro.</p>}
     {error && <p role="alert">Não foi possível carregar os cadastros.</p>}
     {!error && lista.length === 0 && <p>Nenhum CRM aguardando verificação.</p>}

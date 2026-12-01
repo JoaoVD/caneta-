@@ -58,3 +58,6 @@ final salvarTratamentoEditadoProvider =
         await ref.read(reagendarLembretesProvider)();
       },
     );
+
+final encerrarTratamentoRemotoProvider =
+    Provider<Future<void> Function(String)?>((ref) => null);

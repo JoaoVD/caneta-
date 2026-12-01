@@ -69,7 +69,7 @@ class Lembretes {
   /// [proximoRetorno], 2 dias antes e no dia às 9h. Aplicação já registrada
   /// não recebe lembrete; horários que já passaram são pulados.
   Future<void> reagendar(
-    Tratamento t, {
+    Tratamento? t, {
     DateTime? ultimaAplicacao,
     DateTime? proximoRetorno,
   }) async {
@@ -82,43 +82,45 @@ class Lembretes {
 
     await _plugin.cancelarTodos();
 
-    final semanal = t.frequencia == Frequencia.semanal;
-    final primeira = proximaAplicacao(
-      t,
-      agora: parede,
-      ultimaAplicacao: ultimaAplicacao == null
-          ? null
-          : _relogioDeParede(tz.TZDateTime.from(ultimaAplicacao, fuso)),
-    );
-    final total = semanal
-        ? aplicacoesAgendadasSemanal
-        : aplicacoesAgendadasDiaria;
-    for (var i = 0; i < total; i++) {
-      final prevista = noFuso(
-        DateTime(
-          primeira.year,
-          primeira.month,
-          primeira.day + i * (semanal ? 7 : 1),
-          primeira.hour,
-          primeira.minute,
-        ),
+    if (t != null) {
+      final semanal = t.frequencia == Frequencia.semanal;
+      final primeira = proximaAplicacao(
+        t,
+        agora: parede,
+        ultimaAplicacao: ultimaAplicacao == null
+            ? null
+            : _relogioDeParede(tz.TZDateTime.from(ultimaAplicacao, fuso)),
       );
-      if (prevista.isAfter(agora)) {
-        await _plugin.agendar(
-          IdsLembrete.aplicacao(i),
-          TextosLembrete.aplicacaoTitulo,
-          TextosLembrete.aplicacaoCorpo,
-          prevista,
+      final total = semanal
+          ? aplicacoesAgendadasSemanal
+          : aplicacoesAgendadasDiaria;
+      for (var i = 0; i < total; i++) {
+        final prevista = noFuso(
+          DateTime(
+            primeira.year,
+            primeira.month,
+            primeira.day + i * (semanal ? 7 : 1),
+            primeira.hour,
+            primeira.minute,
+          ),
         );
-      }
-      final atraso = prevista.add(atrasoLembrete);
-      if (atraso.isAfter(agora)) {
-        await _plugin.agendar(
-          IdsLembrete.atraso(i),
-          TextosLembrete.atrasoTitulo,
-          TextosLembrete.atrasoCorpo,
-          atraso,
-        );
+        if (prevista.isAfter(agora)) {
+          await _plugin.agendar(
+            IdsLembrete.aplicacao(i),
+            TextosLembrete.aplicacaoTitulo,
+            TextosLembrete.aplicacaoCorpo,
+            prevista,
+          );
+        }
+        final atraso = prevista.add(atrasoLembrete);
+        if (atraso.isAfter(agora)) {
+          await _plugin.agendar(
+            IdsLembrete.atraso(i),
+            TextosLembrete.atrasoTitulo,
+            TextosLembrete.atrasoCorpo,
+            atraso,
+          );
+        }
       }
     }
 

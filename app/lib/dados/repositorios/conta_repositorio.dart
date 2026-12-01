@@ -11,8 +11,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Situação da conta no aparelho.
 ///
-/// `pronto` quando existem linhas em `pacientes`, `tratamentos` (ativo, ou
-/// seja, sem `encerrado_em`) e `preferencias`; logado sem isso, o onboarding
+/// `pronto` quando existem linhas em `pacientes`, `tratamentos` e
+/// `preferencias`; logado sem isso, o onboarding
 /// ainda está pendente.
 enum EstadoConta { deslogado, onboardingPendente, pronto }
 
@@ -90,7 +90,7 @@ String traduzirErroConta(Object erro) {
 }
 
 /// Consulta ao Supabase: `pronto` quando há linhas em `pacientes`,
-/// `tratamentos` (sem `encerrado_em`) e `preferencias`.
+/// `tratamentos` (incluindo encerrados) e `preferencias`.
 class FonteContaSupabase implements FonteConta {
   FonteContaSupabase(this._cliente, this._cache);
 
@@ -104,12 +104,7 @@ class FonteContaSupabase implements FonteConta {
   Future<EstadoConta> consultar(String id) async {
     final resultados = await Future.wait([
       _cliente.from('pacientes').select('id').eq('id', id).limit(1),
-      _cliente
-          .from('tratamentos')
-          .select('id')
-          .eq('paciente_id', id)
-          .isFilter('encerrado_em', null)
-          .limit(1),
+      _cliente.from('tratamentos').select('id').eq('paciente_id', id).limit(1),
       _cliente
           .from('preferencias')
           .select('paciente_id')

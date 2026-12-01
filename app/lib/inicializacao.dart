@@ -1,3 +1,6 @@
+import 'package:caneta_plus/dados/repositorios/editar_tratamento.dart';
+import 'package:caneta_plus/dados/repositorios/biblioteca_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/privacidade_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/relatorios_repositorio.dart';
 
 import 'dart:async';
@@ -254,6 +257,18 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
     bancoLocalProvider.overrideWithValue(banco),
     usuarioAtualProvider.overrideWithValue(usuario),
     contaRepositorioProvider.overrideWithValue(conta),
+    privacidadeRepositorioProvider.overrideWithValue(
+      PrivacidadeRepositorio(cliente),
+    ),
+    lerArtigosProvider.overrideWithValue(lerArtigosSupabase(cliente)),
+    encerrarTratamentoRemotoProvider.overrideWithValue((id) async {
+      final paciente = usuario();
+      if (paciente == null) throw StateError('Conta indisponível');
+      await cliente.rpc('encerrar_tratamento_registrado', params: {'p_id': id});
+      if (usuario() != paciente) return;
+      await container.read(tratamentoLocalProvider).limpar(paciente);
+      await container.read(reagendarLembretesProvider)();
+    }),
     onboardingRemotoProvider.overrideWithValue(
       OnboardingRemotoSupabase(cliente),
     ),

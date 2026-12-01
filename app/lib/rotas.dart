@@ -1,3 +1,6 @@
+import 'telas/perfil/biblioteca_tela.dart';
+import 'telas/perfil/privacidade_tela.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -123,6 +126,11 @@ GoRouter rotas(Ref ref) {
         path: '/perfil',
         builder: (context, estado) => const PerfilTela(),
       ),
+      GoRoute(
+        path: '/perfil/privacidade',
+        builder: (_, _) => const PrivacidadeTela(),
+      ),
+      GoRoute(path: '/biblioteca', builder: (_, _) => const BibliotecaTela()),
       GoRoute(path: '/assinatura', builder: (_, _) => const AssinaturaTela()),
       GoRoute(path: '/relatorios', builder: (_, _) => const RelatoriosTela()),
       GoRoute(
