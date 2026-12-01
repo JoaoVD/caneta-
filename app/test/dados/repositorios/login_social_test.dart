@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/login_social.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -13,10 +14,20 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class _NativoFalso implements LoginNativo {
   Object? erro;
   String? nonceRecebido;
+  final noncesGoogle = <String>[];
   String? nomeApple;
+  int saidas = 0;
+  Object? erroAoSair;
 
   @override
-  Future<String> idTokenGoogle() async {
+  Future<void> sair() async {
+    saidas++;
+    if (erroAoSair != null) throw erroAoSair!;
+  }
+
+  @override
+  Future<String> idTokenGoogle(String nonceComHash) async {
+    noncesGoogle.add(nonceComHash);
     if (erro != null) throw erro!;
     return 'token-google';
   }
@@ -65,6 +76,47 @@ void main() {
         gerarNonce(aleatorio: Random(1)),
         gerarNonce(aleatorio: Random(1)),
       );
+    });
+  });
+
+  group('googleConfigurado', () {
+    test('Android precisa só do ID Web', () {
+      expect(
+        googleConfigurado(TargetPlatform.android, web: 'w', ios: ''),
+        isTrue,
+      );
+      expect(
+        googleConfigurado(TargetPlatform.android, web: '', ios: 'i'),
+        isFalse,
+      );
+    });
+
+    test('iOS precisa do ID Web e do ID iOS', () {
+      expect(googleConfigurado(TargetPlatform.iOS, web: 'w', ios: 'i'), isTrue);
+      expect(googleConfigurado(TargetPlatform.iOS, web: 'w', ios: ''), isFalse);
+      expect(googleConfigurado(TargetPlatform.iOS, web: '', ios: 'i'), isFalse);
+    });
+  });
+
+  group('IniciarUmaVez', () {
+    test('sucesso roda a ação uma vez só', () async {
+      var vezes = 0;
+      final iniciar = IniciarUmaVez(() async => vezes++);
+      await Future.wait([iniciar(), iniciar()]);
+      await iniciar();
+      expect(vezes, 1);
+    });
+
+    test('falha não fica guardada: o próximo toque tenta de novo', () async {
+      var vezes = 0;
+      final iniciar = IniciarUmaVez(() async {
+        vezes++;
+        if (vezes == 1) throw StateError('sem rede');
+      });
+      await expectLater(iniciar(), throwsStateError);
+      await iniciar();
+      await iniciar();
+      expect(vezes, 2);
     });
   });
 
@@ -117,6 +169,10 @@ void main() {
       gerarNonce: () => 'nonce-bruto',
     );
 
+    Map<String, dynamic> corpoDoToken(int i) => jsonDecode(
+      pedidos.where((p) => p.url.path.endsWith('/token')).elementAt(i).body,
+    );
+
     Map<String, dynamic> corpoToken() => jsonDecode(
       pedidos.singleWhere((p) => p.url.path.endsWith('/token')).body,
     );
@@ -128,6 +184,43 @@ void main() {
       expect(corpoToken()['provider'], 'google');
       expect(corpoToken()['id_token'], 'token-google');
       expect(cliente.auth.currentUser?.id, 'u1');
+    });
+
+    test('Google: o nonce do Supabase tem o hash dado ao Google, o mesmo '
+        'durante todo o processo', () async {
+      var geracoes = 0;
+      final conta = ContaRepositorioSupabase(
+        cliente,
+        banco,
+        conectividade: const Stream.empty(),
+        loginNativo: nativo,
+        gerarNonce: () => 'nonce-${geracoes++}',
+      );
+      await conta.entrarComGoogle();
+      await conta.entrarComGoogle();
+      expect(nativo.noncesGoogle, hasLength(2));
+      expect(nativo.noncesGoogle.toSet(), hasLength(1));
+      for (final i in [0, 1]) {
+        final bruto = corpoDoToken(i)['nonce'] as String;
+        expect(hashNonce(bruto), nativo.noncesGoogle.first);
+      }
+    });
+
+    test('sair também sai do Google', () async {
+      await repo().sair();
+      expect(nativo.saidas, 1);
+    });
+
+    test('falha ao sair do Google não impede sair da conta', () async {
+      await banco.salvarPeso(
+        id: BancoLocal.novoId(),
+        medidoEm: DateTime(2026, 11, 30),
+        pesoKg: 80,
+      );
+      nativo.erroAoSair = StateError('plugin');
+      await repo().sair();
+      expect(nativo.saidas, 1);
+      expect(await banco.contarFila(), 0);
     });
 
     test(

@@ -1,4 +1,5 @@
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/login_social.dart';
 import 'package:caneta_plus/tema/tema.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ Widget appDeTeste({
   required String rota,
   required ContaRepositorio conta,
   double escala = 1,
+  bool googleConfigurado = true,
 }) {
   final roteador = GoRouter(
     initialLocation: rota,
@@ -25,7 +27,10 @@ Widget appDeTeste({
     ],
   );
   return ProviderScope(
-    overrides: [contaRepositorioProvider.overrideWithValue(conta)],
+    overrides: [
+      contaRepositorioProvider.overrideWithValue(conta),
+      googleConfiguradoProvider.overrideWithValue(googleConfigurado),
+    ],
     child: MaterialApp.router(
       theme: temaCanetaPlus(usarGoogleFonts: false),
       routerConfig: roteador,

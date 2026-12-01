@@ -7,7 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Botões "Continuar com o Google" e (só no iOS) "Continuar com a Apple".
+/// Botões "Continuar com o Google" (só com a configuração completa, veja
+/// [googleConfigurado]) e (só no iOS) "Continuar com a Apple".
 ///
 /// A Apple só aparece no iOS: lá o login é nativo e a App Store exige a
 /// opção quando há login de terceiros. No Android o login da Apple seria uma
@@ -46,16 +47,18 @@ class _EntrarSocialState extends ConsumerState<EntrarSocial> {
   @override
   Widget build(BuildContext context) {
     final ios = defaultTargetPlatform == TargetPlatform.iOS;
+    final google = ref.watch(googleConfiguradoProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        BotaoGoogle(
-          onPressed: _enviando
-              ? null
-              : () => _executar((c) => c.entrarComGoogle()),
-        ),
+        if (google)
+          BotaoGoogle(
+            onPressed: _enviando
+                ? null
+                : () => _executar((c) => c.entrarComGoogle()),
+          ),
         if (ios) ...[
-          const SizedBox(height: Espacos.s3),
+          if (google) const SizedBox(height: Espacos.s3),
           BotaoApple(
             onPressed: _enviando
                 ? null

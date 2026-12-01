@@ -15,18 +15,20 @@ final _soIos = TargetPlatformVariant.only(TargetPlatform.iOS);
 final _soAndroid = TargetPlatformVariant.only(TargetPlatform.android);
 
 /// As duas telas que oferecem o login social.
-final _telas = <String, Widget Function(ContaFalsa, double)>{
-  'Entrar': (c, e) => appDeTeste(
+final _telas = <String, Widget Function(ContaFalsa, double, {bool google})>{
+  'Entrar': (c, e, {google = true}) => appDeTeste(
     tela: const EntrarTela(),
     rota: '/entrar',
     conta: c,
     escala: e,
+    googleConfigurado: google,
   ),
-  'Boas-vindas': (c, e) => appDeTeste(
+  'Boas-vindas': (c, e, {google = true}) => appDeTeste(
     tela: const BoasVindasTela(),
     rota: '/boas-vindas',
     conta: c,
     escala: e,
+    googleConfigurado: google,
   ),
 };
 
@@ -64,6 +66,15 @@ void main() {
         expect(find.text(_google), findsOneWidget);
         expect(find.text(_apple), findsNothing);
       }, variant: _soAndroid);
+
+      testWidgets('sem configuração não mostra o Google (Apple fica)', (
+        tester,
+      ) async {
+        _janela(tester, const Size(390, 1400));
+        await tester.pumpWidget(montar(ContaFalsa(), 1, google: false));
+        expect(find.text(_google), findsNothing);
+        expect(find.text(_apple), findsOneWidget);
+      }, variant: _soIos);
 
       testWidgets('cada botão chama o método certo', (tester) async {
         _janela(tester, const Size(390, 1400));

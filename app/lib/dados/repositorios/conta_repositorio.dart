@@ -147,6 +147,10 @@ class ContaRepositorioSupabase implements ContaRepositorio {
 
   static String _nonceSeguro() => gerarNonce();
 
+  /// Nonce do Google: um por processo, porque o `google_sign_in` só o
+  /// recebe na inicialização.
+  late final String _nonceGoogle = _gerarNonce();
+
   GoTrueClient get _auth => _cliente.auth;
 
   /// Pede para recalcular o estado (ex.: ao concluir o onboarding).
@@ -193,10 +197,11 @@ class ContaRepositorioSupabase implements ContaRepositorio {
 
   @override
   Future<void> entrarComGoogle() => _social(() async {
-    final idToken = await _loginNativo.idTokenGoogle();
+    final idToken = await _loginNativo.idTokenGoogle(hashNonce(_nonceGoogle));
     await _auth.signInWithIdToken(
       provider: OAuthProvider.google,
       idToken: idToken,
+      nonce: _nonceGoogle,
     );
   });
 
@@ -267,6 +272,11 @@ class ContaRepositorioSupabase implements ContaRepositorio {
     try {
       await _auth.signOut();
     } finally {
+      try {
+        await _loginNativo.sair();
+      } catch (_) {
+        // Sair do Google é só conveniência; nunca impede sair da conta.
+      }
       await _banco.limparTudo();
     }
   }

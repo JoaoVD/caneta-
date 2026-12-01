@@ -40,7 +40,11 @@ só no iOS), recebe um token assinado pela empresa e o entrega ao Supabase
 **paciente** (o gatilho `ao_criar_usuario` usa `paciente` quando não há
 `papel` nos metadados) com o nome que o Google manda (`full_name`/`name`); a
 Apple só manda o nome no primeiro login, e o app o grava em `perfis` se
-ainda estiver vazio. Depois disso o app segue o fluxo de sempre: onboarding
+ainda estiver vazio. A Apple manda o nome **só na primeira autorização**:
+se ele se perder (falha de rede nesse primeiro login, por exemplo), a
+pessoa pode remover o Caneta+ em Ajustes → [seu nome] → Iniciar sessão com
+a Apple e entrar de novo para a Apple mandar o nome outra vez; sem nome, a
+saudação da tela Hoje fica neutra. Depois disso o app segue o fluxo de sempre: onboarding
 se faltar, ou a tela Hoje.
 
 **Por que a Apple só no iOS:** no iPhone o login da Apple é nativo e a App
@@ -92,8 +96,9 @@ Android já tem conta Google, então ficou de fora.
 
 - **Google**: ative. *Client IDs*: cole o ID do cliente **Web** e o ID do
   cliente **iOS**, separados por vírgula (Web primeiro). *Client Secret*:
-  o segredo do cliente Web. Ative **Skip nonce checks** — o SDK do Google no
-  iOS coloca um nonce próprio no token que o app não tem como repassar.
+  o segredo do cliente Web. Deixe **Skip nonce checks desligado**: o app
+  manda ao Google o hash de um nonce (um por abertura do app) e ao Supabase
+  o nonce original, que o Supabase confere.
 - **Apple**: ative. *Client IDs*: o ID do pacote
   `br.com.canetaplus.canetaPlus` (login nativo) e o Service ID do passo 2.2,
   separados por vírgula. *Secret Key (for OAuth)*: o segredo JWT gerado a
@@ -115,7 +120,21 @@ Android já tem conta Google, então ficou de fora.
 iOS: copie `ios/Flutter/Google.xcconfig.exemplo` para
 `ios/Flutter/Google.xcconfig` e troque pelo **ID do cliente iOS invertido**.
 Ele vira o esquema de URL em `Info.plist` (`$(GOOGLE_REVERSED_CLIENT_ID)`),
-por onde o Google devolve o login ao app.
+por onde o Google devolve o login ao app. **Sempre que os IDs do Google
+estiverem preenchidos, o build de iOS precisa do `Google.xcconfig`**: sem o
+esquema de URL o SDK do Google derruba o app ao tocar no botão.
+
+O botão do Google só aparece com a configuração completa
+(`GOOGLE_WEB_CLIENT_ID`, e no iOS também `GOOGLE_IOS_CLIENT_ID`); sem ela,
+fica só o login por e-mail (e a Apple, no iOS).
+
+**Time pessoal gratuito da Apple:** contas sem o Apple Developer Program
+não conseguem assinar com a permissão Sign in with Apple. Para rodar em
+Debug assim, apague localmente a linha `CODE_SIGN_ENTITLEMENTS =
+Runner/Runner.entitlements;` da configuração Debug em
+`ios/Runner.xcodeproj/project.pbxproj` (ou limpe "Code Signing
+Entitlements" no Xcode) e não commite essa mudança; o botão da Apple
+aparece, mas o login dela falha.
 
 Android: nada a colar; só o cliente Android com o SHA-1 certo no Google
 Cloud. Apple: nada a colar no app; só a permissão no App ID.
@@ -124,7 +143,8 @@ Cloud. Apple: nada a colar no app; só a permissão no App ID.
 
 No iPhone: "Continuar com o Google" e "Continuar com a Apple" na
 Boas-vindas e em Entrar; no Android, só Google. Fechar a janela não mostra
-erro. Se aparecer "Não foi possível entrar. Tente de novo.", confira: SHA-1
+erro. Se o botão do Google não aparecer, faltam IDs em `env/*.json`. Se aparecer
+"Não foi possível entrar. Tente de novo.", confira: SHA-1
 (Android), ID invertido no `Google.xcconfig` (iOS), IDs no Supabase e se o
 provedor está ativo.
 
