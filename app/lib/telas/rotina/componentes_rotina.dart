@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +29,13 @@ class EstadoRotina extends ConsumerWidget {
           ),
           data: (rotina) {
             if (!rotina.premium) {
-              return const _Aviso('Este recurso faz parte do Caneta+ Premium.');
+              return _Aviso(
+                'Este recurso faz parte do Caneta+ Premium.',
+                acao: TextButton(
+                  onPressed: () => context.push('/assinatura'),
+                  child: const Text('Ver Premium'),
+                ),
+              );
             }
             if (rotina.preferencias == null) {
               return const _Aviso(
@@ -42,13 +49,16 @@ class EstadoRotina extends ConsumerWidget {
 }
 
 class _Aviso extends StatelessWidget {
-  const _Aviso(this.texto);
+  const _Aviso(this.texto, {this.acao});
   final String texto;
+  final Widget? acao;
 
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(Espacos.s4),
-    children: [CartaoCaneta(child: Text(texto))],
+    children: [
+      CartaoCaneta(child: Column(children: [Text(texto), ?acao])),
+    ],
   );
 }
 

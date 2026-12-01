@@ -1,3 +1,4 @@
+import 'package:caneta_plus/dados/repositorios/assinatura_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/relatorios_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/telas/comum/barra_navegacao.dart';
@@ -139,6 +140,14 @@ class _PerfilTelaState extends ConsumerState<PerfilTela> {
                 title: const Text('Relatórios'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/relatorios'),
+              ),
+            if (ref.watch(assinaturaRepositorioProvider) != null)
+              ListTile(
+                minTileHeight: 56,
+                leading: const Icon(Icons.star_border),
+                title: const Text('Caneta+ Premium'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/assinatura'),
               ),
             const Divider(),
             ListTile(
