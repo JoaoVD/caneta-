@@ -41,6 +41,15 @@ void main() {
       );
       expect(soData(DateTime(2026, 1, 1, 15, 3)), DateTime(2026, 1, 1));
     });
+
+    test('soData e mesmoDia convertem UTC para o fuso do aparelho', () {
+      // 02:30 UTC de 04/12 é quinta 23:30 em America/Sao_Paulo. O app roda com o
+      // fuso do aparelho; aqui só garantimos que o UTC passa por toLocal().
+      final utc = DateTime.utc(2026, 12, 4, 2, 30);
+      expect(soData(utc), soData(utc.toLocal()));
+      expect(mesmoDia(utc, utc.toLocal()), isTrue);
+      expect(soData(utc).isUtc, isFalse);
+    });
   });
 
   group('eMaiorDeIdade', () {

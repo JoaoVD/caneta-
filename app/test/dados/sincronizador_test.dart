@@ -1,0 +1,363 @@
+import 'dart:async';
+
+import 'package:caneta_plus/dados/local/banco.dart';
+import 'package:caneta_plus/dados/sync/remoto.dart';
+import 'package:caneta_plus/dados/sync/sincronizador.dart';
+import 'package:caneta_plus/dominio/modelos.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class RemotoFalso extends Mock implements Remoto {}
+
+const _paciente = '11111111-1111-4111-8111-111111111111';
+const _id1 = 'aaaaaaaa-0000-4000-8000-000000000001';
+const _id2 = 'aaaaaaaa-0000-4000-8000-000000000002';
+const _id3 = 'aaaaaaaa-0000-4000-8000-000000000003';
+
+void main() {
+  late BancoLocal banco;
+  late RemotoFalso remoto;
+  late Sincronizador sync;
+
+  setUp(() {
+    banco = BancoLocal.emMemoria();
+    remoto = RemotoFalso();
+    when(
+      () => remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+    ).thenAnswer((_) async {});
+    when(() => remoto.excluir(any(), any())).thenAnswer((_) async {});
+    sync = Sincronizador(banco, remoto, pacienteAtual: () => _paciente);
+  });
+
+  tearDown(() => banco.close());
+
+  Future<void> agua(String id, int ml, {int hora = 10}) => banco.salvarAgua(
+    id: id,
+    registradoEm: DateTime.utc(2026, 12, 1, hora),
+    ml: ml,
+  );
+
+  group('envio', () {
+    test('registro entra na fila e é enviado; fila esvazia e linha fica sincronizada', () async {
+      await agua(_id1, 250);
+      expect(await banco.contarFila(), 1);
+
+      final r = await sync.sincronizar();
+
+      expect((r.enviados, r.pendentes, r.falhas), (1, 0, 0));
+      verify(() => remoto.upsert('agua', any(), onConflict: 'id')).called(1);
+      expect((await banco.todasAgua()).single.sincronizado, isTrue);
+    });
+
+    test(
+      'mapeia JSON: snake_case, enum do banco, data YYYY-MM-DD, timestamp UTC',
+      () async {
+        await banco.salvarAplicacao(
+          id: _id1,
+          aplicadaEm: DateTime.utc(2026, 12, 4, 2, 30),
+          doseTexto: '0,5 mg',
+          local: LocalAplicacao.coxaEsq,
+        );
+        await banco.salvarPeso(
+          id: _id2,
+          medidoEm: DateTime(2026, 3, 5),
+          pesoKg: 82.4,
+          cinturaCm: null,
+        );
+        await sync.sincronizar();
+
+        final linhas = verify(
+          () => remoto.upsert(any(), captureAny(), onConflict: 'id'),
+        ).captured.cast<Map<String, dynamic>>();
+        expect(linhas[0], {
+          'id': _id1,
+          'paciente_id': _paciente,
+          'aplicada_em': '2026-12-04T02:30:00.000Z',
+          'dose_texto': '0,5 mg',
+          'local': 'coxa_esq',
+        });
+        expect(linhas[1], {
+          'id': _id2,
+          'paciente_id': _paciente,
+          'medido_em': '2026-03-05',
+          'peso_kg': 82.4,
+          'cintura_cm': null,
+        });
+      },
+    );
+
+    test(
+      'o mesmo item enviado duas vezes resulta em upsert com o mesmo id',
+      () async {
+        await agua(_id1, 250);
+        var tentativa = 0;
+        when(
+          () =>
+              remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+        ).thenAnswer((_) async {
+          // 1ª: o servidor grava mas a resposta se perde (rede cai).
+          if (tentativa++ == 0) throw const ErroRede('resposta perdida');
+        });
+
+        final r1 = await sync.sincronizar();
+        expect((r1.enviados, r1.pendentes), (0, 1));
+        final r2 = await sync.sincronizar();
+        expect((r2.enviados, r2.pendentes), (1, 0));
+
+        final linhas = verify(
+          () => remoto.upsert('agua', captureAny(), onConflict: 'id'),
+        ).captured.cast<Map<String, dynamic>>();
+        expect(linhas, hasLength(2));
+        expect(linhas[0]['id'], _id1);
+        expect(linhas[1]['id'], _id1);
+      },
+    );
+
+    test(
+      'sintomas usa onConflict paciente_id,dia e envia a data sem hora',
+      () async {
+        await banco.salvarSintoma(dia: DateTime(2026, 12, 1), nausea: 2);
+        await sync.sincronizar();
+        final linha =
+            verify(
+                  () => remoto.upsert(
+                    'sintomas',
+                    captureAny(),
+                    onConflict: 'paciente_id,dia',
+                  ),
+                ).captured.single
+                as Map<String, dynamic>;
+        expect(linha['dia'], '2026-12-01');
+        expect(linha['nausea'], 2);
+        expect(linha['vomito'], isNull);
+        expect(linha['alarmes'], <String>[]);
+      },
+    );
+  });
+
+  group('erros', () {
+    test(
+      'rede cai no 2º item: 1 enviado, 2 pendentes, ordem preservada',
+      () async {
+        await agua(_id1, 100);
+        await agua(_id2, 200);
+        await agua(_id3, 300);
+        when(
+          () =>
+              remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+        ).thenAnswer((i) async {
+          if ((i.positionalArguments[1] as Map)['id'] == _id2) {
+            throw const ErroRede('sem sinal');
+          }
+        });
+
+        final r = await sync.sincronizar();
+
+        expect((r.enviados, r.pendentes, r.falhas), (1, 2, 0));
+        final fila = await banco.filaOrdenada();
+        expect(fila.map((f) => f.registroId), [_id2, _id3]);
+        expect(fila.first.tentativas, 0, reason: 'rede não conta tentativa');
+        verifyNever(
+          () => remoto.upsert(
+            'agua',
+            any(that: containsPair('id', _id3)),
+            onConflict: 'id',
+          ),
+        );
+      },
+    );
+
+    test('erro permanente não trava a fila', () async {
+      await agua(_id1, 100);
+      await agua(_id2, 200);
+      when(
+        () => remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+      ).thenAnswer((i) async {
+        if ((i.positionalArguments[1] as Map)['id'] == _id1) {
+          throw const ErroPermanente('23514', 'check violado');
+        }
+      });
+
+      final r = await sync.sincronizar();
+
+      expect((r.enviados, r.pendentes, r.falhas), (1, 1, 1));
+      final fila = await banco.filaOrdenada();
+      expect(fila.single.registroId, _id1);
+      expect(fila.single.tentativas, 1);
+    });
+
+    test(
+      'após 5 tentativas o item vai para FalhasSync e sai da fila',
+      () async {
+        await agua(_id1, 100);
+        when(
+          () =>
+              remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+        ).thenThrow(const ErroPermanente('42501', 'RLS'));
+
+        for (var i = 1; i <= 4; i++) {
+          final r = await sync.sincronizar();
+          expect(r.pendentes, 1, reason: 'tentativa $i');
+          expect(await banco.falhas(), isEmpty);
+        }
+        final r = await sync.sincronizar();
+
+        expect((r.enviados, r.pendentes, r.falhas), (0, 0, 1));
+        final falhas = await banco.falhas();
+        expect(falhas, hasLength(1));
+        expect(falhas.single.tabela, 'agua');
+        expect(falhas.single.registroId, _id1);
+        expect(falhas.single.erro, contains('42501'));
+        expect((await banco.todasAgua()).single.sincronizado, isFalse);
+      },
+    );
+
+    test('exceção desconhecida é tratada como rede (nada se perde)', () async {
+      await agua(_id1, 100);
+      when(
+        () => remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+      ).thenThrow(StateError('inesperado'));
+      final r = await sync.sincronizar();
+      expect((r.enviados, r.pendentes), (0, 1));
+    });
+  });
+
+  group('coalescência da fila', () {
+    test('sintoma do mesmo dia editado offline duas vezes: um upsert com valores mais recentes', () async {
+      await banco.salvarSintoma(
+        dia: DateTime(2026, 12, 1),
+        nausea: 1,
+        nota: 'a',
+      );
+      await banco.salvarSintoma(
+        dia: DateTime(2026, 12, 1),
+        nausea: 3,
+        azia: 2,
+        nota: 'b',
+        alarmes: ['vomito_persistente'],
+      );
+      expect(await banco.contarFila(), 1);
+
+      await sync.sincronizar();
+
+      final linha =
+          verify(
+                () => remoto.upsert(
+                  'sintomas',
+                  captureAny(),
+                  onConflict: 'paciente_id,dia',
+                ),
+              ).captured.single
+              as Map<String, dynamic>;
+      expect(linha['nausea'], 3);
+      expect(linha['azia'], 2);
+      expect(linha['nota'], 'b');
+      expect(linha['alarmes'], ['vomito_persistente']);
+    });
+
+    test('mesmo registro editado duas vezes mantém um item só', () async {
+      await agua(_id1, 100);
+      await agua(_id1, 400);
+      expect(await banco.contarFila(), 1);
+      await sync.sincronizar();
+      final linha =
+          verify(() => remoto.upsert('agua', captureAny(), onConflict: 'id'))
+                  .captured
+                  .single
+              as Map<String, dynamic>;
+      expect(linha['ml'], 400);
+    });
+
+    test(
+      'excluir após criar (nunca sincronizado): remove local e não envia nada',
+      () async {
+        await agua(_id1, 100);
+        await banco.excluir('agua', _id1);
+
+        expect(await banco.contarFila(), 0);
+        expect(await banco.todasAgua(), isEmpty);
+        final r = await sync.sincronizar();
+        expect(r.enviados, 0);
+        verifyNever(
+          () =>
+              remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+        );
+        verifyNever(() => remoto.excluir(any(), any()));
+      },
+    );
+
+    test(
+      'excluir após edição de linha já sincronizada: só o delete é enviado',
+      () async {
+        await agua(_id1, 100);
+        await sync.sincronizar();
+        clearInteractions(remoto);
+
+        await agua(_id1, 500); // edição pendente
+        await banco.excluir('agua', _id1);
+        expect(await banco.contarFila(), 1);
+
+        final r = await sync.sincronizar();
+
+        expect(r.enviados, 1);
+        verify(() => remoto.excluir('agua', _id1)).called(1);
+        verifyNever(
+          () =>
+              remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+        );
+        expect(await banco.todasAgua(), isEmpty);
+      },
+    );
+
+    test(
+      'edição durante o envio não se perde e a linha continua pendente',
+      () async {
+        await agua(_id1, 100);
+        when(
+          () =>
+              remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+        ).thenAnswer((_) async {
+          await agua(_id1, 999);
+        });
+
+        final r = await sync.sincronizar();
+        expect(r.pendentes, 1);
+        expect((await banco.todasAgua()).single.sincronizado, isFalse);
+
+        when(
+          () =>
+              remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+        ).thenAnswer((_) async {});
+        await sync.sincronizar();
+        final ultima =
+            verify(() => remoto.upsert('agua', captureAny(), onConflict: 'id'))
+                    .captured
+                    .last
+                as Map<String, dynamic>;
+        expect(ultima['ml'], 999);
+      },
+    );
+  });
+
+  test(
+    'sincronizar concorrente: a segunda chamada só devolve os pendentes',
+    () async {
+      await agua(_id1, 100);
+      await agua(_id2, 200);
+      final liberar = Completer<void>();
+      when(
+        () => remoto.upsert(any(), any(), onConflict: any(named: 'onConflict')),
+      ).thenAnswer((_) => liberar.future);
+
+      final primeira = sync.sincronizar();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final segunda = await sync.sincronizar();
+
+      expect((segunda.enviados, segunda.pendentes), (0, 2));
+      liberar.complete();
+      final r = await primeira;
+      expect(r.enviados, 2);
+      verify(() => remoto.upsert('agua', any(), onConflict: 'id')).called(2);
+    },
+  );
+}

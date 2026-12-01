@@ -1,8 +1,16 @@
-/// Auxiliares de data. Todos os DateTime do domínio são horário local.
-DateTime soData(DateTime d) => DateTime(d.year, d.month, d.day);
+/// Auxiliares de data. O domínio trabalha em horário local; o app roda com o
+/// fuso do aparelho. Valores UTC (ex.: vindos do banco) são convertidos com
+/// `toLocal()` antes de olhar o dia.
+DateTime soData(DateTime d) {
+  final l = d.toLocal();
+  return DateTime(l.year, l.month, l.day);
+}
 
-bool mesmoDia(DateTime a, DateTime b) =>
-    a.year == b.year && a.month == b.month && a.day == b.day;
+bool mesmoDia(DateTime a, DateTime b) {
+  final la = a.toLocal();
+  final lb = b.toLocal();
+  return la.year == lb.year && la.month == lb.month && la.day == lb.day;
+}
 
 /// Dia da semana como no banco: 0 = domingo … 6 = sábado.
 int diaSemanaBanco(DateTime d) => d.weekday % 7;

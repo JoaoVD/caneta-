@@ -1,0 +1,60 @@
+import 'package:caneta_plus/dados/local/banco.dart';
+
+String _data(DateTime d) {
+  final l = d.toLocal();
+  return '${l.year.toString().padLeft(4, '0')}-'
+      '${l.month.toString().padLeft(2, '0')}-'
+      '${l.day.toString().padLeft(2, '0')}';
+}
+
+String _instante(DateTime d) => d.toUtc().toIso8601String();
+
+/// Linha local -> JSON do servidor (snake_case, enum do banco, datas
+/// `YYYY-MM-DD`, instantes UTC ISO-8601).
+Map<String, dynamic> paraJson(Object linha, String pacienteId) {
+  switch (linha) {
+    case Aplicacao a:
+      return {
+        'id': a.id,
+        'paciente_id': pacienteId,
+        'aplicada_em': _instante(a.aplicadaEm),
+        'dose_texto': a.doseTexto,
+        'local': a.local.valorBanco,
+      };
+    case Sintoma s:
+      return {
+        'id': s.id,
+        'paciente_id': pacienteId,
+        'dia': _data(s.dia),
+        'nausea': s.nausea,
+        'vomito': s.vomito,
+        'intestino_preso': s.intestinoPreso,
+        'azia': s.azia,
+        'cansaco': s.cansaco,
+        'tontura': s.tontura,
+        'falta_apetite': s.faltaApetite,
+        'diarreia': s.diarreia,
+        'alarmes': s.alarmes,
+        'nota': s.nota,
+      };
+    case Peso p:
+      return {
+        'id': p.id,
+        'paciente_id': pacienteId,
+        'medido_em': _data(p.medidoEm),
+        'peso_kg': p.pesoKg,
+        'cintura_cm': p.cinturaCm,
+      };
+    case RegistroAgua g:
+      return {
+        'id': g.id,
+        'paciente_id': pacienteId,
+        'registrado_em': _instante(g.registradoEm),
+        'ml': g.ml,
+      };
+  }
+  throw ArgumentError('Linha desconhecida: ${linha.runtimeType}');
+}
+
+String onConflictDe(String tabela) =>
+    tabela == NomeTabela.sintomas ? 'paciente_id,dia' : 'id';
