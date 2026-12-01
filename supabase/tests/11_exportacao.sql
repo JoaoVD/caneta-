@@ -86,6 +86,13 @@ insert into assinaturas (paciente_id, plano, origem, status, valida_ate) values
   ('00000000-0000-0000-0000-0000000000e1', 'mensal', 'gateway', 'ativa', '2027-01-01T00:00:00Z'),
   ('00000000-0000-0000-0000-0000000000e2', 'anual', 'gateway', 'ativa', '2027-06-01T00:00:00Z');
 
+insert into alertas (id, paciente_id, tipo, referencia, detalhe, criado_em) values
+  ('00000000-0000-0000-0000-00000000c002', '00000000-0000-0000-0000-0000000000e1', 'sem_registros', '2026-11-10', '{"dias": 4}', '2026-11-11T08:00:00Z'),
+  ('00000000-0000-0000-0000-00000000c001', '00000000-0000-0000-0000-0000000000e1', 'aplicacao_atrasada', '2026-11-08', '{}', '2026-11-09T08:00:00Z'),
+  ('00000000-0000-0000-0000-00000000c0b1', '00000000-0000-0000-0000-0000000000e2', 'sinal_alarme', '2026-11-08', '{"marca": "alerta-do-b"}', '2026-11-09T08:00:00Z');
+insert into alertas_vistos (alerta_id, medico_id) values
+  ('00000000-0000-0000-0000-00000000c001', '00000000-0000-0000-0000-0000000000e3');
+
 -- M acessa A duas vezes e B uma vez; Q acessa A uma vez (antes do desvínculo, inserido direto)
 insert into acessos_medico (medico_id, paciente_id, titular_hash, recurso, acessado_em) values
   ('00000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-0000000000e1', 'hash-a', 'ficha', '2026-11-10T10:00:00Z'),
@@ -115,7 +122,7 @@ declare
 begin
   -- chaves exatas
   if (select array_agg(x order by x) from jsonb_object_keys(j) x) is distinct from
-     array['acessos_medico','agua','aplicacoes','assinaturas','consentimentos','gerado_em','paciente','perfil','pesos','preferencias','sintomas','tratamentos','vinculos'] then
+     array['acessos_medico','agua','alertas','aplicacoes','assinaturas','consentimentos','gerado_em','paciente','perfil','pesos','preferencias','sintomas','tratamentos','vinculos'] then
     raise exception 'chaves inesperadas: %', (select array_agg(x order by x) from jsonb_object_keys(j) x);
   end if;
   if j -> 'gerado_em' is null or jsonb_typeof(j -> 'gerado_em') <> 'string' then raise exception 'gerado_em ausente'; end if;
@@ -133,6 +140,16 @@ begin
   if jsonb_array_length(j -> 'consentimentos') <> 3 then raise exception 'consentimentos'; end if;
   if jsonb_array_length(j -> 'assinaturas') <> 1 then raise exception 'assinaturas'; end if;
   if jsonb_array_length(j -> 'acessos_medico') <> 3 then raise exception 'acessos_medico'; end if;
+  if (select array_agg(e ->> 'id') from jsonb_array_elements(j -> 'alertas') e)
+     is distinct from array['00000000-0000-0000-0000-00000000c001','00000000-0000-0000-0000-00000000c002'] then
+    raise exception 'alertas de A: %', j -> 'alertas';
+  end if;
+  if exists (select 1 from jsonb_array_elements(j -> 'alertas') e
+              where (select array_agg(kk order by kk) from jsonb_object_keys(e) kk) is distinct from
+                    array['criado_em','detalhe','id','referencia','tipo']) then
+    raise exception 'campos de alertas: %', j -> 'alertas';
+  end if;
+  if j::text like '%visto_em%' or j::text like '%alertas_vistos%' then raise exception 'alertas_vistos vazou'; end if;
 
   -- ordem ascendente por data
   if (select array_agg(e ->> 'id') from jsonb_array_elements(j -> 'aplicacoes') e)
@@ -174,7 +191,7 @@ begin
   -- nada do paciente B (por ids e por valores exclusivos)
   if j::text like '%0000000000e2%' or j::text like '%00000000a0b1%' or j::text like '%Pedro%'
      or j::text like '%Nota do B%' or j::text like '%99.9%' or j::text like '%777%' or j::text like '%Caneta B%'
-     or j::text like '%hash-b%' then
+     or j::text like '%hash-b%' or j::text like '%c0b1%' or j::text like '%alerta-do-b%' then
     raise exception 'dado de outro paciente no export';
   end if;
   -- nem dados da conta do médico além do nome/especialidade
@@ -192,7 +209,7 @@ begin
   if j::text like '%0000000000e1%' or j::text like '%Paula%' or j::text like '%a001%' or j::text like '%Enjoo leve%' then
     raise exception 'dado de A no export de B';
   end if;
-  if jsonb_array_length(j -> 'aplicacoes') <> 1 or jsonb_array_length(j -> 'acessos_medico') <> 1 then
+  if jsonb_array_length(j -> 'aplicacoes') <> 1 or jsonb_array_length(j -> 'acessos_medico') <> 1 or jsonb_array_length(j -> 'alertas') <> 1 then
     raise exception 'contagens de B';
   end if;
   if jsonb_typeof(j -> 'preferencias') <> 'null' then
@@ -208,7 +225,7 @@ reset role;
 do $$
 declare j jsonb := current_setting('t.exp_c')::jsonb; k text;
 begin
-  foreach k in array array['tratamentos','aplicacoes','sintomas','pesos','agua','vinculos','consentimentos','assinaturas','acessos_medico'] loop
+  foreach k in array array['tratamentos','aplicacoes','sintomas','pesos','agua','vinculos','consentimentos','assinaturas','alertas','acessos_medico'] loop
     if j -> k is distinct from '[]'::jsonb then raise exception '% deveria ser []: %', k, j -> k; end if;
   end loop;
   if jsonb_typeof(j -> 'preferencias') <> 'null' then raise exception 'preferencias deveria ser null'; end if;

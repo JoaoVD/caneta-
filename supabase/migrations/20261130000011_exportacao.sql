@@ -45,13 +45,22 @@ begin
                  'proximo_retorno', v.proximo_retorno
                ) order by v.criado_em, v.id)
           from public.vinculos v
-          join public.medicos m on m.id = v.medico_id
-          join public.perfis mp on mp.id = v.medico_id
+          left join public.medicos m on m.id = v.medico_id
+          left join public.perfis mp on mp.id = v.medico_id
          where v.paciente_id = v_uid), '[]'::jsonb),
       'consentimentos', coalesce((select jsonb_agg(to_jsonb(c) order by c.aceito_em, c.id)
                                     from public.consentimentos c where c.usuario_id = v_uid), '[]'::jsonb),
       'assinaturas', coalesce((select jsonb_agg(to_jsonb(s) order by s.valida_ate, s.id)
                                  from public.assinaturas s where s.paciente_id = v_uid), '[]'::jsonb),
+      'alertas', coalesce((
+        select jsonb_agg(jsonb_build_object(
+                 'id', al.id,
+                 'tipo', al.tipo,
+                 'referencia', al.referencia,
+                 'detalhe', al.detalhe,
+                 'criado_em', al.criado_em
+               ) order by al.criado_em, al.id)
+          from public.alertas al where al.paciente_id = v_uid), '[]'::jsonb),
       'acessos_medico', coalesce((
         select jsonb_agg(jsonb_build_object(
                  'nome', mp.nome,
