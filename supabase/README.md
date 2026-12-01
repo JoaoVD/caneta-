@@ -24,7 +24,23 @@ producao: nao o aplique em nenhum banco real.
   sendo SECURITY DEFINER, usa `current_setting('role')`). Qualquer futura funcao
   SECURITY DEFINER que escreva nessas tabelas em nome de um cliente contorna os
   guards e deve reconferir a autorizacao por conta propria.
-- Pendencia para a etapa 7: `consentimentos` e `assinaturas` hoje sofrem
-  cascade-delete com a conta, mas a spec 10.1 exige manter registros de
-  consentimento e pagamento pelo prazo legal. Decidir as FKs (ex.: set null +
-  anonimizacao) ao construir a exclusao de conta.
+- Exclusao de conta (`excluir_minha_conta('EXCLUIR')`, migration 0012): apaga
+  perfil e todos os dados de saude, mas retem, pelo prazo legal (spec 10.1),
+  `consentimentos` (revogados), `assinaturas` e `acessos_medico`. Essas linhas
+  ficam com o dono `null` e identificadas so por `titular_hash`
+  (`hash_titular(id)`). O login (`auth.users`) nao e apagado pela funcao: ela
+  grava o usuario em `exclusoes_pendentes` (so `service_role`), e uma Edge
+  Function com `service_role` (etapa 7) le essa tabela e apaga `auth.users`.
+  Admin nao pode se excluir por essa funcao.
+- Ajustes da revisao final (migration 0013):
+  - Exclusao de medico revoga os consentimentos de pacientes com ele e mantem
+    os `vinculos` como historico inativo (`medico_id` nulo). A exportacao do
+    medico traz so vinculos ativos.
+  - `acessos_medico` ganhou snapshot do medico (`medico_hash`, `medico_nome`,
+    `medico_crm`, `medico_uf`), sempre calculado por gatilho; a exportacao do
+    paciente usa o nome do snapshot quando o medico foi excluido.
+  - `resumo_mensal(p_paciente, p_mes, p_agora default now())`: o mes em curso
+    conta previstas so ate a data local de hoje; mes futuro tem 0 previstas e
+    adesao nula; `p_mes` nulo da erro antes de gravar qualquer acesso.
+  - `hash_titular` so executa para `service_role` (pseudonimizacao, nao
+    anonimizacao); `titular_hash` e sempre calculado pelo banco.
