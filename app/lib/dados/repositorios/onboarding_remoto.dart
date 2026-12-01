@@ -1,12 +1,10 @@
+import 'package:caneta_plus/dados/repositorios/vinculos_repositorio.dart';
 import 'package:caneta_plus/dados/sync/remoto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Versão do texto de consentimento de uso do app (LGPD).
 const versaoConsentimentoUsoApp = 'termos-2026-11-30';
-
-/// Versão do texto de compartilhamento com o médico mostrado no passo 6.
-const versaoConsentimentoMedico = 'compartilhar-medico-2026-11-30';
 
 /// Erro do onboarding com mensagem pronta para a tela.
 class ErroOnboarding implements Exception {
@@ -24,10 +22,13 @@ class ErroOnboarding implements Exception {
   String toString() => 'ErroOnboarding: $mensagem';
 }
 
-/// Mensagem para qualquer erro do onboarding (nunca texto técnico).
-String mensagemErroOnboarding(Object erro) => erro is ErroOnboarding
-    ? erro.mensagem
-    : const ErroOnboarding.generico().mensagem;
+/// Mensagem para qualquer erro do onboarding (nunca texto técnico). Os
+/// erros do vínculo (passo 6) já vêm prontos de `VinculosRepositorio`.
+String mensagemErroOnboarding(Object erro) => switch (erro) {
+  ErroOnboarding(:final mensagem) => mensagem,
+  ErroVinculo(:final mensagem) => mensagem,
+  _ => const ErroOnboarding.generico().mensagem,
+};
 
 /// O que o servidor já tem do onboarding (para retomar sem rascunho local).
 class ResumoServidor {
@@ -182,45 +183,7 @@ class OnboardingRemotoSupabase implements OnboardingRemoto {
   );
 }
 
-/// Vínculo com o médico pelo código (`vincular_medico`), registrando o
-/// consentimento de compartilhamento mostrado no passo 6. Provisório até a
-/// Task 11 (`VinculosRepositorio.vincular`).
-Future<void> Function(String codigo) vincularMedicoSupabase(
-  SupabaseClient cliente,
-) => (codigo) async {
-  try {
-    await cliente.rpc(
-      'vincular_medico',
-      params: {
-        'p_codigo': codigo,
-        'p_versao_consentimento': versaoConsentimentoMedico,
-      },
-    );
-  } on PostgrestException catch (e) {
-    final m = e.message;
-    if (m.contains('código inválido')) {
-      throw const ErroOnboarding(
-        'Código não encontrado. Confira com seu médico.',
-      );
-    }
-    if (m.contains('já vinculado')) {
-      throw const ErroOnboarding('Este médico já está vinculado.');
-    }
-    if (m.contains('limite de 3')) {
-      throw const ErroOnboarding('Você já tem 3 médicos vinculados.');
-    }
-    throw _converter(e);
-  } catch (e) {
-    throw _converter(e);
-  }
-};
-
 /// Preenchido em `main`; testes usam um falso.
 final onboardingRemotoProvider = Provider<OnboardingRemoto>(
   (ref) => throw UnimplementedError('onboardingRemotoProvider não configurado'),
-);
-
-/// Vincula o médico pelo código. Preenchido em `main`.
-final vincularMedicoProvider = Provider<Future<void> Function(String codigo)>(
-  (ref) => throw UnimplementedError('vincularMedicoProvider não configurado'),
 );

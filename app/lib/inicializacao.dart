@@ -9,6 +9,7 @@ import 'package:caneta_plus/dados/repositorios/conteudo_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
 import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/vinculos_repositorio.dart';
 import 'package:caneta_plus/dados/sync/gatilhos.dart';
 import 'package:caneta_plus/dados/sync/remoto.dart';
 import 'package:caneta_plus/dados/sync/sincronizador.dart';
@@ -141,6 +142,21 @@ final perfilDaContaProvider = Provider<void>((ref) {
   }, fireImmediately: true);
 });
 
+/// Médicos vinculados: quando a conta fica `pronto` (ao abrir o app ou ao
+/// fim do onboarding), busca a lista e o próximo retorno e guarda no
+/// aparelho; um retorno novo reagenda os lembretes. Sem internet, fica a
+/// lista guardada; nunca lança erro.
+final medicosDaContaProvider = Provider<void>((ref) {
+  ref.listen<EstadoConta?>(estadoContaProvider.select((e) => e.value), (
+    antes,
+    agora,
+  ) {
+    if (agora == EstadoConta.pronto && antes != EstadoConta.pronto) {
+      unawaited(ref.read(vinculosRepositorioProvider).atualizar());
+    }
+  }, fireImmediately: true);
+});
+
 /// Monta o container do app: um [BancoLocal], um [Sincronizador] e a conta
 /// no Supabase, com a sincronização ligada.
 ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
@@ -164,7 +180,7 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
     onboardingRemotoProvider.overrideWithValue(
       OnboardingRemotoSupabase(cliente),
     ),
-    vincularMedicoProvider.overrideWithValue(vincularMedicoSupabase(cliente)),
+    vinculosRemotoProvider.overrideWithValue(VinculosRemotoSupabase(cliente)),
     rodadaSyncProvider.overrideWithValue(sincronizador.sincronizar),
     pluginNotificacoesProvider.overrideWithValue(PluginNotificacoesLocal()),
     fusoHorarioProvider.overrideWithValue(fusoDoAparelho),
@@ -183,5 +199,6 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
   container.read(lembretesDaContaProvider);
   container.read(conteudoDaContaProvider);
   container.read(perfilDaContaProvider);
+  container.read(medicosDaContaProvider);
   return container;
 }

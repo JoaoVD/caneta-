@@ -2,7 +2,7 @@
 
 Telas aprovadas: Boas-vindas, Seu tratamento, Hoje (Main), Caneta e Sintomas (`design/telas/`). Esta lista traz os textos visíveis no app que **não** aparecem nelas. Alguns vêm do plano ou do spec (marcados *plano*/*spec*). Os outros foram escritos durante a implementação e precisam de revisão de conteúdo e tom antes do lançamento. Os textos jurídicos precisam também de revisão legal.
 
-Levantamento até a Task 8 (commit da fix round 1 da Task 8); seções de Peso e Água acrescentadas na Task 9. Fonte: busca de textos em `app/lib/telas`, `app/lib/notificacoes`, `app/lib/dados/repositorios` e `app/lib/dominio`, comparada com o texto das telas aprovadas.
+Levantamento até a Task 8 (commit da fix round 1 da Task 8); seções de Peso e Água acrescentadas na Task 9; vínculo com o médico, Meus médicos e Perfil revistos na Task 11. Fonte: busca de textos em `app/lib/telas`, `app/lib/notificacoes`, `app/lib/dados/repositorios` e `app/lib/dominio`, comparada com o texto das telas aprovadas.
 
 ## Regra de conteúdo (nova)
 
@@ -11,7 +11,7 @@ Levantamento até a Task 8 (commit da fix round 1 da Task 8); seções de Peso e
 
 ## Jurídico / LGPD (revisão legal)
 
-- Versões de consentimento: `termos-2026-11-30` (uso do app) e `compartilhar-medico-2026-11-30` (compartilhar com o médico), em `onboarding_remoto.dart`. A segunda foi definida na implementação.
+- Versões de consentimento: `termos-2026-11-30` (uso do app, em `onboarding_remoto.dart`) e `compartilhar-2026-11-30` *plano* (compartilhar com o médico, em `vinculos_repositorio.dart`). A versão provisória `compartilhar-medico-2026-11-30` da Task 6 foi removida.
 - Passo 1, consentimento (`passo_consentimento.dart`):
   - "Seus dados, com cuidado"
   - "Antes de começar, veja como o Caneta+ usa o que você registra. Este consentimento é separado dos termos de uso."
@@ -22,12 +22,12 @@ Levantamento até a Task 8 (commit da fix round 1 da Task 8); seções de Peso e
   - "Onde ficam" / "Em servidores no Brasil, em São Paulo."
   - "Concordo com o uso dos meus dados de saúde no Caneta+ para essas finalidades."
   - "Marque a caixa para continuar."
-- Passo 6, médico (`passo_medico.dart`):
-  - "Se o seu médico usa o Caneta+, ele pode acompanhar seus registros entre as consultas. Você também pode fazer isso depois, em Médicos."
-  - Texto de compartilhamento: "Ao vincular, o médico deste código passa a ver seus registros no Caneta+, desde o início do tratamento no app. Ele só lê, não altera nada. Você pode desfazer o vínculo quando quiser." O plano da Task 11 tem outro texto, para a tela Médicos ("Ao vincular, este médico poderá ver..."). Os dois precisam ficar alinhados.
+- Vínculo com o médico: passo 6 do onboarding e folha "Vincular médico" usam os mesmos campos (`telas/medicos/campos_vinculo.dart`) e o mesmo `VinculosRepositorio.vincular`:
+  - Texto de compartilhamento *plano*: "Ao vincular, este médico poderá ver seus registros de aplicações, sintomas, peso e água desde o início do tratamento. Você pode desvincular quando quiser." (substitui o texto provisório da Task 6.)
   - "Autorizo o compartilhamento com este médico." · "Marque a caixa para vincular."
-  - "Código do médico" *spec* · "Tenho um código" *plano* · "Pular" *plano* · "Vincular" · "Informe o código do médico."
-  - Erros: "Código não encontrado. Confira com seu médico." · "Este médico já está vinculado." · "Você já tem 3 médicos vinculados."
+  - "Código do médico" *spec* · "Informe o código do médico." · "Vincular".
+  - Erros do banco, mostrados como estão com a primeira letra maiúscula *plano*: "Código inválido ou médico não verificado" · "Médico já vinculado" · "Limite de 3 médicos". Outros: "Sem conexão. Tente de novo quando estiver online." · "Não foi possível concluir. Tente de novo." (os erros provisórios da Task 6 foram removidos).
+- Passo 6, médico (`passo_medico.dart`): "Se o seu médico usa o Caneta+, ele pode acompanhar seus registros entre as consultas. Você também pode fazer isso depois, em Meus médicos, no Perfil." · "Tenho um código" *plano* · "Pular" *plano*.
 
 ## Conta (`telas/conta/`, `conta_repositorio.dart`)
 
@@ -131,6 +131,19 @@ Textos aprovados usados como estão: "PRÓXIMA APLICAÇÃO", "Sugestão de local
 - Lembrete semanal de peso (7+ dias desde o último, ou nenhum): "Peso da semana" · "Registre seu peso. Uma vez por semana basta."
 - Aviso offline (fila pendente e sem conexão): "Sem conexão — seus registros serão enviados depois" (ícone de nuvem riscada, sem cor de alerta).
 - Sem tratamento guardado no aparelho: o mesmo texto da Caneta ("Seu tratamento ainda não foi carregado neste aparelho. …").
+
+## Meus médicos (`telas/medicos/`) — sem tela aprovada
+
+- Título "Meus médicos" · "Adicionar médico".
+- Lista vazia: "Nenhum médico vinculado ainda." · "Se o seu médico usa o Caneta+, peça o código dele e vincule aqui. Ele passa a acompanhar seus registros entre as consultas."
+- Cartão: nome, especialidade e "Próximo retorno: quinta, 10 de dezembro" ou "Nenhum retorno marcado" (retorno já passado também mostra "Nenhum retorno marcado").
+- "Desvincular" (rótulo acessível "Desvincular <nome>"). Confirmação: "Desvincular <nome>?" · "A partir de agora, este médico deixa de ver seus registros. Para vincular de novo, você vai precisar do código dele." · "Cancelar" · "Desvincular".
+- Avisos: "Médico vinculado." · "Vínculo desfeito." · offline: "Não foi possível atualizar. Esta é a última lista salva."
+- Folha: "Vincular médico" · "Fechar" (rótulo acessível do X).
+
+## Perfil (`telas/perfil/`) — provisório
+
+- "Perfil" · "Meus médicos".
 
 ## Outros
 

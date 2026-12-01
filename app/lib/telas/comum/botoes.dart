@@ -46,6 +46,7 @@ class _BotaoBase extends StatelessWidget {
     required this.corTexto,
     required this.fundoPressionado,
     this.borda,
+    this.rotuloAcessivel,
   });
 
   final String texto;
@@ -54,6 +55,7 @@ class _BotaoBase extends StatelessWidget {
   final Color corTexto;
   final Color fundoPressionado;
   final BorderSide? borda;
+  final String? rotuloAcessivel;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +73,12 @@ class _BotaoBase extends StatelessWidget {
           sobreposicao: _sobreposicaoPadrao,
           borda: borda,
         ),
-        child: Text(texto, textAlign: TextAlign.center, style: estiloTexto),
+        child: Text(
+          texto,
+          textAlign: TextAlign.center,
+          style: estiloTexto,
+          semanticsLabel: rotuloAcessivel,
+        ),
       ),
     );
   }
@@ -117,15 +124,19 @@ class BotaoAcao extends StatelessWidget {
 }
 
 /// Ação secundária: fundo `primary-tint`, borda `border-strong`.
+/// [rotuloAcessivel] troca o que o leitor de tela ouve (ex.: "Desvincular
+/// Ana Ribeiro" quando há vários botões "Desvincular").
 class BotaoSecundario extends StatelessWidget {
   const BotaoSecundario({
     super.key,
     required this.texto,
     required this.onPressed,
+    this.rotuloAcessivel,
   });
 
   final String texto;
   final VoidCallback? onPressed;
+  final String? rotuloAcessivel;
 
   @override
   Widget build(BuildContext context) => _BotaoBase(
@@ -135,5 +146,6 @@ class BotaoSecundario extends StatelessWidget {
     corTexto: Cores.primaryStrong,
     fundoPressionado: Cores.primaryTint,
     borda: const BorderSide(color: Cores.borderStrong),
+    rotuloAcessivel: rotuloAcessivel,
   );
 }

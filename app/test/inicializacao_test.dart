@@ -4,15 +4,18 @@ import 'dart:ui' show AppLifecycleState;
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/conteudo_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/retorno_local.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dados/conexao.dart';
 import 'package:caneta_plus/inicializacao.dart';
+import 'package:caneta_plus/notificacoes/lembretes.dart';
 import 'package:caneta_plus/telas/onboarding/onboarding_controlador.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'dados/repositorios/conteudo_falso.dart';
+import 'dados/repositorios/vinculos_falso.dart';
 import 'telas/onboarding/onboarding_falsos.dart';
 
 Future<void> _fluxo() => Future<void>.delayed(const Duration(milliseconds: 10));
@@ -205,6 +208,48 @@ void main() {
       await emitir(EstadoConta.pronto);
       await _fluxo();
       expect(leiturasPerfil, 1);
+    });
+  });
+
+  group('médicos vinculados', () {
+    test('conta pronta ao abrir: atualiza a lista e o retorno, que entra '
+        'nos lembretes', () async {
+      amb.tratamentoNoServidor = {
+        'id': 't1',
+        'medicamento': 'Semaglutida',
+        'dose_texto': '0,5 mg',
+        'frequencia': 'semanal',
+        'dia_semana': 4,
+        'horario': '20:00:00',
+        'inicio': '2026-10-01',
+      };
+      amb.vinculos.ativos.add(
+        medicoTeste('m1', 'Ana Ribeiro', retorno: DateTime(2026, 12, 15)),
+      );
+      c.read(lembretesDaContaProvider);
+      c.read(medicosDaContaProvider);
+      await emitir(EstadoConta.pronto);
+      await _fluxo();
+      await _fluxo();
+      expect(amb.vinculos.listagens, 1);
+      expect(await RetornoLocal(amb.banco).ler('u1'), DateTime(2026, 12, 15));
+      expect(amb.notificacoes.ativos[IdsLembrete.retornoNoDia]?.quando.day, 15);
+    });
+
+    test('deslogado ou cadastro pendente: não busca', () async {
+      c.read(medicosDaContaProvider);
+      await emitir(EstadoConta.onboardingPendente);
+      amb.conta.emitir(EstadoConta.deslogado);
+      await _fluxo();
+      expect(amb.vinculos.listagens, 0);
+    });
+
+    test('offline: não lança', () async {
+      amb.vinculos.erroListar = Exception('offline');
+      c.read(medicosDaContaProvider);
+      await emitir(EstadoConta.pronto);
+      await _fluxo();
+      expect(amb.vinculos.listagens, 1);
     });
   });
 }

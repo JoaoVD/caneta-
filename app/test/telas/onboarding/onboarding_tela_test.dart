@@ -258,17 +258,14 @@ void main() {
 
   group('passos 6 e 7', () {
     testWidgets('código com erro mostra a mensagem com ícone', (tester) async {
-      amb.erroVinculo = const ErroOnboarding(
-        'Código não encontrado. Confira com seu médico.',
-      );
       await _prepararAte(amb, 6);
       await _abrir(tester, amb);
       await _tocar(tester, find.text('Tenho um código'));
-      await _digitar(tester, 'Código do médico', 'ABC123');
+      await _digitar(tester, 'Código do médico', 'XYZ999');
       await _tocar(tester, find.byType(Checkbox));
       await _tocar(tester, find.text('Vincular'));
       expect(
-        find.text('Código não encontrado. Confira com seu médico.'),
+        find.text('Código inválido ou médico não verificado'),
         findsOneWidget,
       );
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
@@ -281,6 +278,14 @@ void main() {
       await _prepararAte(amb, 6);
       await _abrir(tester, amb);
       await _tocar(tester, find.text('Tenho um código'));
+      expect(
+        find.text(
+          'Ao vincular, este médico poderá ver seus registros de aplicações, '
+          'sintomas, peso e água desde o início do tratamento. Você pode '
+          'desvincular quando quiser.',
+        ),
+        findsOneWidget,
+      );
       await _digitar(tester, 'Código do médico', 'ABC123');
       await _tocar(tester, find.text('Vincular'));
       expect(find.text('Marque a caixa para vincular.'), findsOneWidget);

@@ -6,6 +6,7 @@ import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/vinculos_repositorio.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/dominio/onboarding.dart';
 import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
@@ -271,10 +272,11 @@ class OnboardingControlador extends AsyncNotifier<EstadoOnboarding> {
     },
   );
 
-  /// Passo 6 com código do médico.
+  /// Passo 6 com código do médico: o mesmo vínculo da tela Meus médicos
+  /// (lança `ErroVinculo`).
   Future<void> vincularMedico(String codigo) async {
     _exigirPasso(6);
-    await ref.read(vincularMedicoProvider)(codigo.trim());
+    await ref.read(vinculosRepositorioProvider).vincular(codigo);
     await _gravar(_atual.copiar(passo: 7));
   }
 

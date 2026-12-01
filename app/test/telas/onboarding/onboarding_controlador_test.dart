@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
+import 'package:caneta_plus/dados/repositorios/vinculos_repositorio.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/dominio/onboarding.dart';
 import 'package:caneta_plus/telas/onboarding/onboarding_controlador.dart';
@@ -274,19 +275,25 @@ void main() {
       return c;
     }
 
-    test('código chama a função injetada e vai ao passo 7', () async {
+    test('código usa VinculosRepositorio.vincular (mesma versão de '
+        'consentimento da tela Meus médicos) e vai ao passo 7', () async {
       final c = await ateMedico();
       await ctl(c).vincularMedico(' abc123 ');
-      expect(amb.codigos, ['abc123']);
+      expect(amb.vinculos.vinculos, [('abc123', 'compartilhar-2026-11-30')]);
       expect((await estado(c)).passo, 7);
     });
 
     test('erro no código mantém o passo 6', () async {
       final c = await ateMedico();
-      amb.erroVinculo = const ErroOnboarding('Código não encontrado.');
       await expectLater(
         ctl(c).vincularMedico('X'),
-        throwsA(isA<ErroOnboarding>()),
+        throwsA(
+          isA<ErroVinculo>().having(
+            (e) => e.mensagem,
+            'mensagem',
+            'Código inválido ou médico não verificado',
+          ),
+        ),
       );
       expect((await estado(c)).passo, 6);
     });

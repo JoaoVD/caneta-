@@ -5,6 +5,7 @@ import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/conteudo_repositorio.dart';
 import 'package:caneta_plus/tema/tema.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,6 +40,7 @@ Future<void> abrirRegistro(
   required Widget tela,
   double escala = 1,
   Size tamanho = const Size(390, 844),
+  List<Override> extras = const [],
 }) async {
   tester.view.physicalSize = tamanho;
   tester.view.devicePixelRatio = 1;
@@ -65,6 +67,7 @@ Future<void> abrirRegistro(
         relogioProvider.overrideWithValue(() => agoraTeste),
         aposRegistroProvider.overrideWithValue(() => amb.avisos++),
         conteudoRemotoProvider.overrideWithValue(amb.remoto),
+        ...extras,
       ],
       child: MaterialApp.router(
         theme: temaCanetaPlus(usarGoogleFonts: false),
