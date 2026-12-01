@@ -1,0 +1,7 @@
+# Etapa 3 · Conteúdo e validação
+
+- O catálogo inicial está em `supabase/conteudo/rotina-rascunho.sql`. Use em ambiente de revisão com papel de operador. A política do banco entrega ao app exclusivamente itens marcados como revisados por quem tem autorização. As porções e os pesos de ingredientes são rascunhos calculados a partir da [TACO, 4ª edição](https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf).
+- A regra da meta de proteína depende de três parâmetros revisados por nutricionista: `proteina_g_por_kg`, `proteina_g_min` e `proteina_g_max`. Até a definição, o app mostra os gramas registrados. A aprovação inclui a adequação da regra ao público, os casos que exigem orientação individual e a cobertura de alergênicos.
+- A biblioteca escolhida é [WorkoutLabs](https://workoutlabs.com/exercise-illustrations-licensing/), com catálogo de força e 60+. Depois da contratação da licença comercial por escrito, associe a ilustração correta a `exercicios.ilustracao_url` em armazenamento aprovado. Nenhuma mídia de terceiros está incluída no Git.
+- A meta do plano para lançamento é de 200 refeições, 100 exercícios e 20 artigos. O catálogo inicial serve como ponto de partida para revisão e ampliação.
+- O Premium usa exclusivamente o direito de acesso do servidor. Um plano carregado pode servir para registros offline até o fim da validade conhecida. Trocas de refeição e modo náusea são preferências do aparelho para o dia. Registros de refeições e treino entram na mesma fila da etapa 2.

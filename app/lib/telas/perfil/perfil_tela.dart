@@ -25,53 +25,92 @@ abstract final class TextosPerfil {
 }
 
 /// Perfil (provisório nesta etapa): tratamento, Meus médicos e sair.
-class PerfilTela extends ConsumerWidget {
+class PerfilTela extends ConsumerStatefulWidget {
   const PerfilTela({super.key});
 
-  Future<void> _sair(BuildContext context, WidgetRef ref) async {
-    final conta = ref.read(contaRepositorioProvider);
-    final pendentes = await conta.pendentesDeEnvio();
-    if (!context.mounted) return;
-    final botao = TextButton.styleFrom(
-      minimumSize: const Size(44, 44),
-      foregroundColor: Cores.primaryStrong,
-    );
-    final confirmou = await showDialog<bool>(
-      context: context,
-      builder: (contexto) => AlertDialog(
-        title: const Text(TextosPerfil.confirmarTitulo),
-        content: Text(
-          pendentes > 0
-              ? TextosPerfil.pendentes(pendentes)
-              : TextosPerfil.semPendencias,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(contexto).pop(false),
-            style: botao,
-            child: const Text(TextosPerfil.cancelar),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(contexto).pop(true),
-            style: botao,
-            child: const Text(TextosPerfil.confirmar),
-          ),
-        ],
-      ),
-    );
-    if (confirmou != true) return;
+  @override
+  ConsumerState<PerfilTela> createState() => _PerfilTelaState();
+}
+
+class _PerfilTelaState extends ConsumerState<PerfilTela> {
+  bool _abrindoConfirmacao = false;
+
+  Future<void> _sair() async {
+    if (_abrindoConfirmacao) return;
+    _abrindoConfirmacao = true;
     try {
-      // O roteador leva à Boas-vindas quando a conta fica `deslogado`.
-      await conta.sair();
-    } catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(traduzirErroConta(e))));
+      final conta = ref.read(contaRepositorioProvider);
+      final pendentes = await conta.pendentesDeEnvio();
+      if (!mounted) return;
+      final botao = TextButton.styleFrom(
+        minimumSize: const Size(44, 44),
+        foregroundColor: Cores.primaryStrong,
+      );
+      var enviando = false;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (contexto) => StatefulBuilder(
+          builder: (contexto, atualizar) => PopScope(
+            canPop: !enviando,
+            child: AlertDialog(
+              title: const Text(TextosPerfil.confirmarTitulo),
+              content: enviando
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: Espacos.s3),
+                        Semantics(
+                          liveRegion: true,
+                          child: const Text('Enviando registros e saindo…'),
+                        ),
+                      ],
+                    )
+                  : Text(
+                      pendentes > 0
+                          ? TextosPerfil.pendentes(pendentes)
+                          : TextosPerfil.semPendencias,
+                    ),
+              actions: [
+                TextButton(
+                  onPressed: enviando
+                      ? null
+                      : () => Navigator.of(contexto).pop(),
+                  style: botao,
+                  child: const Text(TextosPerfil.cancelar),
+                ),
+                TextButton(
+                  onPressed: enviando
+                      ? null
+                      : () async {
+                          atualizar(() => enviando = true);
+                          try {
+                            await conta.sair();
+                            if (contexto.mounted) Navigator.of(contexto).pop();
+                          } catch (e) {
+                            if (!contexto.mounted) return;
+                            atualizar(() => enviando = false);
+                            ScaffoldMessenger.of(contexto).showSnackBar(
+                              SnackBar(content: Text(traduzirErroConta(e))),
+                            );
+                          }
+                        },
+                  style: botao,
+                  child: const Text(TextosPerfil.confirmar),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } finally {
+      _abrindoConfirmacao = false;
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text(TextosPerfil.titulo)),
       body: SafeArea(
@@ -97,7 +136,7 @@ class PerfilTela extends ConsumerWidget {
               minTileHeight: 56,
               leading: const Icon(Icons.logout),
               title: const Text(TextosPerfil.sair),
-              onTap: () => _sair(context, ref),
+              onTap: _sair,
             ),
           ],
         ),

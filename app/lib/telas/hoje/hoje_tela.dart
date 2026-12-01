@@ -16,6 +16,7 @@ import 'package:caneta_plus/telas/comum/barra_navegacao.dart';
 import 'package:caneta_plus/telas/comum/cartao.dart';
 import 'package:caneta_plus/telas/comum/logo_caneta.dart';
 import 'package:caneta_plus/telas/hoje/cartao_agua_hoje.dart';
+import 'package:caneta_plus/telas/hoje/cartoes_rotina_hoje.dart';
 import 'package:caneta_plus/telas/hoje/hoje_cartoes.dart';
 import 'package:caneta_plus/telas/hoje/textos_hoje.dart';
 import 'package:caneta_plus/tema/tokens.dart';
@@ -28,9 +29,7 @@ export 'package:caneta_plus/telas/hoje/textos_hoje.dart';
 /// Lembrete de peso a partir de quantos dias desde o último registro.
 const _diasLembretePeso = 7;
 
-/// Tela inicial ("Main" aprovada), sem os cartões de proteína, almoço e
-/// treino (etapas 3 e 6). Sintomas, Peso e Água abrem com `push`, para o
-/// voltar trazer de novo a Hoje.
+/// Tela inicial ("Main" aprovada). Sintomas, Peso e Água mantêm a Hoje na pilha.
 class HojeTela extends ConsumerWidget {
   const HojeTela({super.key});
 
@@ -86,10 +85,13 @@ class HojeTela extends ConsumerWidget {
             if (resumoAgua == null)
               const _Carregando()
             else
-              CartaoAgua(
-                resumo: resumoAgua,
-                aoAdicionar: () => adicionarAgua(context, ref, 250),
-                aoAbrir: () => context.push('/agua'),
+              ResumoHabitosHoje(
+                hoje: agora,
+                agua: CartaoAgua(
+                  resumo: resumoAgua,
+                  aoAdicionar: () => adicionarAgua(context, ref, 250),
+                  aoAbrir: () => context.push('/agua'),
+                ),
               ),
             const SizedBox(height: Espacos.s3),
             CartaoSintomas(aoTocar: () => context.push('/sintomas')),

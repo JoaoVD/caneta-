@@ -22,6 +22,8 @@ String _instante(DateTime d) => d.toUtc().toIso8601String();
 /// na própria linha.
 Map<String, dynamic> paraJson(Object linha) {
   switch (linha) {
+    case Map<String, dynamic> registroRotina:
+      return registroRotina;
     case Aplicacao a:
       return {
         'id': a.id,
@@ -70,6 +72,8 @@ Map<String, dynamic> paraJson(Object linha) {
 String onConflictDe(String tabela) => switch (tabela) {
   NomeTabela.sintomas => 'paciente_id,dia',
   NomeTabela.pesos => 'paciente_id,medido_em',
+  NomeTabela.refeicoes => 'paciente_id,dia,momento',
+  NomeTabela.treinos => 'paciente_id,dia',
   _ => 'id',
 };
 

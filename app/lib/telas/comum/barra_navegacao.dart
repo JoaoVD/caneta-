@@ -13,13 +13,12 @@ class _Destino {
 const _destinos = [
   _Destino('Hoje', Icons.today_outlined, '/hoje'),
   _Destino('Caneta', Icons.vaccines_outlined, '/caneta'),
-  _Destino('Comer', Icons.restaurant_outlined, '/em-breve'),
-  _Destino('Treino', Icons.fitness_center_outlined, '/em-breve'),
+  _Destino('Comer', Icons.restaurant_outlined, '/comer'),
+  _Destino('Treino', Icons.fitness_center_outlined, '/treino'),
   _Destino('Perfil', Icons.person_outline, '/perfil'),
 ];
 
-/// Barra de navegação inferior com 5 itens. Comer e Treino abrem "Em breve"
-/// nesta etapa. O item ativo usa `primary`.
+/// Barra inferior com cinco itens. A seção atual usa `primary`.
 class BarraNavegacao extends StatelessWidget {
   const BarraNavegacao({super.key, required this.indiceAtual});
 

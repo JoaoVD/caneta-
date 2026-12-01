@@ -4,6 +4,7 @@ import 'package:caneta_plus/dominio/formatos.dart';
 abstract final class TextosAgua {
   static const titulo = 'Água';
   static const hoje = 'Hoje';
+  static const metaAtingida = 'Meta atingida';
   static const progresso = 'Água de hoje';
   static const sugeridaPeso = 'Sugerida pelo seu peso mais recente.';
   static const sugeridaSemPeso = 'Sugerida até você registrar seu peso.';

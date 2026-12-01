@@ -211,7 +211,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
   }
 }
 
-/// Sugestão do modo dia de náusea (nesta etapa leva a "Em breve").
+/// O cardápio oferece a troca quando o paciente confirma o modo náusea.
 class _CartaoModoNausea extends StatelessWidget {
   const _CartaoModoNausea({required this.intensidade});
 
@@ -225,7 +225,7 @@ class _CartaoModoNausea extends StatelessWidget {
       borderRadius: BorderRadius.circular(Raios.md),
       child: InkWell(
         borderRadius: BorderRadius.circular(Raios.md),
-        onTap: () => context.push('/em-breve'),
+        onTap: () => context.push('/comer?nausea=1'),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
           child: Padding(
