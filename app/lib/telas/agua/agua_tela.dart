@@ -84,6 +84,10 @@ class _AguaTelaState extends ConsumerState<AguaTela> {
                   semanticsLabel: TextosAgua.progresso,
                 ),
               ),
+              if (total >= meta.ml) ...[
+                const SizedBox(height: Espacos.s2),
+                const Text(TextosAgua.metaAtingida),
+              ],
               const SizedBox(height: Espacos.s4),
               Wrap(
                 spacing: Espacos.s2,

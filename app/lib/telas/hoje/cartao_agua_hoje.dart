@@ -35,7 +35,10 @@ class CartaoAgua extends StatelessWidget {
         children: [
           Semantics(
             button: true,
-            label: TextosHoje.rotuloAgua(total, meta.ml),
+            label: [
+              TextosHoje.rotuloAgua(total, meta.ml),
+              if (total >= meta.ml) TextosAgua.metaAtingida,
+            ].join('. '),
             onTap: aoAbrir,
             excludeSemantics: true,
             child: Material(
@@ -70,6 +73,10 @@ class CartaoAgua extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (total >= meta.ml) ...[
+                        const SizedBox(height: Espacos.s1),
+                        Text(TextosAgua.metaAtingida, style: texto.bodySmall),
+                      ],
                       const SizedBox(height: Espacos.s2),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(Raios.pill),

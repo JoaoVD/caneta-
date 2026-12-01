@@ -9,6 +9,7 @@ import 'package:caneta_plus/dados/repositorios/conteudo_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
 import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/rotina_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/vinculos_repositorio.dart';
 import 'package:caneta_plus/dados/sync/gatilhos.dart';
 import 'package:caneta_plus/dados/sync/historico.dart';
@@ -247,6 +248,7 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
     conteudoRemotoProvider.overrideWithValue(ConteudoRemotoSupabase(cliente)),
     historicoRemotoProvider.overrideWithValue(HistoricoRemotoSupabase(cliente)),
     lerNomePerfilProvider.overrideWithValue(lerNomePerfilSupabase(cliente)),
+    lerRotinaProvider.overrideWithValue(lerRotinaSupabase(cliente)),
     aposRegistroProvider.overrideWith(
       (ref) =>
           () => ref.read(gatilhosSyncProvider).aposRegistro(),

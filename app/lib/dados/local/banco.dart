@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:caneta_plus/dados/local/tabelas.dart';
 import 'package:caneta_plus/dominio/datas.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
@@ -14,6 +16,8 @@ abstract final class NomeTabela {
   static const sintomas = 'sintomas';
   static const pesos = 'pesos';
   static const agua = 'agua';
+  static const refeicoes = 'registros_refeicao';
+  static const treinos = 'registros_treino';
 }
 
 /// Banco local. Instantes são gravados em UTC (o drift devolve horário local);
@@ -208,6 +212,17 @@ class BancoLocal extends _$BancoLocal {
     );
   });
 
+  /// Registros da rotina usam a mesma fila e o cache transacional do app.
+  Future<void> salvarRegistroRotina(
+    String tabela,
+    String id,
+    String dono,
+    Map<String, dynamic> linha,
+  ) => transaction(() async {
+    await gravarCache('registro_rotina:$id', jsonEncode(linha));
+    await _enfileirarUpsert(tabela, id, dono, novo: false);
+  });
+
   // ---- Fila ----
 
   Future<ItemFila?> _itemPendente(String tabela, String id) =>
@@ -397,6 +412,9 @@ class BancoLocal extends _$BancoLocal {
   /// Linha atual como objeto de dados, ou null se não existe mais.
   Future<Object?> linhaAtual(String tabela, String id) async {
     switch (tabela) {
+      case NomeTabela.refeicoes || NomeTabela.treinos:
+        final json = await lerCache('registro_rotina:$id');
+        return json == null ? null : jsonDecode(json) as Map<String, dynamic>;
       case NomeTabela.aplicacoes:
         return (select(
           aplicacoes,
@@ -415,6 +433,8 @@ class BancoLocal extends _$BancoLocal {
 
   Future<void> marcarSincronizado(String tabela, String id) async {
     switch (tabela) {
+      case NomeTabela.refeicoes || NomeTabela.treinos:
+        break;
       case NomeTabela.aplicacoes:
         await (update(aplicacoes)..where((t) => t.id.equals(id))).write(
           const AplicacoesCompanion(sincronizado: Value(true)),

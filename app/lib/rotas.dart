@@ -17,27 +17,8 @@ import 'telas/perfil/editar_tratamento_tela.dart';
 import 'telas/perfil/perfil_tela.dart';
 import 'telas/peso/peso_tela.dart';
 import 'telas/sintomas/sintomas_tela.dart';
-
-/// Tela provisória com o título da rota (as telas reais chegam nas próximas
-/// tarefas).
-class _TelaProvisoria extends StatelessWidget {
-  const _TelaProvisoria(this.titulo);
-
-  final String titulo;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(titulo)),
-      body: Center(child: Text(titulo)),
-    );
-  }
-}
-
-GoRoute _rota(String caminho, String titulo) => GoRoute(
-  path: caminho,
-  builder: (context, estado) => _TelaProvisoria(titulo),
-);
+import 'telas/rotina/alimentacao_tela.dart';
+import 'telas/rotina/treino_tela.dart';
 
 const _rotasPublicas = {'/boas-vindas', '/entrar', '/criar-conta'};
 
@@ -144,7 +125,16 @@ GoRouter rotas(Ref ref) {
         path: '/perfil/tratamento',
         builder: (context, estado) => const EditarTratamentoTela(),
       ),
-      _rota('/em-breve', 'Em breve'),
+      GoRoute(
+        path: '/comer',
+        builder: (context, estado) => AlimentacaoTela(
+          sugerirNausea: estado.uri.queryParameters['nausea'] == '1',
+        ),
+      ),
+      GoRoute(
+        path: '/treino',
+        builder: (context, estado) => const TreinoTela(),
+      ),
     ],
   );
 }

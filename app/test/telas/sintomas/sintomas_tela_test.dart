@@ -50,8 +50,8 @@ Future<void> _abrir(
     routes: [
       GoRoute(path: '/sintomas', builder: (_, _) => const SintomasTela()),
       GoRoute(
-        path: '/em-breve',
-        builder: (_, _) => const Scaffold(body: Text('rota:/em-breve')),
+        path: '/comer',
+        builder: (_, _) => const Scaffold(body: Text('rota:/comer')),
       ),
     ],
   );
@@ -217,7 +217,7 @@ void main() {
   });
 
   _teste('náusea 2 mostra o cartão do modo dia de náusea, que leva a '
-      '"Em breve"; náusea 1 não', (tester) async {
+      'Alimentação; náusea 1 não', (tester) async {
     await _abrir(tester, amb);
     await _tocar(tester, find.byKey(const ValueKey('nausea:1')));
     expect(find.textContaining('modo dia de náusea'), findsNothing);
@@ -235,7 +235,7 @@ void main() {
       findsOneWidget,
     );
     await _tocar(tester, find.textContaining('modo dia de náusea'));
-    expect(find.text('rota:/em-breve'), findsOneWidget);
+    expect(find.text('rota:/comer'), findsOneWidget);
   });
 
   _teste('leitores de tela anunciam a intensidade e qual está escolhida', (
