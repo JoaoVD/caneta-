@@ -1,6 +1,7 @@
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/telas/comum/botoes.dart';
 import 'package:caneta_plus/telas/conta/campos_conta.dart';
+import 'package:caneta_plus/telas/conta/entrar_social.dart';
 import 'package:caneta_plus/tema/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -143,6 +144,8 @@ class _EntrarTelaState extends ConsumerState<EntrarTela> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: Espacos.s4),
+                  const EntrarSocial(),
                 ],
               ),
             ),

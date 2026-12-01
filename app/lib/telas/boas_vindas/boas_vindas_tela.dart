@@ -1,5 +1,6 @@
 import 'package:caneta_plus/telas/comum/botoes.dart';
 import 'package:caneta_plus/telas/comum/marca_caneta.dart';
+import 'package:caneta_plus/telas/conta/entrar_social.dart';
 import 'package:caneta_plus/tema/tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -83,6 +84,8 @@ class BoasVindasTela extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(height: Espacos.s3),
+                  const EntrarSocial(),
                   const SizedBox(height: Espacos.s3),
                   Text(
                     'O Caneta+ não substitui o acompanhamento médico. '

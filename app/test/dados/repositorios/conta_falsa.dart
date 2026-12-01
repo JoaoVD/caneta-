@@ -53,4 +53,10 @@ class ContaFalsa implements ContaRepositorio {
   @override
   Future<void> redefinirSenha(String email) =>
       _executar('redefinirSenha:$email');
+
+  @override
+  Future<void> entrarComGoogle() => _executar('entrarComGoogle');
+
+  @override
+  Future<void> entrarComApple() => _executar('entrarComApple');
 }

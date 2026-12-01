@@ -1,0 +1,5 @@
+// Copie para Google.xcconfig (não versionado) e troque pelo seu ID.
+// É o "ID de cliente iOS" do Google Cloud ao contrário, por exemplo:
+// ID de cliente: 1234-abcd.apps.googleusercontent.com
+// Invertido:     com.googleusercontent.apps.1234-abcd
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.SEU-ID-DE-CLIENTE-IOS
