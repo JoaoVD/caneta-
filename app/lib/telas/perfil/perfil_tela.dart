@@ -1,3 +1,5 @@
+import 'package:caneta_plus/dados/repositorios/biblioteca_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/privacidade_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/assinatura_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/relatorios_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
@@ -148,6 +150,22 @@ class _PerfilTelaState extends ConsumerState<PerfilTela> {
                 title: const Text('Caneta+ Premium'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/assinatura'),
+              ),
+            if (ref.watch(lerArtigosProvider) != null)
+              ListTile(
+                minTileHeight: 56,
+                leading: const Icon(Icons.menu_book_outlined),
+                title: const Text('Biblioteca'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/biblioteca'),
+              ),
+            if (ref.watch(privacidadeRepositorioProvider) != null)
+              ListTile(
+                minTileHeight: 56,
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: const Text('Privacidade'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/perfil/privacidade'),
               ),
             const Divider(),
             ListTile(

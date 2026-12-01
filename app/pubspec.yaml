@@ -52,6 +52,8 @@ dependencies:
   sign_in_with_apple: ^8.2.0
   crypto: ^3.0.8
   http: ^1.6.0
+  share_plus: ^13.3.1
+  purchases_flutter: ^12.1.0
 
 dev_dependencies:
   flutter_test:

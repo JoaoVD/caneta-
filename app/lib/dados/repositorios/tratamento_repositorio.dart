@@ -65,6 +65,9 @@ class TratamentoLocal {
   Future<void> gravar(String pacienteId, Map<String, Object?> linha) =>
       _banco.gravarCache(chave(pacienteId), jsonEncode(paraCache(linha)));
 
+  Future<void> limpar(String pacienteId) =>
+      _banco.apagarCache(chave(pacienteId));
+
   Future<Tratamento?> ler(String pacienteId) async =>
       deJson(await _banco.lerCache(chave(pacienteId)));
 
@@ -88,7 +91,7 @@ class TratamentoLocal {
     }
     if (aindaAtual != null && !aindaAtual()) return;
     if (linha == null) {
-      await _banco.apagarCache(chave(pacienteId));
+      await limpar(pacienteId);
     } else {
       await gravar(pacienteId, linha);
     }

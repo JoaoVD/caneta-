@@ -1,19 +1,12 @@
-import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { cronAutorizado } from "../../../dados/cron";
 
 export const dynamic = "force-dynamic";
 
 type Resumo = { medico_id: string; email: string; dia: string };
 
-function autorizado(pedido: Request, segredo: string | undefined) {
-  if (!segredo) return false;
-  const recebido = Buffer.from(pedido.headers.get("authorization") ?? "");
-  const esperado = Buffer.from(`Bearer ${segredo}`);
-  return recebido.length === esperado.length && timingSafeEqual(recebido, esperado);
-}
-
 export async function GET(pedido: Request) {
-  if (!autorizado(pedido, process.env.CRON_SECRET)) {
+  if (!cronAutorizado(pedido)) {
     return new Response(null, { status: 401 });
   }
   const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, ALERTAS_DE, PAINEL_URL } = process.env;

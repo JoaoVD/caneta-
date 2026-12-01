@@ -2,5 +2,8 @@
   "SUPABASE_URL": "https://SEU-PROJETO.supabase.co",
   "SUPABASE_ANON_KEY": "SUA-CHAVE-ANONIMA",
   "GOOGLE_WEB_CLIENT_ID": "SEU-ID-DE-CLIENTE-WEB.apps.googleusercontent.com",
-  "GOOGLE_IOS_CLIENT_ID": "SEU-ID-DE-CLIENTE-IOS.apps.googleusercontent.com"
+  "GOOGLE_IOS_CLIENT_ID": "SEU-ID-DE-CLIENTE-IOS.apps.googleusercontent.com",
+  "CANETA_COBRANCA_URL": "https://SEU-PAINEL",
+  "REVENUECAT_IOS_KEY": "",
+  "REVENUECAT_ANDROID_KEY": ""
 }

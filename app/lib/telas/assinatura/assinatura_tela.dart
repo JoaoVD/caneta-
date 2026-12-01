@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +33,10 @@ class _AssinaturaTelaState extends ConsumerState<AssinaturaTela> {
       _atualizar();
     } catch (e) {
       if (!mounted) return;
+      if (e is PlatformException &&
+          PurchasesErrorHelper.getErrorCode(e) ==
+              PurchasesErrorCode.purchaseCancelledError)
+        return;
       final mensagem = e is ErroAssinatura
           ? e.mensagem
           : 'Não foi possível concluir. Tente novamente.';
@@ -43,6 +49,7 @@ class _AssinaturaTelaState extends ConsumerState<AssinaturaTela> {
 
   void _atualizar() {
     ref.invalidate(assinaturaProvider);
+    ref.invalidate(precosDasLojasProvider);
     ref.invalidate(rotinaServidorProvider);
     ref.invalidate(relatorioProvider);
   }
@@ -104,6 +111,9 @@ class _AssinaturaTelaState extends ConsumerState<AssinaturaTela> {
   Widget build(BuildContext context) {
     final consulta = ref.watch(assinaturaProvider);
     final repo = ref.watch(assinaturaRepositorioProvider);
+    final loja = repo?.lojasDisponiveis == true;
+    final precosLoja = loja ? ref.watch(precosDasLojasProvider) : null;
+    final precosNativos = precosLoja?.value ?? const <String, String>{};
     final moeda = NumberFormat.simpleCurrency(locale: 'pt_BR', name: 'BRL');
     return Scaffold(
       appBar: AppBar(title: const Text('Caneta+ Premium')),
@@ -152,32 +162,34 @@ class _AssinaturaTelaState extends ConsumerState<AssinaturaTela> {
                       ),
                     ),
                   for (final preco in dados.precos)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: Espacos.s2),
-                      child: CartaoCaneta(
-                        cor: _plano == preco['plano']
-                            ? Cores.primaryTint
-                            : Cores.card,
-                        child: ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          selected: _plano == preco['plano'],
-                          onTap: _ocupado
-                              ? null
-                              : () => setState(
-                                  () => _plano = preco['plano'] as String,
-                                ),
-                          title: Text(_nome(preco['plano'])),
-                          subtitle: preco['plano'] == 'trimestral'
-                              ? const Text('Plano em destaque')
-                              : null,
-                          trailing: Text(
-                            moeda.format(
-                              (preco['valor_centavos'] as num) / 100,
+                    if (!loja || precosNativos.containsKey(preco['plano']))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: Espacos.s2),
+                        child: CartaoCaneta(
+                          cor: _plano == preco['plano']
+                              ? Cores.primaryTint
+                              : Cores.card,
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            selected: _plano == preco['plano'],
+                            onTap: _ocupado
+                                ? null
+                                : () => setState(
+                                    () => _plano = preco['plano'] as String,
+                                  ),
+                            title: Text(_nome(preco['plano'])),
+                            subtitle: preco['plano'] == 'trimestral'
+                                ? const Text('Plano em destaque')
+                                : null,
+                            trailing: Text(
+                              precosNativos[preco['plano']] ??
+                                  moeda.format(
+                                    (preco['valor_centavos'] as num) / 100,
+                                  ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                   if (repo != null && dados.status['pode_testar'] == true)
                     BotaoPrincipal(
                       texto: 'Começar 7 dias grátis',
@@ -202,6 +214,46 @@ class _AssinaturaTelaState extends ConsumerState<AssinaturaTela> {
                               ),
                             ),
                     ),
+                  if (loja && precosLoja?.isLoading == true)
+                    const Text('Consultando planos na loja…'),
+                  if (loja &&
+                      precosLoja?.isLoading == false &&
+                      precosNativos.isEmpty)
+                    const Text(
+                      'A loja está indisponível. Tente atualizar o acesso.',
+                    ),
+                  if (repo != null && loja) ...[
+                    if (validade == null &&
+                        pendente == null &&
+                        precosNativos.containsKey(_plano))
+                      BotaoSecundario(
+                        texto: 'Assinar pela loja',
+                        onPressed: _ocupado
+                            ? null
+                            : () => _executar(() => repo.comprarNaLoja(_plano)),
+                      ),
+                    TextButton(
+                      onPressed: _ocupado
+                          ? null
+                          : () => _executar(repo.restaurarNaLoja),
+                      child: const Text('Restaurar compras'),
+                    ),
+                    TextButton(
+                      onPressed: _ocupado
+                          ? null
+                          : () => _executar(() async {
+                              if (!await launchUrl(
+                                repo.gerenciarNaLoja,
+                                mode: LaunchMode.externalApplication,
+                              )) {
+                                throw const ErroAssinatura(
+                                  'Não foi possível abrir a loja.',
+                                );
+                              }
+                            }),
+                      child: const Text('Gerenciar assinatura na loja'),
+                    ),
+                  ],
                   if (pendente != null && !renovacao && validade == null)
                     Text(
                       'Plano ${_nome(pendente).toLowerCase()} iniciado. Selecione esse plano para retomar.',
@@ -212,7 +264,15 @@ class _AssinaturaTelaState extends ConsumerState<AssinaturaTela> {
                       child: const Text('Cancelar renovação'),
                     ),
                   TextButton(
-                    onPressed: _ocupado ? null : _atualizar,
+                    onPressed: _ocupado
+                        ? null
+                        : () {
+                            if (loja && repo != null) {
+                              _executar(repo.atualizarDaLoja);
+                            } else {
+                              _atualizar();
+                            }
+                          },
                     child: const Text('Atualizar acesso'),
                   ),
                 ];

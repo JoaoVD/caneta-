@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val chaves = Properties()
+val arquivoChaves = rootProject.file("key.properties")
+if (arquivoChaves.isFile) {
+    arquivoChaves.inputStream().use { chaves.load(it) }
 }
 
 android {
@@ -21,7 +29,7 @@ android {
         applicationId = "br.com.canetaplus.caneta_plus"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -31,11 +39,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (arquivoChaves.isFile) {
+            create("release") {
+                keyAlias = chaves.getProperty("keyAlias")
+                keyPassword = chaves.getProperty("keyPassword")
+                storeFile = rootProject.file(chaves.getProperty("storeFile"))
+                storePassword = chaves.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 }
@@ -48,6 +65,12 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
+    doFirst {
+        check(arquivoChaves.isFile) { "Configure android/key.properties para assinar a versão de lançamento." }
+    }
 }
 
 dependencies {
