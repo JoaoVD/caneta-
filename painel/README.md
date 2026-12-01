@@ -17,3 +17,9 @@ Painel gratuito para médicos verificados e seus pacientes vinculados.
 O agendador chama `GET /api/alertas` às 08h em São Paulo (11h UTC na configuração da Vercel). São necessários um remetente com domínio verificado no Resend e as quatro variáveis de servidor descritas em `.env.example`. O agendador envia `Authorization: Bearer <CRON_SECRET>`. O e-mail direciona ao painel e inclui somente texto genérico. O app atualiza a data de retorno ao abrir a conta, voltar ao primeiro plano ou recuperar conexão.
 
 Antes de ativar o agendador em produção, teste com destinatários controlados e valide os limites de geração de alertas com o profissional responsável.
+
+## Relatórios
+
+Os relatórios diário e mensal estão na ficha do paciente com Premium ativo. Cada consulta e download passa pela mesma validação do Supabase e gera registro de acesso. Proteína e treino aparecem quando o paciente autorizou esse compartilhamento em **Perfil › Meus médicos**. A revogação remove esses dados dos próximos acessos. Os PDFs são gerados sob demanda e entregues sem cache.
+
+`npm test` verifica seleção de período, apresentação do resumo e geração do PDF.

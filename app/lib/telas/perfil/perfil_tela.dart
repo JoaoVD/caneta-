@@ -1,3 +1,4 @@
+import 'package:caneta_plus/dados/repositorios/relatorios_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/telas/comum/barra_navegacao.dart';
 import 'package:caneta_plus/tema/tokens.dart';
@@ -131,6 +132,14 @@ class _PerfilTelaState extends ConsumerState<PerfilTela> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/medicos'),
             ),
+            if (ref.watch(relatoriosRepositorioProvider) != null)
+              ListTile(
+                minTileHeight: 56,
+                leading: const Icon(Icons.summarize_outlined),
+                title: const Text('Relatórios'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/relatorios'),
+              ),
             const Divider(),
             ListTile(
               minTileHeight: 56,

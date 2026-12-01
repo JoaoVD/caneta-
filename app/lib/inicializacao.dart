@@ -1,3 +1,5 @@
+import 'package:caneta_plus/dados/repositorios/relatorios_repositorio.dart';
+
 import 'dart:async';
 import 'dart:developer' as dev;
 
@@ -263,6 +265,9 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
     historicoRemotoProvider.overrideWithValue(HistoricoRemotoSupabase(cliente)),
     lerNomePerfilProvider.overrideWithValue(lerNomePerfilSupabase(cliente)),
     lerRotinaProvider.overrideWithValue(lerRotinaSupabase(cliente)),
+    relatoriosRepositorioProvider.overrideWithValue(
+      RelatoriosRepositorio(cliente),
+    ),
     aposRegistroProvider.overrideWith(
       (ref) =>
           () => ref.read(gatilhosSyncProvider).aposRegistro(),
