@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Caneta+ — Hoje</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+button{font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer}
+.card{background:#FFFFFF;border:1px solid #E1ECEA;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.ov{font-size:12px;line-height:16px;font-weight:600;letter-spacing:1px;color:#4B5F5C;margin:0}
+.bar{height:8px;border-radius:999px;background:#E1ECEA;overflow:hidden}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;min-height:44px;text-decoration:none;font-size:11px;font-weight:600;color:#4B5F5C}
+</style>
+</helmet>
+<div style="width:390px;height:844px;background:#F4F9F8;font-family:'Plus Jakarta Sans',sans-serif;color:#0F1F1D;display:flex;flex-direction:column;overflow:hidden">
+<div style="padding:28px 16px 12px;display:flex;justify-content:space-between;align-items:flex-start">
+<div style="display:flex;flex-direction:column;gap:2px">
+<span style="font-size:13px;line-height:18px;font-weight:500;color:#4B5F5C">terça, 1 de dezembro · semana 6</span>
+<h1 style="margin:0;font-size:26px;line-height:32px;font-weight:800;letter-spacing:-0.5px">Oi, Marina</h1>
+</div>
+<div style="display:flex;align-items:center;gap:4px;font-size:20px;font-weight:800">C<span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#FF5A47;font-size:16px;line-height:1">+</span></div>
+</div>
+
+<div style="flex:1;padding:0 16px 12px;display:flex;flex-direction:column;gap:12px">
+<div class="card" style="background:#0F766E;border:0;color:#FFFFFF;flex-direction:row;align-items:center;justify-content:space-between">
+<div style="display:flex;flex-direction:column;gap:4px">
+<p class="ov" style="color:#CDEBE6">PRÓXIMA APLICAÇÃO</p>
+<span style="font-size:19px;line-height:26px;font-weight:700">Quinta, 20h</span>
+<span style="font-size:13px;line-height:18px;color:#E3F2EF">Sugestão de local: coxa esquerda</span>
+</div>
+<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="#0B5550"/><g transform="rotate(-45 22 22)"><rect x="10" y="18" width="20" height="8" rx="4" fill="#FFFFFF"/><rect x="29" y="19" width="5" height="6" rx="2" fill="#FF5A47"/></g></svg>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<div class="card">
+<p class="ov">ÁGUA</p>
+<span style="font-size:19px;line-height:26px;font-weight:700">1,2 <span style="font-size:13px;font-weight:500;color:#4B5F5C">de 2,6 L</span></span>
+<div class="bar"><div style="width:46%;height:100%;background:#0F766E"></div></div>
+<button style="border:0;background:#E3F2EF;color:#0B5550;font-size:13px;font-weight:700;border-radius:999px;min-height:40px">+ 250 ml</button>
+</div>
+<div class="card">
+<p class="ov">PROTEÍNA</p>
+<span style="font-size:19px;line-height:26px;font-weight:700">48 <span style="font-size:13px;font-weight:500;color:#4B5F5C">de 95 g</span></span>
+<div class="bar"><div style="width:50%;height:100%;background:#FF5A47"></div></div>
+<button style="border:0;background:#E3F2EF;color:#0B5550;font-size:13px;font-weight:700;border-radius:999px;min-height:40px">Registrar</button>
+</div>
+</div>
+
+<div class="card">
+<p class="ov">ALMOÇO SUGERIDO · 32 G DE PROTEÍNA</p>
+<span style="font-size:15px;line-height:22px;font-weight:600">Frango grelhado, arroz, feijão e salada de folhas</span>
+<div style="display:flex;gap:8px">
+<button style="border:0;background:#0F766E;color:#FFFFFF;font-size:13px;font-weight:700;padding:0 18px;border-radius:999px;min-height:40px">Comi</button>
+<button style="border:1px solid #C7DAD6;background:#FFFFFF;color:#0F1F1D;font-size:13px;font-weight:700;padding:0 18px;border-radius:999px;min-height:40px">Comi outra coisa</button>
+</div>
+</div>
+
+<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between">
+<div style="display:flex;flex-direction:column;gap:2px">
+<span style="font-size:15px;line-height:22px;font-weight:600">Treino A · Casa</span>
+<span style="font-size:13px;line-height:18px;color:#4B5F5C">30 min · 6 exercícios de força</span>
+</div>
+<button style="border:0;background:#FF5A47;color:#0F1F1D;font-size:14px;font-weight:700;padding:0 20px;border-radius:999px;min-height:44px">Começar</button>
+</div>
+
+<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between">
+<div style="display:flex;flex-direction:column;gap:2px">
+<span style="font-size:15px;line-height:22px;font-weight:600">Como você está hoje?</span>
+<span style="font-size:13px;line-height:18px;color:#4B5F5C">Registre sintomas em 10 segundos</span>
+</div>
+<button aria-label="Registrar sintomas" style="border:1px solid #C7DAD6;background:#FFFFFF;width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+</div>
+
+<nav class="nav" style="display:flex;justify-content:space-around;padding:8px 8px 20px;background:#FFFFFF;border-top:1px solid #E1ECEA">
+<a href="Main.dc.html" style="color:#0F766E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Hoje</a>
+<a href="Caneta.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="14" height="6" rx="3" transform="rotate(-45 12 12)"/><path d="M17 4l3 3"/></svg>Caneta</a>
+<a href="Comer.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8"/></svg>Comer</a>
+<a href="Treino.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg>Treino</a>
+<a href="Assinatura.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Perfil</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
