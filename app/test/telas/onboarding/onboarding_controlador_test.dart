@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
-import 'package:caneta_plus/notificacoes/lembretes.dart';
 import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/dominio/onboarding.dart';
@@ -300,7 +299,7 @@ void main() {
       final n = amb.notificacoes;
       expect(n.chamadas.where((x) => x == 'pedirPermissao'), hasLength(1));
       // Tratamento de quinta, 20h; hoje é segunda, 30/11.
-      final aplicacao = n.ativos[IdsLembrete.aplicacao]!;
+      final aplicacao = n.aplicacoes.first;
       expect(aplicacao.quando.weekday, DateTime.thursday);
       expect((aplicacao.quando.hour, aplicacao.quando.day), (20, 3));
     });

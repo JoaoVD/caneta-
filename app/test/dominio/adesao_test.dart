@@ -124,6 +124,19 @@ void main() {
       );
     });
 
+    test('antes do dia previsto (até 1 dia antes, que vale para a semana): '
+        'no horário', () {
+      // Quarta, 25/11, para a quinta 26/11.
+      expect(
+        pontualidade(t, DateTime(2026, 11, 25, 9)),
+        Pontualidade.noHorario,
+      );
+      expect(
+        pontualidade(t, DateTime(2026, 11, 25, 23, 30)),
+        Pontualidade.noHorario,
+      );
+    });
+
     test('atrasada: outro dia', () {
       expect(pontualidade(t, DateTime(2026, 11, 27, 9)), Pontualidade.atrasada);
     });
@@ -131,6 +144,8 @@ void main() {
     test('diária usa o horário do próprio dia', () {
       final d = _diaria();
       expect(pontualidade(d, DateTime(2026, 11, 3, 9)), Pontualidade.noHorario);
+      // Mais cedo no mesmo dia (7h para as 8h).
+      expect(pontualidade(d, DateTime(2026, 11, 3, 7)), Pontualidade.noHorario);
       expect(pontualidade(d, DateTime(2026, 11, 3, 11)), Pontualidade.noDia);
     });
 

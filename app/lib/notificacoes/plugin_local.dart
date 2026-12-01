@@ -44,9 +44,8 @@ class PluginNotificacoesLocal implements PluginNotificacoes {
     int id,
     String titulo,
     String? corpo,
-    tz.TZDateTime quando, {
-    Repeticao repetir = Repeticao.nenhuma,
-  }) async {
+    tz.TZDateTime quando,
+  ) async {
     await _iniciar();
     await _plugin.zonedSchedule(
       id: id,
@@ -55,11 +54,6 @@ class PluginNotificacoesLocal implements PluginNotificacoes {
       scheduledDate: quando,
       notificationDetails: _detalhes,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: switch (repetir) {
-        Repeticao.nenhuma => null,
-        Repeticao.diaria => DateTimeComponents.time,
-        Repeticao.semanal => DateTimeComponents.dayOfWeekAndTime,
-      },
     );
   }
 

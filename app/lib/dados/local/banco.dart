@@ -306,10 +306,13 @@ class BancoLocal extends _$BancoLocal {
 
   // ---- Leitura (para sincronizador e telas) ----
 
-  /// Aplicações do paciente atual, mais recente primeiro (atualiza sozinho).
-  Stream<List<Aplicacao>> observarAplicacoes() =>
+  // Observadores: do [paciente] dado (ou do atual), mais recente primeiro;
+  // atualizam sozinhos.
+
+  /// Aplicações, mais recente primeiro.
+  Stream<List<Aplicacao>> observarAplicacoes({String? paciente}) =>
       (select(aplicacoes)
-            ..where((t) => t.pacienteId.equals(_pacienteAtual()))
+            ..where((t) => t.pacienteId.equals(paciente ?? _pacienteAtual()))
             ..orderBy([(t) => OrderingTerm.desc(t.aplicadaEm)]))
           .watch();
 
@@ -322,23 +325,23 @@ class BancoLocal extends _$BancoLocal {
           .getSingleOrNull();
 
   /// Sintomas do paciente atual, dia mais recente primeiro.
-  Stream<List<Sintoma>> observarSintomas() =>
+  Stream<List<Sintoma>> observarSintomas({String? paciente}) =>
       (select(sintomas)
-            ..where((t) => t.pacienteId.equals(_pacienteAtual()))
+            ..where((t) => t.pacienteId.equals(paciente ?? _pacienteAtual()))
             ..orderBy([(t) => OrderingTerm.desc(t.dia)]))
           .watch();
 
   /// Pesos do paciente atual, mais recente primeiro.
-  Stream<List<Peso>> observarPesos() =>
+  Stream<List<Peso>> observarPesos({String? paciente}) =>
       (select(pesos)
-            ..where((t) => t.pacienteId.equals(_pacienteAtual()))
+            ..where((t) => t.pacienteId.equals(paciente ?? _pacienteAtual()))
             ..orderBy([(t) => OrderingTerm.desc(t.medidoEm)]))
           .watch();
 
   /// Água do paciente atual, mais recente primeiro.
-  Stream<List<RegistroAgua>> observarAgua() =>
+  Stream<List<RegistroAgua>> observarAgua({String? paciente}) =>
       (select(agua)
-            ..where((t) => t.pacienteId.equals(_pacienteAtual()))
+            ..where((t) => t.pacienteId.equals(paciente ?? _pacienteAtual()))
             ..orderBy([(t) => OrderingTerm.desc(t.registradoEm)]))
           .watch();
 

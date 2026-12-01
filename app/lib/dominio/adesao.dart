@@ -88,18 +88,25 @@ enum Pontualidade {
 /// Margem de "No horário" depois do horário previsto.
 const margemNoHorario = Duration(hours: 2);
 
-/// Compara [aplicadaEm] com a aplicação prevista mais recente no mesmo dia ou
-/// antes: até 2h depois (ou antes, no mesmo dia) é "No horário"; mais tarde no
-/// mesmo dia, "No dia"; em outro dia, "Atrasada".
+/// Compara [aplicadaEm] com a aplicação prevista a que ela vale (a mesma
+/// janela de [cobre]: semanal, de 1 dia antes até a véspera da semana
+/// seguinte; diária, o próprio dia). Antes do horário (inclusive no dia
+/// anterior) ou até 2h depois é "No horário"; mais tarde no mesmo dia, "No
+/// dia"; depois, "Atrasada".
 Pontualidade pontualidade(Tratamento t, DateTime aplicadaEm) {
   final local = aplicadaEm.toLocal();
   var dia = soData(local);
   if (t.frequencia == Frequencia.semanal) {
-    dia = _somarDias(dia, -((diaSemanaBanco(dia) - t.diaSemana! + 7) % 7));
+    // Prevista mais recente com data <= dia + 1: é a que esta aplicação cobre.
+    final limite = _somarDias(dia, 1);
+    dia = _somarDias(
+      limite,
+      -((diaSemanaBanco(limite) - t.diaSemana! + 7) % 7),
+    );
   }
   final prevista = _noHorario(dia, t.horario);
-  if (!mesmoDia(prevista, local)) return Pontualidade.atrasada;
-  return local.isAfter(prevista.add(margemNoHorario))
-      ? Pontualidade.noDia
-      : Pontualidade.noHorario;
+  if (!local.isAfter(prevista.add(margemNoHorario))) {
+    return Pontualidade.noHorario;
+  }
+  return mesmoDia(prevista, local) ? Pontualidade.noDia : Pontualidade.atrasada;
 }

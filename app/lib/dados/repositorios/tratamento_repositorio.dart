@@ -4,6 +4,7 @@ import 'dart:developer' as dev;
 
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/providers.dart';
+import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/dominio/onboarding.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -113,8 +114,9 @@ final lerTratamentoAtivoProvider = Provider<LerTratamentoAtivo>(
 );
 
 /// Tratamento ativo do paciente logado, do cache local (null se não há).
+/// Refeito a cada troca de conta ([pacienteIdAtualProvider]).
 final tratamentoAtivoProvider = StreamProvider<Tratamento?>((ref) {
-  final id = ref.watch(usuarioAtualProvider)();
+  final id = ref.watch(pacienteIdAtualProvider);
   if (id == null) return Stream.value(null);
   return ref.watch(tratamentoLocalProvider).observar(id);
 });

@@ -1,8 +1,9 @@
+import 'package:caneta_plus/app.dart';
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/providers.dart';
+import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
-import 'package:caneta_plus/notificacoes/lembretes.dart';
 import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
 import 'package:caneta_plus/telas/caneta/caneta_tela.dart';
 import 'package:caneta_plus/tema/tema.dart';
@@ -12,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:timezone/data/latest.dart' as tzdados;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../dados/repositorios/conta_falsa.dart';
 import '../../notificacoes/plugin_falso.dart';
 
 /// Quinta, 03/12/2026, 21h: a aplicação de hoje (20h) ainda não foi feita.
@@ -77,6 +79,9 @@ Future<void> _abrir(
       overrides: [
         bancoLocalProvider.overrideWithValue(amb.banco),
         usuarioAtualProvider.overrideWithValue(() => 'u1'),
+        contaRepositorioProvider.overrideWithValue(
+          ContaFalsa(EstadoConta.pronto),
+        ),
         relogioProvider.overrideWithValue(() => _agora),
         aposRegistroProvider.overrideWithValue(() => amb.avisos++),
         pluginNotificacoesProvider.overrideWithValue(amb.plugin),
@@ -86,9 +91,14 @@ Future<void> _abrir(
       ],
       child: MaterialApp(
         theme: temaCanetaPlus(usarGoogleFonts: false),
+        locale: idiomaApp,
+        supportedLocales: const [idiomaApp],
+        localizationsDelegates: traducoesApp,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(escala)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(escala),
+            alwaysUse24HourFormat: true,
+          ),
           child: child!,
         ),
         home: const CanetaTela(),
@@ -208,7 +218,7 @@ void main() {
     expect(fila, hasLength(6));
     expect(amb.avisos, 1);
     expect(amb.plugin.chamadas, contains('cancelarTodos'));
-    expect(amb.plugin.ativos.containsKey(IdsLembrete.aplicacao), isTrue);
+    expect(amb.plugin.aplicacoes.first.quando.day, 10);
   });
 
   _teste('tocar num local da grade abre a folha com ele escolhido', (
@@ -222,6 +232,27 @@ void main() {
       find.widgetWithText(ChoiceChip, 'Braço dir.'),
     );
     expect(chip.selected, isTrue);
+  });
+
+  _teste('folha: os seletores de data e hora abrem em português', (
+    tester,
+  ) async {
+    await tester.runAsync(amb.preparar);
+    await _abrir(tester, amb);
+    await tester.tap(find.text('Registrar aplicação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Qui, 3 dez'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cancelar'), findsOneWidget);
+    expect(find.textContaining('dezembro'), findsWidgets);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('21h00'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cancelar'), findsOneWidget);
+    expect(find.text('PM'), findsNothing);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
   });
 
   _teste('dose apagada não registra', (tester) async {

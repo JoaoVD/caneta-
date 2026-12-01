@@ -2,6 +2,7 @@ import 'dart:developer' as dev;
 
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/providers.dart';
+import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -93,14 +94,18 @@ class RegistrosRepositorio {
     _aposRegistro();
   }
 
-  /// Mais recente primeiro.
-  Stream<List<Aplicacao>> aplicacoes() => _banco.observarAplicacoes();
+  /// Mais recente primeiro; do [paciente] dado ou do atual.
+  Stream<List<Aplicacao>> aplicacoes({String? paciente}) =>
+      _banco.observarAplicacoes(paciente: paciente);
 
-  Stream<List<Sintoma>> sintomas() => _banco.observarSintomas();
+  Stream<List<Sintoma>> sintomas({String? paciente}) =>
+      _banco.observarSintomas(paciente: paciente);
 
-  Stream<List<Peso>> pesos() => _banco.observarPesos();
+  Stream<List<Peso>> pesos({String? paciente}) =>
+      _banco.observarPesos(paciente: paciente);
 
-  Stream<List<RegistroAgua>> agua() => _banco.observarAgua();
+  Stream<List<RegistroAgua>> agua({String? paciente}) =>
+      _banco.observarAgua(paciente: paciente);
 }
 
 final registrosRepositorioProvider = Provider<RegistrosRepositorio>(
@@ -112,7 +117,9 @@ final registrosRepositorioProvider = Provider<RegistrosRepositorio>(
 );
 
 /// Histórico de aplicações do paciente logado, mais recente primeiro.
+/// Refeito a cada troca de conta ([pacienteIdAtualProvider]).
 final aplicacoesProvider = StreamProvider<List<Aplicacao>>((ref) {
-  ref.watch(usuarioAtualProvider)();
-  return ref.watch(registrosRepositorioProvider).aplicacoes();
+  final id = ref.watch(pacienteIdAtualProvider);
+  if (id == null) return Stream.value(const []);
+  return ref.watch(registrosRepositorioProvider).aplicacoes(paciente: id);
 });

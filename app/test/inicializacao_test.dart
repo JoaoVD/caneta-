@@ -3,7 +3,6 @@ import 'dart:ui' show AppLifecycleState;
 
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
-import 'package:caneta_plus/notificacoes/lembretes.dart';
 import 'package:caneta_plus/inicializacao.dart';
 import 'package:caneta_plus/telas/onboarding/onboarding_controlador.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -103,7 +102,7 @@ void main() {
       await emitir(EstadoConta.pronto);
       await _fluxo();
       expect((await TratamentoLocal(amb.banco).ler('u1'))?.diaSemana, 6);
-      final a = amb.notificacoes.ativos[IdsLembrete.aplicacao]!;
+      final a = amb.notificacoes.aplicacoes.first;
       expect((a.quando.weekday, a.quando.hour), (DateTime.saturday, 9));
     });
 
@@ -114,7 +113,7 @@ void main() {
       c.read(lembretesDaContaProvider);
       await emitir(EstadoConta.pronto);
       await _fluxo();
-      final a = amb.notificacoes.ativos[IdsLembrete.aplicacao]!;
+      final a = amb.notificacoes.aplicacoes.first;
       expect(a.quando.weekday, DateTime.thursday);
     });
 

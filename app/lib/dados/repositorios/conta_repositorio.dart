@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:caneta_plus/dados/local/banco.dart';
+import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dados/repositorios/avaliador_conta.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -215,3 +216,12 @@ final estadoContaProvider = StreamProvider<EstadoConta>(
 final falhaCarregamentoProvider = StreamProvider<bool>(
   (ref) => ref.watch(contaRepositorioProvider).falhaAoCarregar(),
 );
+
+/// Id do paciente logado, recalculado a cada mudança de conta (login, saída,
+/// troca). Providers com dados de um paciente dependem deste, e não de
+/// [usuarioAtualProvider] (uma função que nunca muda), para não mostrar dados
+/// da conta anterior.
+final pacienteIdAtualProvider = Provider<String?>((ref) {
+  ref.watch(estadoContaProvider);
+  return ref.watch(usuarioAtualProvider)();
+});
