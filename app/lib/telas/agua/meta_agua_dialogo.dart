@@ -1,6 +1,6 @@
 import 'package:caneta_plus/dominio/formatos.dart';
 import 'package:caneta_plus/dominio/meta_agua.dart';
-import 'package:caneta_plus/telas/agua/agua_tela.dart';
+import 'package:caneta_plus/telas/agua/textos_agua.dart';
 import 'package:caneta_plus/tema/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 

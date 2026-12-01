@@ -3,7 +3,9 @@ import 'dart:ui' show AppLifecycleState;
 
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/conteudo_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
+import 'package:caneta_plus/dados/conexao.dart';
 import 'package:caneta_plus/inicializacao.dart';
 import 'package:caneta_plus/telas/onboarding/onboarding_controlador.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -22,8 +24,12 @@ void main() {
   late int rodadas;
   late ProviderContainer c;
   late ConteudoRemotoFalso conteudo;
+  var leiturasPerfil = 0;
+  Object? erroPerfil;
 
   setUp(() {
+    leiturasPerfil = 0;
+    erroPerfil = null;
     conteudo = ConteudoRemotoFalso();
     amb = AmbienteOnboarding();
     conexao = StreamController.broadcast();
@@ -36,6 +42,11 @@ void main() {
         cicloDeVidaProvider.overrideWithValue(ciclo.stream),
         rodadaSyncProvider.overrideWithValue(() async => rodadas++),
         conteudoRemotoProvider.overrideWithValue(conteudo),
+        lerNomePerfilProvider.overrideWithValue(() async {
+          leiturasPerfil++;
+          if (erroPerfil != null) throw erroPerfil!;
+          return 'Marina Souza';
+        }),
       ],
     );
   });
@@ -165,6 +176,35 @@ void main() {
       expect(conteudo.chamadas, 2);
       final repo = c.read(conteudoRepositorioProvider);
       expect(await repo.sinaisAlarmeSalvos(), hasLength(3));
+    });
+  });
+
+  group('perfil (nome da saudação)', () {
+    test('ao entrar na conta, guarda o nome do servidor', () async {
+      c.read(perfilDaContaProvider);
+      await emitir(EstadoConta.pronto);
+      await _fluxo();
+      expect(leiturasPerfil, 1);
+      final id = c.read(pacienteIdAtualProvider)!;
+      expect(
+        await c.read(perfilLocalProvider).observarNome(id).first,
+        'Marina Souza',
+      );
+    });
+
+    test('deslogado: não busca', () async {
+      c.read(perfilDaContaProvider);
+      await emitir(EstadoConta.deslogado);
+      await _fluxo();
+      expect(leiturasPerfil, 0);
+    });
+
+    test('offline: não lança', () async {
+      erroPerfil = Exception('offline');
+      c.read(perfilDaContaProvider);
+      await emitir(EstadoConta.pronto);
+      await _fluxo();
+      expect(leiturasPerfil, 1);
     });
   });
 }

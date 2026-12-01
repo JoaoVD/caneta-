@@ -99,3 +99,19 @@ String formatarDiaMes(DateTime d) {
 /// "92 cm" ou "92,5 cm".
 String formatarCm(double cm) =>
     '${cm.toString().replaceAll(RegExp(r'\.0$'), '').replaceAll('.', ',')} cm';
+
+/// Litros com até duas casas, sem zeros à direita: 1200 → "1,2",
+/// 1250 → "1,25", 1000 → "1".
+String formatarLitros(int ml) {
+  final centesimos = (ml / 10).round();
+  final inteiro = centesimos ~/ 100;
+  final resto = (centesimos % 100).toString().padLeft(2, '0');
+  final decimais = resto.replaceAll(RegExp(r'0+$'), '');
+  return decimais.isEmpty ? '$inteiro' : '$inteiro,$decimais';
+}
+
+/// Primeira palavra de [nome] (null se não há nome).
+String? primeiroNome(String? nome) {
+  final partes = (nome ?? '').trim().split(RegExp(r'\s+'));
+  return partes.first.isEmpty ? null : partes.first;
+}

@@ -24,3 +24,22 @@ bool eMaiorDeIdade(DateTime nascimento, DateTime hoje) {
   final limite = DateTime(ano, hoje.month, dia);
   return !soData(nascimento).isAfter(limite);
 }
+
+/// Dias de calendário locais de [desde] até [hoje] (0 = mesmo dia).
+int diasDesde(DateTime desde, DateTime hoje) {
+  final a = soData(desde);
+  final b = soData(hoje);
+  // Em UTC, para mudanças de horário não encurtarem um dia.
+  return DateTime.utc(
+    b.year,
+    b.month,
+    b.day,
+  ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
+}
+
+/// Semana do tratamento em [hoje]: 1 no dia do [inicio] e nos 6 seguintes.
+/// `null` antes do início.
+int? semanaDoTratamento(DateTime inicio, DateTime hoje) {
+  final dias = diasDesde(inicio, hoje);
+  return dias < 0 ? null : dias ~/ 7 + 1;
+}

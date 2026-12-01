@@ -261,6 +261,12 @@ class BancoLocal extends _$BancoLocal {
             ..orderBy([(f) => OrderingTerm.asc(f.id)]))
           .get();
 
+  /// Quantos itens de [paciente] esperam envio, a cada mudança da fila.
+  Stream<int> observarContagemFila({required String paciente}) =>
+      (select(fila)..where((f) => f.pacienteId.equals(paciente))).watch().map(
+        (itens) => itens.length,
+      );
+
   Future<int> contarFila({String? paciente}) async =>
       (await filaOrdenada(paciente: paciente)).length;
 

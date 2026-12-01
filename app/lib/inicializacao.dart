@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:developer' as dev;
 
+import 'package:caneta_plus/dados/conexao.dart';
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/conteudo_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
+import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dados/sync/gatilhos.dart';
 import 'package:caneta_plus/dados/sync/remoto.dart';
@@ -13,16 +15,10 @@ import 'package:caneta_plus/dados/sync/sincronizador.dart';
 import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
 import 'package:caneta_plus/notificacoes/plugin_local.dart';
 import 'package:caneta_plus/telas/onboarding/onboarding_controlador.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
-/// Mudanças de conexão (testes injetam um stream).
-final conectividadeProvider = Provider<Stream<List<ConnectivityResult>>>(
-  (ref) => Connectivity().onConnectivityChanged,
-);
 
 /// Ciclo de vida do app (abrir, voltar do segundo plano).
 final cicloDeVidaProvider = Provider<Stream<AppLifecycleState>>((ref) {
@@ -124,6 +120,27 @@ final conteudoDaContaProvider = Provider<void>((ref) {
   }, fireImmediately: true);
 });
 
+/// Nome do perfil (saudação da tela Hoje): ao entrar na conta (ou abrir o
+/// app já logado), lê `perfis` uma vez e guarda no aparelho. Sem internet,
+/// fica o guardado (ou nenhum); nunca lança erro.
+final perfilDaContaProvider = Provider<void>((ref) {
+  ref.listen<EstadoConta?>(estadoContaProvider.select((e) => e.value), (
+    antes,
+    agora,
+  ) {
+    final logado = agora != null && agora != EstadoConta.deslogado;
+    final estavaLogado = antes != null && antes != EstadoConta.deslogado;
+    final id = ref.read(usuarioAtualProvider)();
+    if (logado && !estavaLogado && id != null) {
+      unawaited(
+        ref
+            .read(perfilLocalProvider)
+            .atualizar(id, () => ref.read(lerNomePerfilProvider)()),
+      );
+    }
+  }, fireImmediately: true);
+});
+
 /// Monta o container do app: um [BancoLocal], um [Sincronizador] e a conta
 /// no Supabase, com a sincronização ligada.
 ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
@@ -155,6 +172,7 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
       lerTratamentoAtivoSupabase(cliente),
     ),
     conteudoRemotoProvider.overrideWithValue(ConteudoRemotoSupabase(cliente)),
+    lerNomePerfilProvider.overrideWithValue(lerNomePerfilSupabase(cliente)),
     aposRegistroProvider.overrideWith(
       (ref) =>
           () => ref.read(gatilhosSyncProvider).aposRegistro(),
@@ -164,5 +182,6 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
   container.read(gatilhosSyncProvider);
   container.read(lembretesDaContaProvider);
   container.read(conteudoDaContaProvider);
+  container.read(perfilDaContaProvider);
   return container;
 }

@@ -120,6 +120,18 @@ Tom neutro: nenhuma comemoração, nenhum "você perdeu X kg", nenhuma cor de "b
 - "Ajustar meta" · "Usar meta sugerida".
 - Diálogo: "Meta de água" · "Diminuir 250 ml" / "Aumentar 250 ml" (dicas dos botões) · "Entre 500 e 6.000 ml." · "Cancelar" · "Salvar".
 
+## Hoje (`telas/hoje/`) — tela aprovada "Main", sem proteína, almoço e treino
+
+Textos aprovados usados como estão: "PRÓXIMA APLICAÇÃO", "Sugestão de local: <local>", "ÁGUA", "+ 250 ml", "Como você está hoje?", "Registre sintomas em 10 segundos", "Registrar sintomas" (rótulo acessível do botão +), "Oi, <primeiro nome>", "<dia>, <data> · semana N". Fora da tela aprovada:
+
+- Saudação sem nome guardado: "Oi!".
+- Data antes do início do tratamento: só "terça, 1 de dezembro" (sem "· semana N").
+- Aplicação atrasada: "Aplicação atrasada" · "Prevista para quinta, 20h" · botão "Registrar agora" (abre o mesmo registro da Caneta; não convida a aplicar de novo).
+- Água em litros como no mock, com até duas casas: "1,25 de 1,5 L" (o mock só mostra uma casa: "1,2 de 2,6 L"). Rótulo acessível do cartão: "Água: 1,25 de 1,5 L"; do botão: "Adicionar 250 ml". Mesmo "250 ml registrados." / "Desfazer" da tela Água.
+- Lembrete semanal de peso (7+ dias desde o último, ou nenhum): "Peso da semana" · "Registre seu peso. Uma vez por semana basta."
+- Aviso offline (fila pendente e sem conexão): "Sem conexão — seus registros serão enviados depois" (ícone de nuvem riscada, sem cor de alerta).
+- Sem tratamento guardado no aparelho: o mesmo texto da Caneta ("Seu tratamento ainda não foi carregado neste aparelho. …").
+
 ## Outros
 
 - Rótulo acessível do ícone da marca: "Ícone Caneta+".

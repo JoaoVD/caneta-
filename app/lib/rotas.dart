@@ -9,6 +9,7 @@ import 'telas/agua/agua_tela.dart';
 import 'telas/boas_vindas/boas_vindas_tela.dart';
 import 'telas/conta/criar_conta_tela.dart';
 import 'telas/conta/entrar_tela.dart';
+import 'telas/hoje/hoje_tela.dart';
 import 'telas/onboarding/onboarding_controlador.dart';
 import 'telas/onboarding/onboarding_tela.dart';
 import 'telas/peso/peso_tela.dart';
@@ -117,7 +118,7 @@ GoRouter rotas(Ref ref) {
         path: '/onboarding/:passo',
         builder: (context, estado) => const OnboardingTela(),
       ),
-      _rota('/hoje', 'Hoje'),
+      GoRoute(path: '/hoje', builder: (context, estado) => const HojeTela()),
       GoRoute(
         path: '/caneta',
         builder: (context, estado) => const CanetaTela(),
