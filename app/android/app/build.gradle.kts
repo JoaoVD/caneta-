@@ -14,7 +14,8 @@ if (arquivoChaves.isFile) {
 
 android {
     namespace = "br.com.canetaplus.caneta_plus"
-    compileSdk = flutter.compileSdkVersion
+    // O flutter_local_notifications exige a API 37 para compilar.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
