@@ -17,6 +17,13 @@ GRUPOS = {"empurrar", "puxar", "pernas", "quadril", "tronco", "panturrilha"}
 CODIGO = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 IMAGEM = re.compile(r"images/flat/[a-z0-9-]+\.webp\Z")
 CASA = {"dumbbell", "resistance_band", "loop_band"}
+APOIO_ESPECIALIZADO = re.compile(
+    r"\b(?:bench|cable|machine|pull[- ]up bar|dip bars?|dip station|stability ball|"
+    r"suspension trainer|power rack|parallettes|rings|plyo box|captain.s chair|elevated surface)\b", re.IGNORECASE,
+)
+FORA_DO_LOTE = re.compile(
+    r"\b(?:neck|chin tuck|throw|slam|swing|jump|hop|turkish get[- ]?up)\b", re.IGNORECASE,
+)
 ORIGEM = ("fonte", "id", "nome_origem", "imagens_origem", "local_proposto", "nivel_origem")
 EDITORIAL = ("nome_pt_br", "descricao_pt_br", "grupo", "locais", "niveis", "contraindicacoes",
              "series", "repeticoes", "descanso_s", "alternativa_codigo", "ilustracao_url")
@@ -24,6 +31,12 @@ EDITORIAL = ("nome_pt_br", "descricao_pt_br", "grupo", "locais", "niveis", "cont
 
 def categoria(item):
     equipamento = item.get("equipment")
+    nome = item.get("name_en", "")
+    if FORA_DO_LOTE.search(nome):
+        return None
+    uso = " ".join((nome, item["id"].replace("-", " "), *item.get("instructions_en", ())))
+    if APOIO_ESPECIALIZADO.search(uso):
+        return "academia"
     if not equipamento:
         return "casa_sem_equipamento" if item.get("is_bodyweight") else None
     return "casa_com_equipamento" if equipamento in CASA else "academia"

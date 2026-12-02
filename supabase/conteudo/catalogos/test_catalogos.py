@@ -67,6 +67,37 @@ class RepDBTest(unittest.TestCase):
         ids = {f["id"] for f in repdb.selecionar(fonte)}
         self.assertTrue({fonte[0]["id"], fonte[1]["id"]}.isdisjoint(ids))
 
+    def test_movimentos_com_apoio_especializado_saem_das_cotas_domesticas(self):
+        self.assertEqual(repdb.categoria({
+            "id": "bench-dips", "name_en": "Bench Dips", "is_bodyweight": True,
+        }), "academia")
+        self.assertEqual(repdb.categoria({
+            "id": "incline-push-up", "name_en": "Incline Push-Up", "is_bodyweight": True,
+            "instructions_en": ["Place your hands on a bench."],
+        }), "academia")
+        self.assertEqual(repdb.categoria({
+            "id": "dumbbell-bench-press", "equipment": "dumbbell",
+        }), "academia")
+        self.assertEqual(repdb.categoria({
+            "id": "captains-chair-knee-raise", "name_en": "Captain's Chair Knee Raise", "is_bodyweight": True,
+        }), "academia")
+        self.assertEqual(repdb.categoria({
+            "id": "wall-push-ups", "name_en": "Wall Push Ups", "is_bodyweight": True,
+        }), "casa_sem_equipamento")
+
+    def test_catalogo_inicial_exclui_movimentos_de_pescoco_e_arremessos(self):
+        fonte = self.fonte()
+        fonte.insert(0, {
+            **fonte[0], "id": "a-neck-flexion", "name_en": "Neck Flexion",
+        })
+        fonte.insert(0, {
+            **fonte[1], "id": "a-medicine-ball-side-throw", "name_en": "Medicine Ball Side Throw",
+            "is_bodyweight": False, "equipment": "medicine_ball",
+        })
+        ids = {f["id"] for f in repdb.selecionar(fonte)}
+        self.assertNotIn("a-neck-flexion", ids)
+        self.assertNotIn("a-medicine-ball-side-throw", ids)
+
     def test_converte_somente_ficha_editorial_completa_e_valida(self):
         fonte = self.fonte()
         primeira = repdb.selecionar(fonte)[0]

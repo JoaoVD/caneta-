@@ -22,7 +22,7 @@ python supabase/conteudo/catalogos/repdb.py selecionar /caminho/privado/exercise
 python supabase/conteudo/catalogos/repdb.py rascunhos /caminho/privado/exercises.json /caminho/privado/treinos-rascunho.sql
 ```
 
-A seleção é determinística. São 30 candidatos para casa sem equipamento, 35 para casa com equipamento e 35 para academia. O filtro usa exercícios de força, nível iniciante ou intermediário, equipagem e ilustrações estáticas do plano gratuito. O profissional revisa as tags e os movimentos, inclusive casos em que apoio, barra ou banco podem ser necessários apesar da classificação da fonte.
+A seleção é determinística. São 30 candidatos para casa sem equipamento, 35 para casa com equipamento e 35 para academia. O filtro usa exercícios de força, nível iniciante ou intermediário, equipagem e ilustrações estáticas do plano gratuito. Banco, barra fixa e outros apoios especializados encontrados no nome ou nas instruções direcionam a ficha para academia. A triagem inicial exclui exercícios de pescoço e movimentos explosivos identificados pelo nome. O profissional confirma a classificação aplicável e o equipamento antes de publicar.
 
 A primeira carga é opcional. Cria rascunhos sem URL de imagem, com marcadores de revisão. A ausência de imagem impede a publicação pelo painel. O CSV indica as imagens de origem para o revisor escolher uma ilustração correta. Valide a postura da ilustração e o movimento antes de hospedar uma cópia permitida. Hospede os WebP por arquivo em endpoint HTTPS acessível ao app, sem índice público de arquivos e sem expor o pacote original nem um endpoint que redistribua o catálogo.
 
