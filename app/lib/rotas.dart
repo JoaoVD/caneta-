@@ -1,4 +1,5 @@
 import 'telas/perfil/biblioteca_tela.dart';
+import 'telas/perfil/lembretes_tela.dart';
 import 'telas/perfil/privacidade_tela.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -125,6 +126,10 @@ GoRouter rotas(Ref ref) {
       GoRoute(
         path: '/perfil',
         builder: (context, estado) => const PerfilTela(),
+      ),
+      GoRoute(
+        path: '/perfil/lembretes',
+        builder: (_, _) => const LembretesTela(),
       ),
       GoRoute(
         path: '/perfil/privacidade',

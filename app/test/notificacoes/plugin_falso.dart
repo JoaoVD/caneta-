@@ -2,12 +2,19 @@ import 'package:caneta_plus/notificacoes/lembretes.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 class LembreteAgendado {
-  const LembreteAgendado(this.id, this.titulo, this.corpo, this.quando);
+  const LembreteAgendado(
+    this.id,
+    this.titulo,
+    this.corpo,
+    this.quando, {
+    this.repetirDiariamente = false,
+  });
 
   final int id;
   final String titulo;
   final String? corpo;
   final tz.TZDateTime quando;
+  final bool repetirDiariamente;
 }
 
 /// Plugin falso: registra cada chamada e mantém os lembretes ativos por id.
@@ -39,11 +46,18 @@ class PluginFalso implements PluginNotificacoes {
     int id,
     String titulo,
     String? corpo,
-    tz.TZDateTime quando,
-  ) async {
+    tz.TZDateTime quando, {
+    bool repetirDiariamente = false,
+  }) async {
     if (erro != null) throw erro!;
     chamadas.add('agendar:$id');
-    ativos[id] = LembreteAgendado(id, titulo, corpo, quando);
+    ativos[id] = LembreteAgendado(
+      id,
+      titulo,
+      corpo,
+      quando,
+      repetirDiariamente: repetirDiariamente,
+    );
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'package:caneta_plus/dados/local/banco.dart';
 import 'package:caneta_plus/dados/providers.dart';
+import 'package:caneta_plus/dados/repositorios/lembretes_habitos_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/retorno_local.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/notificacoes/lembretes.dart';
@@ -31,16 +32,17 @@ Future<void> _ultimoReagendamento = Future.value();
 
 /// Reagenda os lembretes com o tratamento guardado no aparelho, a última
 /// aplicação registrada e o próximo retorno guardado ([RetornoLocal]). Sem
-/// tratamento, mantém apenas lembretes de retorno. Um de cada vez, e tudo é lido já na vez dele:
+/// tratamento, mantém os lembretes de retorno e hábitos. Um de cada vez:
 /// um retorno gravado enquanto outro reagendamento roda nunca se perde.
 Future<void> reagendarComDadosDoAparelho({
   required Lembretes lembretes,
   required BancoLocal banco,
   required TratamentoLocal tratamentos,
   required String? pacienteId,
+  String? Function()? usuarioAtual,
 }) {
   final vez = _ultimoReagendamento.then(
-    (_) => _reagendar(lembretes, banco, tratamentos, pacienteId),
+    (_) => _reagendar(lembretes, banco, tratamentos, pacienteId, usuarioAtual),
   );
   _ultimoReagendamento = vez.then<void>((_) {}, onError: (Object _) {});
   return vez;
@@ -51,17 +53,27 @@ Future<void> _reagendar(
   BancoLocal banco,
   TratamentoLocal tratamentos,
   String? pacienteId,
+  String? Function()? usuarioAtual,
 ) async {
-  final t = pacienteId == null ? null : await tratamentos.ler(pacienteId);
   if (pacienteId == null) {
     await lembretes.cancelarTodos();
     return;
   }
+  final habitos = LembretesHabitosLocal(banco);
+  final preferencia = await habitos.ler(pacienteId);
+  final premiumAte = preferencia.refeicoes.ativo
+      ? await habitos.lerPremiumAte(pacienteId)
+      : null;
+  final tratamento = await tratamentos.ler(pacienteId);
   final ultima = await banco.ultimaAplicacao();
+  final retorno = await RetornoLocal(banco).ler(pacienteId);
+  if (usuarioAtual != null && usuarioAtual() != pacienteId) return;
   await lembretes.reagendar(
-    t,
+    tratamento,
     ultimaAplicacao: ultima?.aplicadaEm,
-    proximoRetorno: await RetornoLocal(banco).ler(pacienteId),
+    proximoRetorno: retorno,
+    habitos: preferencia,
+    premiumAte: premiumAte,
   );
 }
 
@@ -75,5 +87,18 @@ final reagendarLembretesProvider = Provider<Future<void> Function()>(
         banco: ref.read(bancoLocalProvider),
         tratamentos: ref.read(tratamentoLocalProvider),
         pacienteId: ref.read(usuarioAtualProvider)(),
+        usuarioAtual: ref.read(usuarioAtualProvider),
+      ),
+);
+
+/// Cancela na mesma fila para que um reagendamento iniciado antes da saída
+/// termine antes da limpeza dos lembretes da conta.
+final cancelarLembretesDaContaProvider = Provider<Future<void> Function()>(
+  (ref) =>
+      () => reagendarComDadosDoAparelho(
+        lembretes: ref.read(lembretesProvider),
+        banco: ref.read(bancoLocalProvider),
+        tratamentos: ref.read(tratamentoLocalProvider),
+        pacienteId: null,
       ),
 );
