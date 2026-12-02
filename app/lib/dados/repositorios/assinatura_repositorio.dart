@@ -79,6 +79,12 @@ class AssinaturaRepositorio {
     return (precos: precos, status: Map<String, dynamic>.from(status as Map));
   }
 
+  Future<DateTime?> validadePremium() async {
+    final status = await _cliente.rpc('meu_status_assinatura');
+    if (status is! Map) return null;
+    return DateTime.tryParse('${status['valida_ate']}');
+  }
+
   Future<void> testar() async => await _cliente.rpc('iniciar_teste_gratis');
 
   Future<Uri> checkout(String plano) async {

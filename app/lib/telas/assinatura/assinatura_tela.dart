@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../dados/repositorios/assinatura_repositorio.dart';
+import '../../dados/repositorios/lembretes_habitos_repositorio.dart';
 import '../../dados/repositorios/relatorios_repositorio.dart';
 import '../../dados/repositorios/rotina_repositorio.dart';
 import '../../dominio/formatos.dart';
@@ -50,6 +51,7 @@ class _AssinaturaTelaState extends ConsumerState<AssinaturaTela> {
 
   void _atualizar() {
     ref.invalidate(assinaturaProvider);
+    ref.invalidate(validadeLembretesRefeicoesProvider);
     ref.invalidate(precosDasLojasProvider);
     ref.invalidate(rotinaServidorProvider);
     ref.invalidate(relatorioProvider);

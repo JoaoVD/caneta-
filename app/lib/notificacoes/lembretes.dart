@@ -1,5 +1,6 @@
 import 'package:timezone/timezone.dart' as tz;
 
+import '../dominio/lembretes_habitos.dart';
 import '../dominio/modelos.dart';
 import '../dominio/proxima_aplicacao.dart';
 
@@ -8,13 +9,14 @@ abstract class PluginNotificacoes {
   /// Cancela todos os lembretes do app.
   Future<void> cancelarTodos();
 
-  /// Agenda [id] uma vez, em [quando] (substitui um lembrete de mesmo id).
+  /// Agenda [id] em [quando] (substitui um lembrete de mesmo id).
   Future<void> agendar(
     int id,
     String titulo,
     String? corpo,
-    tz.TZDateTime quando,
-  );
+    tz.TZDateTime quando, {
+    bool repetirDiariamente = false,
+  });
 
   /// Pede permissão para notificar (Android 13+ e iOS). Negar não impede o
   /// uso do app.
@@ -33,6 +35,8 @@ abstract final class IdsLembrete {
   static const retornoNoDia = 2;
   static int aplicacao(int i) => 100 + i;
   static int atraso(int i) => 200 + i;
+  static int agua(int i) => 300 + i;
+  static int refeicao(int i) => 400 + i;
 }
 
 abstract final class TextosLembrete {
@@ -42,6 +46,10 @@ abstract final class TextosLembrete {
   static const atrasoCorpo = 'Se você já aplicou, registre no Caneta+.';
   static const retornoEmDoisDias = 'Consulta de retorno em 2 dias';
   static const retornoHoje = 'Consulta de retorno hoje';
+  static const aguaTitulo = 'Lembrete de água';
+  static const aguaCorpo = 'Abra o Caneta+ para registrar sua água.';
+  static const refeicaoTitulo = 'Horário da refeição';
+  static const refeicaoCorpo = 'Confira sua rotina no Caneta+.';
 }
 
 /// Lembrete de atraso: 2h depois do horário, se não houver registro.
@@ -49,6 +57,10 @@ const atrasoLembrete = Duration(hours: 2);
 
 /// Hora dos lembretes de retorno.
 const horaRetorno = 9;
+
+/// 24 refeições e 6 horários de água mantêm a agenda abaixo de 64
+/// notificações pendentes, mesmo com todos os lembretes clínicos.
+const diasDeLembretesRefeicoes = 4;
 
 /// Agenda os lembretes locais no fuso do aparelho.
 class Lembretes {
@@ -63,15 +75,18 @@ class Lembretes {
   /// Pede permissão para notificar; negar não impede o uso do app.
   Future<bool> pedirPermissao() => _plugin.pedirPermissao();
 
-  /// Cancela **todos** os lembretes e agenda de novo, sem repetição: as
+  /// Cancela **todos** os lembretes e agenda as
   /// próximas aplicações a partir de `proximaAplicacao` (4 se semanal, 14 se
   /// diária), cada uma com um lembrete de atraso 2h depois; e, com
   /// [proximoRetorno], 2 dias antes e no dia às 9h. Aplicação já registrada
-  /// não recebe lembrete; horários que já passaram são pulados.
+  /// não recebe lembrete; horários que já passaram são pulados. Água é
+  /// diária e refeições são agendadas somente até o fim do acesso Premium.
   Future<void> reagendar(
     Tratamento? t, {
     DateTime? ultimaAplicacao,
     DateTime? proximoRetorno,
+    PreferenciasLembretesHabitos habitos = const PreferenciasLembretesHabitos(),
+    DateTime? premiumAte,
   }) async {
     final fuso = await _fuso();
     final agora = tz.TZDateTime.from(_agora(), fuso);
@@ -124,8 +139,14 @@ class Lembretes {
       }
     }
 
-    if (proximoRetorno == null) return;
-    final r = proximoRetorno;
+    if (proximoRetorno != null) {
+      await _agendarRetornos(agora, proximoRetorno);
+    }
+    await _agendarHabitos(agora, habitos, premiumAte);
+  }
+
+  Future<void> _agendarRetornos(tz.TZDateTime agora, DateTime r) async {
+    final fuso = agora.location;
     final retornos = {
       IdsLembrete.retornoAntes: (
         TextosLembrete.retornoEmDoisDias,
@@ -139,6 +160,52 @@ class Lembretes {
     for (final MapEntry(key: id, value: (titulo, quando)) in retornos.entries) {
       if (quando.isAfter(agora)) {
         await _plugin.agendar(id, titulo, null, quando);
+      }
+    }
+  }
+
+  Future<void> _agendarHabitos(
+    tz.TZDateTime agora,
+    PreferenciasLembretesHabitos habitos,
+    DateTime? premiumAte,
+  ) async {
+    tz.TZDateTime horario(int dia, int minuto) => tz.TZDateTime(
+      agora.location,
+      agora.year,
+      agora.month,
+      agora.day + dia,
+      minuto ~/ 60,
+      minuto % 60,
+    );
+
+    if (habitos.agua.ativo) {
+      for (final (i, minuto) in habitos.agua.minutos.indexed) {
+        final hoje = horario(0, minuto);
+        await _plugin.agendar(
+          IdsLembrete.agua(i),
+          TextosLembrete.aguaTitulo,
+          TextosLembrete.aguaCorpo,
+          hoje.isAfter(agora) ? hoje : horario(1, minuto),
+          repetirDiariamente: true,
+        );
+      }
+    }
+    if (!habitos.refeicoes.ativo ||
+        premiumAte == null ||
+        !premiumAte.isAfter(agora)) {
+      return;
+    }
+    for (var dia = 0; dia < diasDeLembretesRefeicoes; dia++) {
+      for (final (i, minuto) in habitos.refeicoes.minutos.indexed) {
+        final quando = horario(dia, minuto);
+        if (quando.isAfter(agora) && quando.isBefore(premiumAte)) {
+          await _plugin.agendar(
+            IdsLembrete.refeicao(dia * maxHorariosPorHabito + i),
+            TextosLembrete.refeicaoTitulo,
+            TextosLembrete.refeicaoCorpo,
+            quando,
+          );
+        }
       }
     }
   }

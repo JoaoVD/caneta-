@@ -167,6 +167,13 @@ class _PerfilTelaState extends ConsumerState<PerfilTela> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/perfil/privacidade'),
               ),
+            ListTile(
+              minTileHeight: 56,
+              leading: const Icon(Icons.notifications_none),
+              title: const Text('Lembretes'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/perfil/lembretes'),
+            ),
             const Divider(),
             ListTile(
               minTileHeight: 56,

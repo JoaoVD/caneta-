@@ -16,6 +16,7 @@ import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/conteudo_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
 import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/lembretes_habitos_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/rotina_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/vinculos_repositorio.dart';
@@ -115,14 +116,36 @@ final lembretesDaContaProvider = Provider<void>((ref) {
       );
     } else if (agora == EstadoConta.deslogado) {
       unawaited(
-        seguro('lembretes', () => ref.read(lembretesProvider).cancelarTodos()),
+        seguro('lembretes', () => ref.read(cancelarLembretesDaContaProvider)()),
       );
     }
   }, fireImmediately: true);
 
+  ref.listen(validadeLembretesRefeicoesProvider, (_, depois) {
+    if (depois is! AsyncData<DateTime?> ||
+        depois.isLoading ||
+        ref.read(estadoContaProvider).value != EstadoConta.pronto) {
+      return;
+    }
+    final id = ref.read(usuarioAtualProvider)();
+    if (id == null) return;
+    unawaited(
+      seguro('lembretes de refeições', () async {
+        final preferencias = await ref
+            .read(lembretesHabitosLocalProvider)
+            .ler(id);
+        if (ref.read(usuarioAtualProvider)() == id &&
+            preferencias.refeicoes.ativo) {
+          await ref.read(reagendarLembretesProvider)();
+        }
+      }),
+    );
+  });
+
   final voltas = ref.watch(cicloDeVidaProvider).listen((s) {
     if (s != AppLifecycleState.resumed) return;
     if (ref.read(estadoContaProvider).value != EstadoConta.pronto) return;
+    ref.invalidate(validadeLembretesRefeicoesProvider);
     unawaited(
       seguro('lembretes', () => ref.read(reagendarLembretesProvider)()),
     );

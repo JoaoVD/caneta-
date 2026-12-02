@@ -14,7 +14,7 @@ class PluginNotificacoesLocal implements PluginNotificacoes {
     android: AndroidNotificationDetails(
       'lembretes',
       'Lembretes',
-      channelDescription: 'Aplicações e consultas de retorno',
+      channelDescription: 'Aplicações, consultas, água e refeições',
     ),
     iOS: DarwinNotificationDetails(),
   );
@@ -23,7 +23,7 @@ class PluginNotificacoesLocal implements PluginNotificacoes {
       .initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-          // A permissão é pedida uma vez, ao concluir o onboarding.
+          // A permissão é pedida no onboarding ou ao ativar lembretes.
           iOS: DarwinInitializationSettings(
             requestAlertPermission: false,
             requestBadgePermission: false,
@@ -44,8 +44,9 @@ class PluginNotificacoesLocal implements PluginNotificacoes {
     int id,
     String titulo,
     String? corpo,
-    tz.TZDateTime quando,
-  ) async {
+    tz.TZDateTime quando, {
+    bool repetirDiariamente = false,
+  }) async {
     await _iniciar();
     await _plugin.zonedSchedule(
       id: id,
@@ -54,6 +55,9 @@ class PluginNotificacoesLocal implements PluginNotificacoes {
       scheduledDate: quando,
       notificationDetails: _detalhes,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: repetirDiariamente
+          ? DateTimeComponents.time
+          : null,
     );
   }
 
