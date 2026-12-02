@@ -14,3 +14,8 @@
 
 - Design do produto: [`docs/superpowers/specs/2026-11-30-app-acompanhamento-glp1-design.md`](docs/superpowers/specs/2026-11-30-app-acompanhamento-glp1-design.md)
 - Marca (cores, tipografia, ícone, voz): [`design/README.md`](design/README.md) e tokens em [`design/tokens.json`](design/tokens.json)
+
+## Catálogo
+
+- [Geração e revisão das fichas de alimentação e treino](supabase/conteudo/catalogos/README.md)
+- Exercise data by [RepDB (repdb.co)](https://repdb.co)

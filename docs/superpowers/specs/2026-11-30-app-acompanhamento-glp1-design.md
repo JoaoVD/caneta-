@@ -188,7 +188,7 @@ O vínculo com o médico é **gratuito**, porque o médico é o canal de aquisi�
 
 **Volume mínimo no lançamento (meta, conteúdo amplo e diversificado):**
 - Refeições: pelo menos 200 opções, cobrindo café da manhã, almoço, jantar e lanches × padrões alimentares × restrições × orçamento, com versões "leves para dia de náusea". Cada refeição tem ingredientes, porção, proteína estimada (g), tags e tempo de preparo.
-- Exercícios: pelo menos 100, cada um com local/equipamento, grupo muscular, nível, contraindicações (joelho, lombar, ombro), alternativa mais fácil e ilustração. **As ilustrações vêm de uma biblioteca paga e licenciada** de ilustrações ou animações de exercícios. A licença tem de permitir uso comercial em app, e a escolha da biblioteca fica com quem constrói. A lista de exercícios é montada a partir do que a biblioteca escolhida oferece.
+- Exercícios: pelo menos 100, cada um com local/equipamento, grupo muscular, nível, contraindicações (joelho, lombar, ombro), alternativa mais fácil e ilustração. **As ilustrações vêm da edição gratuita e licenciada da RepDB.** A licença permite uso comercial no app com atribuição e restringe a redistribuição do catálogo. A lista de exercícios é montada a partir do que a biblioteca escolhida oferece.
 - Proteína das refeições estimada com base na Tabela Brasileira de Composição de Alimentos (TACO), decisão do Claude.
 - Fichas-modelo: combinações de local (3) × nível (iniciante, intermediário, 60+) × duração (20/30/45) × dias por semana (2–4).
 - Artigos educativos: pelo menos 20.
