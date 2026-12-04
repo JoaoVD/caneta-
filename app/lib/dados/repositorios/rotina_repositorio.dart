@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../dominio/rotina.dart';
+import '../../dominio/series_treino.dart';
 import '../conexao.dart';
 import '../local/banco.dart';
 import '../providers.dart';
@@ -142,12 +143,15 @@ class RegistrosRotina {
     },
   );
 
-  Future<void> treino(DateTime dia, String resultado) => _registrar(
-    dia,
-    'treino:${chaveDia(dia)}',
-    NomeTabela.treinos,
-    {'resultado': resultado},
-  );
+  Future<void> treino(
+    DateTime dia,
+    String resultado, {
+    List<SerieRealizada>? series,
+  }) => _registrar(dia, 'treino:${chaveDia(dia)}', NomeTabela.treinos, {
+    'resultado': resultado,
+    if (series != null)
+      'series_realizadas': series.map((s) => s.toJson()).toList(),
+  });
 
   Future<void> _registrar(
     DateTime dia,
