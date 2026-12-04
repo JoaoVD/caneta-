@@ -2,16 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../dados/providers.dart';
-import '../../dados/repositorios/rotina_repositorio.dart';
 import '../../dominio/datas.dart';
 import '../../dominio/formatos.dart';
 import '../../dominio/onboarding.dart';
 import '../../dominio/rotina.dart';
+import '../../dominio/series_treino.dart';
 import '../../tema/tokens.dart';
 import '../comum/barra_navegacao.dart';
 import '../comum/botoes.dart';
 import '../comum/cartao.dart';
 import 'componentes_rotina.dart';
+import 'sessao_treino.dart';
 
 class TreinoTela extends ConsumerWidget {
   const TreinoTela({super.key});
@@ -50,7 +51,9 @@ class _FichaTreino extends StatelessWidget {
             .firstOrNull ??
         rotina.treinos.firstOrNull;
     final exercicios = linhasRotina(treino?['exercicios']);
-    final registro = rotina.registroTreino(dia)?['resultado'];
+    final registro = rotina.registroTreino(dia);
+    final resultado = registro?['resultado'];
+    final realizadas = seriesRealizadasDe(registro?['series_realizadas']);
     final texto = Theme.of(context).textTheme;
     return ListView(
       padding: const EdgeInsets.all(Espacos.s4),
@@ -110,21 +113,32 @@ class _FichaTreino extends StatelessWidget {
             ),
           ),
         ],
-        if (atual != null && exercicios.isNotEmpty) ...[
+        if ((atual != null && exercicios.isNotEmpty) ||
+            realizadas.isNotEmpty) ...[
           const SizedBox(height: Espacos.s4),
-          if (registro != null)
-            Text(switch (registro) {
+          if (resultado != null)
+            Text(switch (resultado) {
               'feito' => 'Treino feito',
               'parcial' => 'Treino parcial',
               _ => 'Treino não feito',
             }),
+          if (realizadas.isNotEmpty)
+            Text(
+              realizadas.length == 1
+                  ? '1 série registrada'
+                  : '${realizadas.length} séries registradas',
+            ),
           BotaoAcao(
             texto: registro == null ? 'Começar treino' : 'Editar registro',
             onPressed: () => showModalBottomSheet<void>(
               context: context,
               isScrollControlled: true,
               showDragHandle: true,
-              builder: (context) => _Sessao(hoje: hoje, exercicios: exercicios),
+              builder: (context) => SessaoTreino(
+                dia: hoje,
+                sugestoes: atual == null ? const [] : exercicios,
+                realizadas: realizadas,
+              ),
             ),
           ),
         ],
@@ -188,73 +202,4 @@ class _Exercicio extends StatelessWidget {
       ],
     );
   }
-}
-
-class _Sessao extends ConsumerStatefulWidget {
-  const _Sessao({required this.hoje, required this.exercicios});
-  final DateTime hoje;
-  final List<JsonRotina> exercicios;
-
-  @override
-  ConsumerState<_Sessao> createState() => _SessaoState();
-}
-
-class _SessaoState extends ConsumerState<_Sessao> {
-  final _marcados = <String>{};
-  bool _salvando = false;
-
-  Future<void> _salvar(String resultado) async {
-    setState(() => _salvando = true);
-    try {
-      await ref.read(registrosRotinaProvider).treino(widget.hoje, resultado);
-      if (mounted) Navigator.of(context).pop();
-    } catch (_) {
-      if (mounted) {
-        setState(() => _salvando = false);
-        mensagemRegistro(context);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    child: FractionallySizedBox(
-      heightFactor: 0.82,
-      child: ListView(
-        padding: const EdgeInsets.all(Espacos.s4),
-        children: [
-          Text('Seu treino', style: Theme.of(context).textTheme.headlineSmall),
-          Text(
-            '${_marcados.length} de ${widget.exercicios.length} exercícios marcados',
-          ),
-          for (final e in widget.exercicios)
-            CheckboxListTile(
-              title: Text(e['nome'] as String),
-              subtitle: Text('${e['series']} × ${e['repeticoes']}'),
-              value: _marcados.contains(e['codigo']),
-              onChanged: _salvando
-                  ? null
-                  : (valor) => setState(() {
-                      final codigo = e['codigo'] as String;
-                      if (valor == true) {
-                        _marcados.add(codigo);
-                      } else {
-                        _marcados.remove(codigo);
-                      }
-                    }),
-            ),
-          const Divider(),
-          for (final (resultado, rotulo) in const [
-            ('feito', 'Marcar como feito'),
-            ('parcial', 'Marcar como parcial'),
-            ('nao_feito', 'Marcar como não feito'),
-          ])
-            OutlinedButton(
-              onPressed: _salvando ? null : () => _salvar(resultado),
-              child: Text(rotulo),
-            ),
-        ],
-      ),
-    ),
-  );
 }
