@@ -62,6 +62,35 @@ class _Aviso extends StatelessWidget {
   );
 }
 
+class AtualizarSugestoes extends ConsumerWidget {
+  const AtualizarSugestoes({
+    super.key,
+    required this.semana,
+    required this.mensagem,
+  });
+
+  final String semana;
+  final String mensagem;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+    padding: const EdgeInsets.only(top: Espacos.s3),
+    child: CartaoCaneta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(mensagem),
+          TextButton.icon(
+            onPressed: () => ref.invalidate(rotinaServidorProvider(semana)),
+            icon: const Icon(Icons.refresh),
+            label: const Text('Atualizar sugestões'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class ProgressoProteina extends StatelessWidget {
   const ProgressoProteina({super.key, required this.total, required this.meta});
   final int total;

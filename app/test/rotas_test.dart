@@ -127,6 +127,23 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
+    testWidgets('voltar do Android na Minha Caneta retorna ao Hoje', (
+      tester,
+    ) async {
+      final conta = ContaFalsa();
+      await _abrir(tester, conta);
+      conta.emitir(EstadoConta.pronto);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Caneta'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        0,
+      );
+    });
+
     testWidgets('cada estado de conta leva à tela certa', (tester) async {
       final conta = ContaFalsa();
       await _abrir(tester, conta);

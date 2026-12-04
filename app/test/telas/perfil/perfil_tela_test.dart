@@ -1,4 +1,5 @@
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
 import 'package:caneta_plus/telas/perfil/perfil_tela.dart';
 import 'package:caneta_plus/tema/tema.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,31 +10,38 @@ import 'package:material_ui/material_ui.dart';
 import '../../dados/repositorios/conta_falsa.dart';
 import '../registro_ajuda.dart';
 
-Widget _app(ContaFalsa conta, {double escala = 1}) => ProviderScope(
-  overrides: [contaRepositorioProvider.overrideWithValue(conta)],
-  child: MaterialApp.router(
-    theme: temaCanetaPlus(),
-    routerConfig: GoRouter(
-      initialLocation: '/perfil',
-      routes: [
-        GoRoute(path: '/perfil', builder: (_, _) => const PerfilTela()),
-        for (final r in ['/medicos', '/perfil/tratamento'])
-          GoRoute(
-            path: r,
-            builder: (_, _) => Scaffold(body: Text('rota:$r')),
-          ),
+Widget _app(ContaFalsa conta, {double escala = 1, String? nome}) =>
+    ProviderScope(
+      overrides: [
+        contaRepositorioProvider.overrideWithValue(conta),
+        if (nome != null)
+          nomePerfilProvider.overrideWith((_) => Stream.value(nome)),
       ],
-    ),
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(textScaler: TextScaler.linear(escala)),
-      child: child!,
-    ),
-  ),
-);
+      child: MaterialApp.router(
+        theme: temaCanetaPlus(),
+        routerConfig: GoRouter(
+          initialLocation: '/perfil',
+          routes: [
+            GoRoute(path: '/perfil', builder: (_, _) => const PerfilTela()),
+            for (final r in ['/medicos', '/perfil/tratamento'])
+              GoRoute(
+                path: r,
+                builder: (_, _) => Scaffold(body: Text('rota:$r')),
+              ),
+          ],
+        ),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(escala)),
+          child: child!,
+        ),
+      ),
+    );
 
 Future<void> _tocarSair(WidgetTester tester) async {
-  await tester.tap(find.text('Sair da conta'));
+  final botao = find.text('Sair da conta');
+  await tester.ensureVisible(botao);
+  await tester.tap(botao);
   await tester.pumpAndSettle();
 }
 
@@ -41,6 +49,12 @@ void main() {
   late ContaFalsa conta;
 
   setUp(() => conta = ContaFalsa(EstadoConta.pronto));
+
+  testWidgets('Perfil mostra o nome da pessoa no cabeçalho', (tester) async {
+    await tester.pumpWidget(_app(conta, nome: 'João Vitor'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'João Vitor'), findsOneWidget);
+  });
 
   testWidgets('Perfil leva a Meus médicos', (tester) async {
     await tester.pumpWidget(_app(conta));

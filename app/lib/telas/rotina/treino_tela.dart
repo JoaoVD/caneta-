@@ -86,10 +86,9 @@ class _FichaTreino extends StatelessWidget {
         ),
         const SizedBox(height: Espacos.s4),
         if (exercicios.isEmpty)
-          const CartaoCaneta(
-            child: Text(
-              'Ainda não há exercícios revisados para as suas preferências.',
-            ),
+          AtualizarSugestoes(
+            semana: chaveDia(inicioSemana(hoje)),
+            mensagem: 'Ainda não há exercícios revisados compatíveis com suas preferências.',
           )
         else
           CartaoCaneta(

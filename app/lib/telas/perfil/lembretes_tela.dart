@@ -3,6 +3,7 @@ import 'package:caneta_plus/dados/repositorios/lembretes_habitos_repositorio.dar
 import 'package:caneta_plus/dominio/lembretes_habitos.dart';
 import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
 import 'package:caneta_plus/tema/tokens.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -65,6 +66,43 @@ class _LembretesTelaState extends ConsumerState<LembretesTela> {
       if (mounted) setState(() => _salvando = false);
     }
   }
+
+  Future<void> _executarAcao(Future<void> Function() acao) async {
+    if (_salvando) return;
+    setState(() => _salvando = true);
+    try {
+      await acao();
+    } catch (_) {
+      _avisar(
+        'Não foi possível testar ou ajustar os lembretes. Tente de novo.',
+      );
+    } finally {
+      if (mounted) setState(() => _salvando = false);
+    }
+  }
+
+  Future<void> _testarNotificacao() => _executarAcao(() async {
+    final lembretes = ref.read(lembretesProvider);
+    if (!await lembretes.pedirPermissao()) {
+      _avisar(
+        'Permita as notificações do Caneta+ nas configurações do celular.',
+      );
+    } else if (mounted) {
+      await lembretes.mostrarTeste();
+    }
+  });
+
+  Future<void> _permitirHorarioExato() => _executarAcao(() async {
+    final reagendar = ref.read(reagendarLembretesProvider);
+    final permitido = await ref.read(lembretesProvider).pedirHorarioExato();
+    if (!mounted) return;
+    if (permitido == true) {
+      await reagendar();
+      _avisar('Horário exato permitido. Os lembretes foram atualizados.');
+    } else if (permitido == false) {
+      _avisar('Sem essa permissão, o Android pode atrasar os lembretes.');
+    }
+  });
 
   Future<void> _editar(
     TipoLembreteHabito tipo,
@@ -173,6 +211,17 @@ class _LembretesTelaState extends ConsumerState<LembretesTela> {
           data: (dados) => ListView(
             padding: const EdgeInsets.all(Espacos.s4),
             children: [
+              OutlinedButton.icon(
+                onPressed: _salvando ? null : _testarNotificacao,
+                icon: const Icon(Icons.notifications_active_outlined),
+                label: const Text('Enviar notificação de teste'),
+              ),
+              if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+                TextButton(
+                  onPressed: _salvando ? null : _permitirHorarioExato,
+                  child: const Text('Permitir lembretes no horário exato'),
+                ),
+              const SizedBox(height: Espacos.s3),
               _secao(
                 'Água',
                 TipoLembreteHabito.agua,

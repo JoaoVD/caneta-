@@ -1,13 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../dados/providers.dart';
 import '../../dados/repositorios/relatorios_repositorio.dart';
 import '../../dominio/datas.dart';
 import '../../dominio/formatos.dart';
 import '../../dominio/rotina.dart';
+import '../../dominio/relatorio_csv.dart';
 import '../../tema/tokens.dart';
 import '../comum/cartao.dart';
+import 'relatorio_pdf.dart';
 
 class RelatoriosTela extends ConsumerStatefulWidget {
   const RelatoriosTela({super.key});
@@ -19,6 +22,53 @@ class RelatoriosTela extends ConsumerStatefulWidget {
 class _RelatoriosTelaState extends ConsumerState<RelatoriosTela> {
   bool _mensal = true;
   DateTime? _periodo;
+  bool _exportando = false;
+
+  Future<void> _exportar(
+    BuildContext origem,
+    PedidoRelatorio pedido,
+    List<(String, List<String>)> secoes, {
+    required bool pdf,
+  }) async {
+    if (_exportando) return;
+    setState(() => _exportando = true);
+    try {
+      final tipo = pedido.mensal ? 'Mensal' : 'Diário';
+      final codigo = pedido.mensal ? 'mensal' : 'diario';
+      final caixa = origem.findRenderObject() as RenderBox?;
+      final posicao = caixa == null
+          ? null
+          : caixa.localToGlobal(Offset.zero) & caixa.size;
+      final bytes = pdf
+          ? await gerarRelatorioPdf(tipo, pedido.periodo, secoes)
+          : gerarRelatorioCsv(tipo, pedido.periodo, secoes);
+      if (!mounted) return;
+      final extensao = pdf ? 'pdf' : 'csv';
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              bytes,
+              mimeType: pdf ? 'application/pdf' : 'text/csv',
+            ),
+          ],
+          fileNameOverrides: [
+            'caneta-relatorio-$codigo-${pedido.periodo}.$extensao',
+          ],
+          sharePositionOrigin: posicao,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível exportar. Tente de novo.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _exportando = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +86,13 @@ class _RelatoriosTelaState extends ConsumerState<RelatoriosTela> {
         child: ListView(
           padding: const EdgeInsets.all(Espacos.s4),
           children: [
+            Text(
+              'Seu acompanhamento',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: Espacos.s1),
+            const Text('Escolha um período para consultar seus registros.'),
+            const SizedBox(height: Espacos.s3),
             Wrap(
               spacing: Espacos.s2,
               children: [
@@ -94,7 +151,14 @@ class _RelatoriosTelaState extends ConsumerState<RelatoriosTela> {
                         'Os relatórios fazem parte do Caneta+ Premium.',
                       ),
                     )
-                  : _Relatorio(dados: r, mensal: _mensal),
+                  : _Relatorio(
+                      dados: r,
+                      mensal: _mensal,
+                      exportar: _exportando
+                          ? null
+                          : (origem, secoes, pdf) =>
+                                _exportar(origem, pedido, secoes, pdf: pdf),
+                    ),
             ),
           ],
         ),
@@ -104,9 +168,16 @@ class _RelatoriosTelaState extends ConsumerState<RelatoriosTela> {
 }
 
 class _Relatorio extends StatelessWidget {
-  const _Relatorio({required this.dados, required this.mensal});
+  const _Relatorio({
+    required this.dados,
+    required this.mensal,
+    required this.exportar,
+  });
+
   final JsonRotina dados;
   final bool mensal;
+  final void Function(BuildContext, List<(String, List<String>)>, bool pdf)?
+  exportar;
 
   String _medida(Object? valor, String unidade) =>
       valor == null ? '—' : '${valor.toString().replaceAll('.', ',')} $unidade';
@@ -130,7 +201,8 @@ class _Relatorio extends StatelessWidget {
         'Aplicações',
         [
           if (mensal) ...[
-            '${aplicacoes?['registradas']} de ${aplicacoes?['previstas']} previstas',
+            if (aplicacoes != null)
+              '${aplicacoes['registradas'] ?? 0} de ${aplicacoes['previstas'] ?? 0} previstas',
             if (aplicacoes?['adesao_pct'] case final num adesao)
               'Adesão: $adesao%',
           ] else if (dados['aplicacao'] == true)
@@ -153,8 +225,8 @@ class _Relatorio extends StatelessWidget {
         'Água',
         [
           _medida(mensal ? (agua?['media_ml']) : dados['agua_ml'], 'ml'),
-          if (mensal)
-            'Dias na meta: ${agua?['dias_na_meta']} de ${agua?['dias_no_mes']}',
+          if (mensal && agua != null)
+            'Dias na meta: ${agua['dias_na_meta']} de ${agua['dias_no_mes']}',
         ],
       ),
       (
@@ -187,7 +259,23 @@ class _Relatorio extends StatelessWidget {
     ];
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        FilledButton.icon(
+          onPressed: exportar == null
+              ? null
+              : () => exportar!(context, secoes, true),
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          label: const Text('Exportar PDF'),
+        ),
+        OutlinedButton.icon(
+          onPressed: exportar == null
+              ? null
+              : () => exportar!(context, secoes, false),
+          icon: const Icon(Icons.ios_share),
+          label: const Text('Exportar CSV'),
+        ),
+        const SizedBox(height: Espacos.s4),
         for (final (titulo, linhas) in secoes) ...[
           CartaoCaneta(
             child: Column(
@@ -197,7 +285,10 @@ class _Relatorio extends StatelessWidget {
                 const SizedBox(height: Espacos.s1),
                 for (final linha
                     in linhas.isEmpty ? ['Sem registros.'] : linhas)
-                  Text(linha),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Espacos.s1),
+                    child: Text(linha),
+                  ),
               ],
             ),
           ),

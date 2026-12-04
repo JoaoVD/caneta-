@@ -62,6 +62,14 @@ void main() {
     },
   );
 
+  testWidgets('notificação de teste não altera os horários', (tester) async {
+    await abrir(tester);
+    await tester.tap(find.text('Enviar notificação de teste'));
+    await tester.pumpAndSettle();
+    expect(ambiente.notificacoes.chamadas, contains('mostrarTeste'));
+    expect(ambiente.notificacoes.ativos, isEmpty);
+  });
+
   testWidgets('permissão negada conserva o lembrete desligado', (tester) async {
     await abrir(tester);
     ambiente.notificacoes.permitir = false;

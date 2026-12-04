@@ -1,5 +1,6 @@
 import 'package:caneta_plus/dados/repositorios/biblioteca_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/privacidade_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/assinatura_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/relatorios_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
@@ -115,8 +116,14 @@ class _PerfilTelaState extends ConsumerState<PerfilTela> {
 
   @override
   Widget build(BuildContext context) {
+    final nome = ref.watch(nomePerfilProvider).value?.trim();
     return Scaffold(
-      appBar: AppBar(title: const Text(TextosPerfil.titulo)),
+      appBar: AppBar(
+        title: Text(
+          nome == null || nome.isEmpty ? TextosPerfil.titulo : nome,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.symmetric(vertical: Espacos.s2),
