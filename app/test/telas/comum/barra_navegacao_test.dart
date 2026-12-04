@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('mostra os 5 itens e destaca o atual', (tester) async {
+  testWidgets('mostra os 4 itens e destaca o atual', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: temaCanetaPlus(),
@@ -14,9 +14,10 @@ void main() {
         ),
       ),
     );
-    for (final r in ['Hoje', 'Caneta', 'Comer', 'Treino', 'Perfil']) {
+    for (final r in ['Hoje', 'Caneta', 'Comer', 'Perfil']) {
       expect(find.text(r), findsOneWidget);
     }
+    expect(find.byType(NavigationDestination), findsNWidgets(4));
     final barra = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(barra.selectedIndex, 1);
     expect(

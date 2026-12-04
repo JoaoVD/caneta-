@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { alertas, data, hojeBrasil, locais, numero, sintomas, uuidValido, type FichaPaciente } from "../../../dados/pacientes";
-import { resultadosTreino } from "../../../dados/relatorios";
 import { contaAutenticada } from "../../../dados/supabase";
 import { agendarRetorno, marcarAlerta } from "../../acoes";
 import { Grafico } from "../../componentes/grafico";
@@ -83,7 +82,7 @@ export default async function Paciente({ params, searchParams }: {
     </section>
     <section className="cartao">
       <h2>Hábitos e relatórios</h2>
-      {!ficha.premium ? <p>Água, alimentação, treino e relatórios aparecem quando o paciente tem Premium.</p> : <>
+      {!ficha.premium ? <p>Água, alimentação e relatórios aparecem quando o paciente tem Premium.</p> : <>
         <h3>Água</h3>
         <Grafico titulo="Água registrada" unidade="ml" pontos={(ficha.agua ?? []).slice().reverse().map((a) => ({ rotulo: data(a.dia), valor: a.ml }))} />
         {ficha.agua?.length === 0 && <p>Nenhum registro de água.</p>}
@@ -92,10 +91,7 @@ export default async function Paciente({ params, searchParams }: {
           <Grafico titulo="Proteína registrada" unidade="g" pontos={ficha.habitos.proteina.dias.map((r) => ({ rotulo: data(r.dia), valor: r.total_g }))} />
           {ficha.habitos.proteina.dias.length < 2 && <p>{ficha.habitos.proteina.dias[0]
             ? `${ficha.habitos.proteina.dias[0].total_g} g registrados` : "Nenhum registro de proteína."}</p>}
-          <h3>Treinos</h3>
-          <ul className="registros">{ficha.habitos.treinos.dias.map((r) => <li key={r.dia}>{data(r.dia)} · {resultadosTreino[r.resultado] ?? r.resultado}</li>)}</ul>
-          {ficha.habitos.treinos.dias.length === 0 && <p>Nenhum treino registrado.</p>}
-        </> : <p>O paciente pode autorizar o compartilhamento de alimentação e treinos no app.</p>}
+        </> : <p>O paciente pode autorizar o compartilhamento de alimentação no app.</p>}
         <p><Link href={`/pacientes/${id}/relatorios`} prefetch={false}>Consultar relatórios</Link></p>
       </>}
     </section>

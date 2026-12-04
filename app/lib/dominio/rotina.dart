@@ -51,14 +51,11 @@ class RotinaSemanal {
   bool get premium => dados['premium'] == true;
   JsonRotina? get preferencias => dados['preferencias'] as JsonRotina?;
   int? get meta => dados['meta_proteina'] as int?;
-  int? get aderencia => dados['aderencia_treino'] as int?;
-  bool get progressao => dados['sugerir_progressao'] == true;
 
   JsonRotina get _cardapio => dados['cardapio'] as JsonRotina? ?? {};
   bool get restricaoDesconhecida => _cardapio['restricao_desconhecida'] == true;
   List<Receita> get receitas =>
       linhasRotina(_cardapio['receitas']).map(Receita.new).toList();
-  List<JsonRotina> get treinos => linhasRotina(dados['treinos']);
 
   List<JsonRotina> refeicoes(String dia) => linhasRotina(
     linhasRotina(_cardapio['dias'])
@@ -66,8 +63,6 @@ class RotinaSemanal {
         .firstOrNull?['refeicoes'],
   );
 
-  JsonRotina? treino(String dia) =>
-      treinos.where((t) => t['dia'] == dia).firstOrNull;
   bool modoNausea(String dia) => locais['nausea:$dia'] == true;
 
   Receita? receita(String dia, JsonRotina refeicao) {
@@ -87,13 +82,6 @@ class RotinaSemanal {
         .firstOrNull,
   );
 
-  JsonRotina? registroTreino(String dia) => _registro(
-    'treino:$dia',
-    linhasRotina(dados['registros_treino'])
-        .where((r) => r['dia'] == dia)
-        .firstOrNull,
-  );
-
   JsonRotina? _registro(String chave, JsonRotina? remoto) {
     final local = locais[chave] as JsonRotina?;
     if (local == null) return remoto;
@@ -110,10 +98,6 @@ class RotinaSemanal {
         (registroRefeicao(dia, r['momento'] as String)?['proteina_g'] as int? ??
             0),
   );
-
-  int get treinosFeitos => treinos
-      .where((t) => registroTreino(t['dia'] as String)?['resultado'] == 'feito')
-      .length;
 
   List<String> get listaDeCompras {
     final itens = <String>{};

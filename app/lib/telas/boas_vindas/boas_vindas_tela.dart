@@ -54,7 +54,7 @@ class BoasVindasTela extends StatelessWidget {
                   const SizedBox(height: Espacos.s4),
                   const _Beneficio(
                     icone: Icons.fitness_center,
-                    titulo: 'Proteína, água e treino de força',
+                    titulo: 'Alimentação, proteína e água',
                     descricao: 'Para perder gordura e preservar a musculatura.',
                   ),
                   const SizedBox(height: Espacos.s4),

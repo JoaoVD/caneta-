@@ -155,11 +155,3 @@ const alimentacaoValida = PreferenciasAlimentacao(
   orcamento: Orcamento.economico,
   refeicoesPorDia: 4,
 );
-
-const treinoValido = PreferenciasTreino(
-  local: LocalTreino.casaSemEquipamento,
-  nivel: NivelTreino.iniciante,
-  diasPorSemana: 3,
-  duracaoMin: 30,
-  limitacoes: ['joelho'],
-);

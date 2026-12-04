@@ -31,9 +31,7 @@ begin
      or jsonb_array_length(r #> '{cardapio,dias,0,refeicoes}') <> 4
      or jsonb_array_length(r #> '{cardapio,receitas}') <> 1
      or r #>> '{cardapio,receitas,0,codigo}' <> 'permitida'
-     or jsonb_array_length(r #> '{treinos}') <> 3
-     or jsonb_array_length(r #> '{treinos,0,exercicios}') <> 1
-     or r #>> '{treinos,0,exercicios,0,codigo}' <> 'seguro'
+     or r->'treinos' <> '[]'::jsonb
      or (r ->> 'meta_proteina') is not null then
     raise exception 'filtros e configuração não respeitados: %', r;
   end if;

@@ -27,7 +27,7 @@ void main() {
       'O Caneta+ organiza sua rotina entre as consultas para você tirar o melhor do tratamento — e chegar no retorno com tudo anotado.',
       'Lembretes de aplicação',
       'No dia e horário certos, com rodízio do local.',
-      'Proteína, água e treino de força',
+      'Alimentação, proteína e água',
       'Para perder gordura e preservar a musculatura.',
       'Relatório para o seu médico',
       'Ele acompanha sua evolução, se você autorizar.',

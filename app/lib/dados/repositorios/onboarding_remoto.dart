@@ -23,7 +23,7 @@ class ErroOnboarding implements Exception {
 }
 
 /// Mensagem para qualquer erro do onboarding (nunca texto técnico). Os
-/// erros do vínculo (passo 6) já vêm prontos de `VinculosRepositorio`.
+/// erros do vínculo (passo 5) já vêm prontos de `VinculosRepositorio`.
 String mensagemErroOnboarding(Object erro) => switch (erro) {
   ErroOnboarding(:final mensagem) => mensagem,
   ErroVinculo(:final mensagem) => mensagem,

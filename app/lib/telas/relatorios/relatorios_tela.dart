@@ -186,7 +186,6 @@ class _Relatorio extends StatelessWidget {
   Widget build(BuildContext context) {
     final habitos = dados['habitos'] as JsonRotina?;
     final proteina = habitos?['proteina'] as JsonRotina?;
-    final treinos = habitos?['treinos'] as JsonRotina?;
     final aplicacoes = dados['aplicacoes'] as JsonRotina?;
     final peso = dados['peso'];
     final resumoPeso = mensal ? peso as JsonRotina? : null;
@@ -249,11 +248,6 @@ class _Relatorio extends StatelessWidget {
             if (mensal)
               'Dias na meta: ${proteina['dias_na_meta']} de ${proteina['dias_com_meta']} com meta informada',
           ],
-        ),
-      if (treinos != null)
-        (
-          'Treinos',
-          ['Feitos: ${treinos['feitos']} · Parciais: ${treinos['parciais']} · Não feitos: ${treinos['nao_feitos']}'],
         ),
       ('Observações', observacoes),
     ];

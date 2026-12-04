@@ -35,38 +35,11 @@ enum Orcamento {
   final String rotulo;
 }
 
-enum LocalTreino {
-  casaSemEquipamento('casa_sem_equipamento', 'Casa, sem equipamento'),
-  casaComEquipamento('casa_com_equipamento', 'Casa, com elástico ou halteres'),
-  academia('academia', 'Academia');
-
-  const LocalTreino(this.valorBanco, this.rotulo);
-  final String valorBanco;
-  final String rotulo;
-}
-
-enum NivelTreino {
-  iniciante('iniciante', 'Iniciante'),
-  intermediario('intermediario', 'Intermediário'),
-  sessentaMais('60_mais', '60+');
-
-  const NivelTreino(this.valorBanco, this.rotulo);
-  final String valorBanco;
-  final String rotulo;
-}
-
-/// Restrições fixas; alergias entram como `alergia:<texto>`.
 const restricoesFixas = {
   'sem_lactose': 'Sem lactose',
   'sem_gluten': 'Sem glúten',
 };
 const prefixoAlergia = 'alergia:';
-
-const limitacoesTreino = {
-  'joelho': 'Joelho',
-  'lombar': 'Lombar',
-  'ombro': 'Ombro',
-};
 
 const medicamentos = ['Semaglutida', 'Tirzepatida', 'Liraglutida', 'Outro'];
 
@@ -337,58 +310,3 @@ class PreferenciasAlimentacao {
     );
   }
 }
-
-class PreferenciasTreino {
-  const PreferenciasTreino({
-    required this.local,
-    required this.nivel,
-    required this.diasPorSemana,
-    required this.duracaoMin,
-    required this.limitacoes,
-  });
-
-  final LocalTreino local;
-  final NivelTreino nivel;
-  final int diasPorSemana;
-  final int duracaoMin;
-  final List<String> limitacoes;
-
-  Map<String, Object?> toJson() => {
-    'local_treino': local.valorBanco,
-    'nivel_treino': nivel.valorBanco,
-    'dias_treino': diasPorSemana,
-    'duracao_treino': duracaoMin,
-    'limitacoes': limitacoes,
-  };
-
-  static PreferenciasTreino? fromJson(Object? j) {
-    if (j is! Map) return null;
-    final l = _enumPorValor(
-      LocalTreino.values,
-      j['local_treino'],
-      (e) => e.valorBanco,
-    );
-    final n = _enumPorValor(
-      NivelTreino.values,
-      j['nivel_treino'],
-      (e) => e.valorBanco,
-    );
-    final d = j['dias_treino'], m = j['duracao_treino'];
-    if (l == null || n == null || d is! int || m is! int) return null;
-    return PreferenciasTreino(
-      local: l,
-      nivel: n,
-      diasPorSemana: d,
-      duracaoMin: m,
-      limitacoes: [...(j['limitacoes'] as List? ?? const []).cast<String>()],
-    );
-  }
-}
-
-/// Linha de `preferencias` (alimentação + treino; todas as colunas são
-/// obrigatórias, por isso só vai ao servidor no passo do treino).
-Map<String, Object?> linhaPreferencias(
-  String pacienteId,
-  PreferenciasAlimentacao a,
-  PreferenciasTreino t,
-) => {'paciente_id': pacienteId, ...a.toJson(), ...t.toJson()};

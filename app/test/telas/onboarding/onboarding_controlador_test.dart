@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
@@ -29,6 +30,27 @@ void main() {
 
   OnboardingControlador ctl(ProviderContainer c) =>
       c.read(onboardingProvider.notifier);
+
+  test('retoma os rascunhos do cadastro anterior sem perder alimentação', () {
+    for (final (anterior, esperado) in [(4, 4), (5, 4), (6, 5), (7, 6)]) {
+      final rascunho = EstadoOnboarding.deJson(
+        jsonEncode({
+          'passo': anterior,
+          'tratamento_id': 'tratamento',
+          'peso_id': 'peso',
+          'respostas': {
+            'alimentacao': alimentacaoValida.toJson(),
+            'treino': {'dias_treino': 3},
+          },
+          'concluido': anterior == 7,
+        }),
+      )!;
+      expect(rascunho.passo, esperado);
+      expect(rascunho.alimentacao?.padrao, alimentacaoValida.padrao);
+      expect(rascunho.concluido, anterior == 7);
+      expect(EstadoOnboarding.deJson(rascunho.paraJson())?.passo, esperado);
+    }
+  });
 
   test('sem nada salvo começa no passo 1', () async {
     final c = criar();
@@ -235,35 +257,24 @@ void main() {
     expect(await amb.banco.select(amb.banco.pesos).get(), hasLength(1));
   });
 
-  test(
-    'alimentação só salva local; treino envia preferências completas',
-    () async {
-      final c = criar();
-      await estado(c);
-      await ctl(c).aceitarConsentimento();
-      await ctl(c).salvarDados(dadosValidos);
-      await ctl(c).salvarTratamento(tratamentoValido);
-      await ctl(c).salvarAlimentacao(alimentacaoValida);
-      expect(amb.remoto.de('preferencias'), isEmpty);
-      expect((await estado(c)).passo, 5);
-      await ctl(c).salvarTreino(treinoValido);
-      expect(amb.remoto.de('preferencias').single, {
-        'paciente_id': 'u1',
-        'padrao_alimentar': 'vegetariano',
-        'restricoes': ['sem_lactose', 'alergia:amendoim'],
-        'orcamento': 'economico',
-        'refeicoes_por_dia': 4,
-        'local_treino': 'casa_sem_equipamento',
-        'nivel_treino': 'iniciante',
-        'dias_treino': 3,
-        'duracao_treino': 30,
-        'limitacoes': ['joelho'],
-      });
-      expect((await estado(c)).passo, 6);
-    },
-  );
+  test('salva apenas preferências alimentares antes do vínculo', () async {
+    final c = criar();
+    await estado(c);
+    await ctl(c).aceitarConsentimento();
+    await ctl(c).salvarDados(dadosValidos);
+    await ctl(c).salvarTratamento(tratamentoValido);
+    await ctl(c).salvarAlimentacao(alimentacaoValida);
+    expect(amb.remoto.de('preferencias').single, {
+      'paciente_id': 'u1',
+      'padrao_alimentar': 'vegetariano',
+      'restricoes': ['sem_lactose', 'alergia:amendoim'],
+      'orcamento': 'economico',
+      'refeicoes_por_dia': 4,
+    });
+    expect((await estado(c)).passo, 5);
+  });
 
-  group('passo 6 e conclusão', () {
+  group('passo 5 e conclusão', () {
     Future<ProviderContainer> ateMedico() async {
       final c = criar();
       await estado(c);
@@ -271,19 +282,18 @@ void main() {
       await ctl(c).salvarDados(dadosValidos);
       await ctl(c).salvarTratamento(tratamentoValido);
       await ctl(c).salvarAlimentacao(alimentacaoValida);
-      await ctl(c).salvarTreino(treinoValido);
       return c;
     }
 
     test('código usa VinculosRepositorio.vincular (mesma versão de '
-        'consentimento da tela Meus médicos) e vai ao passo 7', () async {
+        'consentimento da tela Meus médicos) e vai ao passo 6', () async {
       final c = await ateMedico();
       await ctl(c).vincularMedico(' abc123 ');
       expect(amb.vinculos.vinculos, [('abc123', 'compartilhar-2026-11-30')]);
-      expect((await estado(c)).passo, 7);
+      expect((await estado(c)).passo, 6);
     });
 
-    test('erro no código mantém o passo 6', () async {
+    test('erro no código mantém o passo 5', () async {
       final c = await ateMedico();
       await expectLater(
         ctl(c).vincularMedico('X'),
@@ -295,7 +305,7 @@ void main() {
           ),
         ),
       );
-      expect((await estado(c)).passo, 6);
+      expect((await estado(c)).passo, 5);
     });
 
     test('concluir pede permissão de notificação uma vez e agenda os '
@@ -343,13 +353,13 @@ void main() {
       expect(c.read(onboardingEmAndamentoProvider), isFalse);
     });
 
-    test('pular vai ao 7; concluir apaga o cache e reavalia a conta', () async {
+    test('pular vai ao 6; concluir apaga o cache e reavalia a conta', () async {
       final c = await ateMedico();
       await ctl(c).pularMedico();
-      expect((await estado(c)).passo, 7);
+      expect((await estado(c)).passo, 6);
       await ctl(c).concluir();
       expect((await estado(c)).concluido, isTrue);
-      expect(c.read(passoOnboardingProvider), 7);
+      expect(c.read(passoOnboardingProvider), 6);
       expect(amb.conta.chamadas, contains('reavaliar'));
     });
   });
@@ -446,14 +456,13 @@ void main() {
       await ctl(c1).salvarDados(dadosValidos);
       await ctl(c1).salvarTratamento(tratamentoValido);
       await ctl(c1).salvarAlimentacao(alimentacaoValida);
-      await ctl(c1).salvarTreino(treinoValido);
       await ctl(c1).pularMedico();
       await ctl(c1).concluir();
       c1.dispose();
 
       final c2 = criar();
       final e = await estado(c2);
-      expect(e.passo, 7);
+      expect(e.passo, 6);
       expect(e.concluido, isTrue);
       expect(c2.read(onboardingEmAndamentoProvider), isFalse);
       expect(amb.remoto.de('consentimento'), hasLength(1));

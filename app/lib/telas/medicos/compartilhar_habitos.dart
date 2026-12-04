@@ -25,13 +25,13 @@ class _CompartilharHabitosState extends ConsumerState<CompartilharHabitos> {
         builder: (contexto) => AlertDialog(
           title: Text(
             autorizar
-                ? 'Compartilhar alimentação e treino?'
+                ? 'Compartilhar alimentação?'
                 : 'Revogar acesso aos hábitos?',
           ),
           content: Text(
             autorizar
-                ? '${widget.medico.nome} poderá consultar seus registros de proteína e treino no painel e nos relatórios Premium enquanto o vínculo estiver ativo. Você pode revogar essa autorização quando quiser.'
-                : '${widget.medico.nome} deixará de ver proteína e treino no painel e em novos relatórios. Arquivos já baixados continuam fora do app.',
+                ? '${widget.medico.nome} poderá consultar seus registros de proteína no painel e nos relatórios Premium enquanto o vínculo estiver ativo. Você pode revogar essa autorização quando quiser.'
+                : '${widget.medico.nome} deixará de ver proteína no painel e em novos relatórios. Arquivos já baixados continuam fora do app.',
           ),
           actions: [
             TextButton(
@@ -87,7 +87,7 @@ class _CompartilharHabitosState extends ConsumerState<CompartilharHabitos> {
         child: Text(
           autorizado
               ? 'Revogar acesso aos hábitos'
-              : 'Compartilhar alimentação e treino',
+              : 'Compartilhar alimentação',
         ),
       ),
     );

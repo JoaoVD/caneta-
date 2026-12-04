@@ -5,12 +5,11 @@ import 'package:caneta_plus/telas/onboarding/passo_consentimento.dart';
 import 'package:caneta_plus/telas/onboarding/passo_dados.dart';
 import 'package:caneta_plus/telas/onboarding/passo_medico.dart';
 import 'package:caneta_plus/telas/onboarding/passo_tratamento.dart';
-import 'package:caneta_plus/telas/onboarding/passo_treino.dart';
 import 'package:caneta_plus/tema/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Barra "Passo N de 7" com o progresso, como na tela aprovada.
+/// Barra "Passo N de 6" com o progresso, como na tela aprovada.
 class BarraPassos extends StatelessWidget {
   const BarraPassos({super.key, required this.passo, this.aoVoltar});
 
@@ -71,7 +70,7 @@ class BarraPassos extends StatelessWidget {
   }
 }
 
-/// Os 7 passos. O passo mostrado é sempre o salvo no controlador (a rota
+/// Os 6 passos. O passo mostrado é sempre o salvo no controlador (a rota
 /// `/onboarding/:passo` só serve de destino para o roteador).
 class OnboardingTela extends ConsumerWidget {
   const OnboardingTela({super.key});
@@ -81,8 +80,7 @@ class OnboardingTela extends ConsumerWidget {
     2 => PassoDados(inicial: e.dados),
     3 => PassoTratamento(inicial: e.tratamento),
     4 => PassoAlimentacao(inicial: e.alimentacao),
-    5 => PassoTreino(inicial: e.treino, nascimento: e.dados?.nascimento),
-    6 => const PassoMedico(),
+    5 => const PassoMedico(),
     _ => const PassoConcluido(),
   };
 
