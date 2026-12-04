@@ -93,7 +93,7 @@ void main() {
     });
   });
 
-  test('pronto com onboarding em andamento termina os passos 6 e 7', () {
+  test('pronto com onboarding em andamento termina as etapas finais', () {
     for (final r in ['/hoje', '/carregando', '/entrar']) {
       expect(
         redirecionarPorConta(
@@ -154,7 +154,7 @@ void main() {
 
       conta.emitir(EstadoConta.onboardingPendente);
       await tester.pumpAndSettle();
-      expect(find.text('Passo 1 de 7'), findsOneWidget);
+      expect(find.text('Passo 1 de 6'), findsOneWidget);
 
       conta.emitir(EstadoConta.pronto);
       await tester.pumpAndSettle();

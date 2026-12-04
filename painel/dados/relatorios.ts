@@ -5,7 +5,6 @@ export type TipoRelatorio = "diario" | "mensal";
 export type Habitos = {
   proteina: { media_g: number | null; dias_com_meta: number; dias_na_meta: number; dias_registrados: number;
     dias: { dia: string; total_g: number; meta_g: number | null }[] };
-  treinos: { feitos: number; parciais: number; nao_feitos: number; dias: { dia: string; resultado: string }[] };
 };
 
 type Diario = {
@@ -30,10 +29,6 @@ type Mensal = {
   habitos: Habitos | null;
 };
 export type Relatorio = Diario | Mensal;
-
-export const resultadosTreino: Record<string, string> = {
-  feito: "Feito", parcial: "Parcial", nao_feito: "Não feito",
-};
 
 export function periodoRelatorio(tipo: TipoRelatorio, recebido?: string) {
   const hoje = hojeBrasil();
@@ -109,11 +104,6 @@ export function organizarRelatorio(relatorio: Relatorio) {
         `${diario ? "Total registrado" : "Média nos dias registrados"}: ${medida(habitos.proteina.media_g, "g")}`,
         `Dias na meta: ${diasNaMeta(habitos.proteina.dias_na_meta, habitos.proteina.dias_com_meta)}`,
       ],
-    }, {
-      titulo: "Treinos",
-      linhas: diario
-        ? habitos.treinos.dias.map(({ resultado }) => resultadosTreino[resultado] ?? resultado)
-        : [`Feitos: ${habitos.treinos.feitos}`, `Parciais: ${habitos.treinos.parciais}`, `Não feitos: ${habitos.treinos.nao_feitos}`],
     });
   }
   return { titulo, periodo, paciente: relatorio.paciente, secoes };

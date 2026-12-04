@@ -4,8 +4,7 @@ import 'package:caneta_plus/telas/onboarding/onboarding_controlador.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Passo 4: preferências de alimentação (guardadas no aparelho; vão ao
-/// servidor junto com o treino, no passo 5).
+/// Passo 4: preferências alimentares.
 class PassoAlimentacao extends ConsumerStatefulWidget {
   const PassoAlimentacao({super.key, this.inicial});
 

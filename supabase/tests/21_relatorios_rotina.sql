@@ -48,7 +48,7 @@ set local role authenticated;
 do $$
 begin
   assert public.relatorio_diario('cccccccc-0000-0000-0000-000000000001', current_setting('t.dia')::date)
-    #>> '{habitos,treinos,parciais}' = '1';
+    #> '{habitos,treinos,dias}' = '[]'::jsonb;
   assert (select count(*) from public.acessos_medico where recurso = 'relatorio_diario') = 2;
 end $$;
 reset role;

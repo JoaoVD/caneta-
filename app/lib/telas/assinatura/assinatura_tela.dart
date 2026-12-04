@@ -130,7 +130,7 @@ class _AssinaturaTelaState extends ConsumerState<AssinaturaTela> {
             ),
             const SizedBox(height: Espacos.s2),
             const Text(
-              'Planos de alimentação, fichas de treino e relatórios para você e seu médico.',
+              'Planos de alimentação e relatórios para você e seu médico.',
             ),
             const SizedBox(height: Espacos.s4),
             ...consulta.when(

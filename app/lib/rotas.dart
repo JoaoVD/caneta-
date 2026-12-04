@@ -22,7 +22,6 @@ import 'telas/perfil/perfil_tela.dart';
 import 'telas/peso/peso_tela.dart';
 import 'telas/sintomas/sintomas_tela.dart';
 import 'telas/rotina/alimentacao_tela.dart';
-import 'telas/rotina/treino_tela.dart';
 import 'telas/relatorios/relatorios_tela.dart';
 import 'telas/assinatura/assinatura_tela.dart';
 
@@ -151,10 +150,7 @@ GoRouter rotas(Ref ref) {
           sugerirNausea: estado.uri.queryParameters['nausea'] == '1',
         ),
       ),
-      GoRoute(
-        path: '/treino',
-        builder: (context, estado) => const TreinoTela(),
-      ),
+      GoRoute(path: '/treino', redirect: (_, _) => '/hoje'),
     ],
   );
 }

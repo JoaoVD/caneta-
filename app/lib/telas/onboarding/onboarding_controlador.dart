@@ -13,7 +13,7 @@ import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-const totalPassosOnboarding = 7;
+const totalPassosOnboarding = 6;
 
 /// Onde o paciente está no onboarding e o que já respondeu. Fica no `Cache`
 /// local (chave `onboarding:<pacienteId>`) a cada mudança.
@@ -34,10 +34,10 @@ class EstadoOnboarding {
         pesoId: BancoLocal.novoId(),
       );
 
-  /// 1 a 7.
+  /// 1 a 6.
   final int passo;
 
-  /// Respostas por passo: `dados`, `tratamento`, `alimentacao`, `treino`.
+  /// Respostas por passo: `dados`, `tratamento`, `alimentacao`.
   final Map<String, Object?> respostas;
 
   /// UUID v4 gerado uma vez e reutilizado em cada upsert do tratamento.
@@ -46,7 +46,7 @@ class EstadoOnboarding {
   /// Id do primeiro peso (refazer o passo 2 atualiza o mesmo registro).
   final String pesoId;
 
-  /// Passo 7 confirmado, esperando a conta ficar `pronto` (o rascunho só é
+  /// Passo 6 confirmado, esperando a conta ficar `pronto` (o rascunho só é
   /// apagado quando ela fica).
   final bool concluido;
 
@@ -55,8 +55,6 @@ class EstadoOnboarding {
       DadosTratamento.fromJson(respostas['tratamento']);
   PreferenciasAlimentacao? get alimentacao =>
       PreferenciasAlimentacao.fromJson(respostas['alimentacao']);
-  PreferenciasTreino? get treino =>
-      PreferenciasTreino.fromJson(respostas['treino']);
 
   EstadoOnboarding copiar({
     int? passo,
@@ -72,6 +70,7 @@ class EstadoOnboarding {
   );
 
   String paraJson() => jsonEncode({
+    'versao_fluxo': 2,
     'passo': passo,
     'respostas': respostas,
     'tratamento_id': tratamentoId,
@@ -82,11 +81,14 @@ class EstadoOnboarding {
   static EstadoOnboarding? deJson(String texto) {
     try {
       final j = jsonDecode(texto) as Map<String, Object?>;
-      final passo = j['passo'] as int;
+      final salvo = j['passo'] as int;
+      final passo = j['versao_fluxo'] == null && salvo >= 5 ? salvo - 1 : salvo;
+      final respostas = Map<String, Object?>.from(j['respostas'] as Map)
+        ..remove('treino');
       if (passo < 1 || passo > totalPassosOnboarding) return null;
       return EstadoOnboarding(
         passo: passo,
-        respostas: Map<String, Object?>.from(j['respostas'] as Map),
+        respostas: respostas,
         tratamentoId: j['tratamento_id'] as String,
         pesoId: j['peso_id'] as String,
         concluido: j['concluido'] == true,
@@ -97,7 +99,7 @@ class EstadoOnboarding {
   }
 }
 
-/// Conduz os 7 passos. Cada passo de 2 a 5 grava as respostas no cache antes
+/// Conduz os 6 passos. Cada passo de 2 a 4 grava as respostas no cache antes
 /// do envio e só avança se o envio der certo; repetir um passo repete o mesmo
 /// upsert (mesmos ids), sem duplicar nada.
 class OnboardingControlador extends AsyncNotifier<EstadoOnboarding> {
@@ -256,33 +258,25 @@ class OnboardingControlador extends AsyncNotifier<EstadoOnboarding> {
     });
   }
 
-  /// Passo 4: só local (`preferencias` exige também os campos do treino).
-  Future<void> salvarAlimentacao(PreferenciasAlimentacao a) =>
-      _responder(4, 'alimentacao', a.toJson(), (_) async {});
-
-  /// Passo 5: `preferencias` completas, por `paciente_id`.
-  Future<void> salvarTreino(PreferenciasTreino t) => _responder(
-    5,
-    'treino',
-    t.toJson(),
-    (e) async {
-      final alimentacao = e.alimentacao;
-      if (alimentacao == null) throw StateError('alimentação ausente');
-      await _remoto.upsertPreferencias(linhaPreferencias(_id, alimentacao, t));
-    },
+  /// Passo 4: salva as preferências alimentares e avança para o vínculo.
+  Future<void> salvarAlimentacao(PreferenciasAlimentacao a) => _responder(
+    4,
+    'alimentacao',
+    a.toJson(),
+    (_) => _remoto.upsertPreferencias({'paciente_id': _id, ...a.toJson()}),
   );
 
-  /// Passo 6 com código do médico: o mesmo vínculo da tela Meus médicos
+  /// Passo 5 com código do médico: o mesmo vínculo da tela Meus médicos
   /// (lança `ErroVinculo`).
   Future<void> vincularMedico(String codigo) async {
-    _exigirPasso(6);
+    _exigirPasso(5);
     await ref.read(vinculosRepositorioProvider).vincular(codigo);
-    await _gravar(_atual.copiar(passo: 7));
+    await _gravar(_atual.copiar(passo: 6));
   }
 
   Future<void> pularMedico() async {
-    _exigirPasso(6);
-    await _gravar(_atual.copiar(passo: 7));
+    _exigirPasso(5);
+    await _gravar(_atual.copiar(passo: 6));
   }
 
   /// Volta um passo para revisar (nunca ao consentimento, já registrado).
@@ -292,7 +286,7 @@ class OnboardingControlador extends AsyncNotifier<EstadoOnboarding> {
     await _gravar(_atual.copiar(passo: passo - 1));
   }
 
-  /// Passo 7: conclui, pede para recalcular a conta, pede permissão de
+  /// Passo 6: conclui, pede para recalcular a conta, pede permissão de
   /// notificação (uma vez; negar não impede nada) e agenda os lembretes.
   ///
   /// Com a conta já `pronto`, o rascunho é apagado na hora. Senão fica marcado

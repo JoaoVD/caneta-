@@ -14,11 +14,10 @@ const _destinos = [
   _Destino('Hoje', Icons.today_outlined, '/hoje'),
   _Destino('Caneta', Icons.vaccines_outlined, '/hoje/caneta'),
   _Destino('Comer', Icons.restaurant_outlined, '/comer'),
-  _Destino('Treino', Icons.fitness_center_outlined, '/treino'),
   _Destino('Perfil', Icons.person_outline, '/perfil'),
 ];
 
-/// Barra inferior com cinco itens. A seção atual usa `primary`.
+/// Barra inferior com quatro itens. A seção atual usa `primary`.
 class BarraNavegacao extends StatelessWidget {
   const BarraNavegacao({super.key, required this.indiceAtual});
 

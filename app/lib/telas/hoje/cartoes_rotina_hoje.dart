@@ -34,8 +34,6 @@ class ResumoHabitosHoje extends ConsumerWidget {
         )
         .firstOrNull;
     final receita = pendente == null ? null : rotina.receita(dia, pendente);
-    final treino = rotina.treino(dia);
-    final exercicios = linhasRotina(treino?['exercicios']);
     final proteina = CartaoCaneta(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -79,20 +77,6 @@ class ResumoHabitosHoje extends ConsumerWidget {
             rotina: rotina,
             momento: MomentoRefeicao.doCodigo(pendente['momento'] as String),
             receita: receita,
-          ),
-        ],
-        if (treino != null && exercicios.isNotEmpty) ...[
-          const SizedBox(height: Espacos.s3),
-          CartaoCaneta(
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(treino['titulo'] as String),
-              subtitle: Text(
-                '${rotina.preferencias!['duracao_treino']} min · ${exercicios.length} exercícios',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.go('/treino'),
-            ),
           ),
         ],
       ],

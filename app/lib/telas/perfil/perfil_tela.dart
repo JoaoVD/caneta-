@@ -191,7 +191,7 @@ class _PerfilTelaState extends ConsumerState<PerfilTela> {
           ],
         ),
       ),
-      bottomNavigationBar: const BarraNavegacao(indiceAtual: 4),
+      bottomNavigationBar: const BarraNavegacao(indiceAtual: 3),
     );
   }
 }

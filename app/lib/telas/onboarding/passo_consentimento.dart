@@ -12,7 +12,7 @@ const textosConsentimento = [
   (
     'Para que usamos',
     'Para lembrar você das aplicações e organizar seus registros de peso, '
-        'sintomas, água, alimentação e treino.',
+        'sintomas, água e alimentação.',
   ),
   (
     'O que guardamos',
