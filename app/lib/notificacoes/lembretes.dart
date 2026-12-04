@@ -18,6 +18,12 @@ abstract class PluginNotificacoes {
     bool repetirDiariamente = false,
   });
 
+  /// Exibe uma notificação local sem modificar os horários configurados.
+  Future<void> mostrarTeste();
+
+  /// Solicita alarmes exatos no Android. Em outras plataformas retorna null.
+  Future<bool?> pedirHorarioExato();
+
   /// Pede permissão para notificar (Android 13+ e iOS). Negar não impede o
   /// uso do app.
   Future<bool> pedirPermissao();
@@ -71,6 +77,10 @@ class Lembretes {
   final DateTime Function() _agora;
 
   Future<void> cancelarTodos() => _plugin.cancelarTodos();
+
+  Future<void> mostrarTeste() => _plugin.mostrarTeste();
+
+  Future<bool?> pedirHorarioExato() => _plugin.pedirHorarioExato();
 
   /// Pede permissão para notificar; negar não impede o uso do app.
   Future<bool> pedirPermissao() => _plugin.pedirPermissao();

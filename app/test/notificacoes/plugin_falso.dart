@@ -61,6 +61,12 @@ class PluginFalso implements PluginNotificacoes {
   }
 
   @override
+  Future<void> mostrarTeste() async => chamadas.add('mostrarTeste');
+
+  @override
+  Future<bool?> pedirHorarioExato() async => true;
+
+  @override
   Future<bool> pedirPermissao() async {
     chamadas.add('pedirPermissao');
     return permitir;

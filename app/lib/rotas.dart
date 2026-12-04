@@ -108,11 +108,14 @@ GoRouter rotas(Ref ref) {
         path: '/onboarding/:passo',
         builder: (context, estado) => const OnboardingTela(),
       ),
-      GoRoute(path: '/hoje', builder: (context, estado) => const HojeTela()),
       GoRoute(
-        path: '/caneta',
-        builder: (context, estado) => const CanetaTela(),
+        path: '/hoje',
+        builder: (_, _) => const HojeTela(),
+        routes: [
+          GoRoute(path: 'caneta', builder: (_, _) => const CanetaTela()),
+        ],
       ),
+      GoRoute(path: '/caneta', redirect: (_, _) => '/hoje/caneta'),
       GoRoute(
         path: '/sintomas',
         builder: (context, estado) => const SintomasTela(),

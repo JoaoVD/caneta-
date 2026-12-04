@@ -124,14 +124,16 @@ class _AlimentacaoTelaState extends ConsumerState<AlimentacaoTela> {
                     ],
                   ),
                 ),
-                if (rotina.restricaoDesconhecida) ...[
-                  const SizedBox(height: Espacos.s3),
-                  const CartaoCaneta(
-                    child: Text(
-                      'Uma das suas restrições ainda não está coberta no catálogo.',
-                    ),
+                if (rotina.restricaoDesconhecida ||
+                    refeicoes.every(
+                      (r) => rotina.receita(codigoDia, r) == null,
+                    ))
+                  AtualizarSugestoes(
+                    semana: chaveSemana,
+                    mensagem: rotina.restricaoDesconhecida
+                        ? 'Uma das suas restrições ainda não está coberta no catálogo.'
+                        : 'Ainda não há receitas revisadas compatíveis para este dia. Você pode registrar suas próprias refeições.',
                   ),
-                ],
                 for (final refeicao in refeicoes) ...[
                   const SizedBox(height: Espacos.s3),
                   CartaoRefeicao(

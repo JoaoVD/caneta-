@@ -12,7 +12,7 @@ class _Destino {
 
 const _destinos = [
   _Destino('Hoje', Icons.today_outlined, '/hoje'),
-  _Destino('Caneta', Icons.vaccines_outlined, '/caneta'),
+  _Destino('Caneta', Icons.vaccines_outlined, '/hoje/caneta'),
   _Destino('Comer', Icons.restaurant_outlined, '/comer'),
   _Destino('Treino', Icons.fitness_center_outlined, '/treino'),
   _Destino('Perfil', Icons.person_outline, '/perfil'),
