@@ -30,39 +30,48 @@ void main() {
   OnboardingControlador ctl(ProviderContainer c) =>
       c.read(onboardingProvider.notifier);
 
-  test('retoma os rascunhos dos cadastros anteriores sem perder alimentação', () {
-    // (versão do fluxo, passo salvo, passo de hoje). Fluxo 1: com treino e
-    // médico; fluxo 2: com médico; fluxo 3: o atual, de 5 passos.
-    for (final (versao, anterior, esperado) in [
-      (null, 4, 4),
-      (null, 5, 4),
-      (null, 6, 5),
-      (null, 7, 5),
-      (2, 4, 4),
-      (2, 5, 5),
-      (2, 6, 5),
-      (3, 5, 5),
-    ]) {
-      final fim = anterior == (versao == null ? 7 : versao == 2 ? 6 : 5);
-      final rascunho = EstadoOnboarding.deJson(
-        jsonEncode({
-          'versao_fluxo': ?versao,
-          'passo': anterior,
-          'tratamento_id': 'tratamento',
-          'peso_id': 'peso',
-          'respostas': {
-            'alimentacao': alimentacaoValida.toJson(),
-            'treino': {'dias_treino': 3},
-          },
-          'concluido': fim,
-        }),
-      )!;
-      expect(rascunho.passo, esperado);
-      expect(rascunho.alimentacao?.padrao, alimentacaoValida.padrao);
-      expect(rascunho.concluido, fim);
-      expect(EstadoOnboarding.deJson(rascunho.paraJson())?.passo, esperado);
-    }
-  });
+  test(
+    'retoma os rascunhos dos cadastros anteriores sem perder alimentação',
+    () {
+      // (versão do fluxo, passo salvo, passo de hoje). Fluxo 1: com treino e
+      // médico; fluxo 2: com médico; fluxo 3: o atual, de 5 passos.
+      for (final (versao, anterior, esperado) in [
+        (null, 4, 4),
+        (null, 5, 4),
+        (null, 6, 5),
+        (null, 7, 5),
+        (2, 4, 4),
+        (2, 5, 5),
+        (2, 6, 5),
+        (3, 5, 5),
+      ]) {
+        final fim =
+            anterior ==
+            (versao == null
+                ? 7
+                : versao == 2
+                ? 6
+                : 5);
+        final rascunho = EstadoOnboarding.deJson(
+          jsonEncode({
+            'versao_fluxo': ?versao,
+            'passo': anterior,
+            'tratamento_id': 'tratamento',
+            'peso_id': 'peso',
+            'respostas': {
+              'alimentacao': alimentacaoValida.toJson(),
+              'treino': {'dias_treino': 3},
+            },
+            'concluido': fim,
+          }),
+        )!;
+        expect(rascunho.passo, esperado);
+        expect(rascunho.alimentacao?.padrao, alimentacaoValida.padrao);
+        expect(rascunho.concluido, fim);
+        expect(EstadoOnboarding.deJson(rascunho.paraJson())?.passo, esperado);
+      }
+    },
+  );
 
   test('sem nada salvo começa no passo 1', () async {
     final c = criar();
@@ -338,14 +347,17 @@ void main() {
       expect(c.read(onboardingEmAndamentoProvider), isFalse);
     });
 
-    test('alimentação leva ao 5; concluir apaga o cache e reavalia a conta', () async {
-      final c = await ateConclusao();
-      expect((await estado(c)).passo, 5);
-      await ctl(c).concluir();
-      expect((await estado(c)).concluido, isTrue);
-      expect(c.read(passoOnboardingProvider), 5);
-      expect(amb.conta.chamadas, contains('reavaliar'));
-    });
+    test(
+      'alimentação leva ao 5; concluir apaga o cache e reavalia a conta',
+      () async {
+        final c = await ateConclusao();
+        expect((await estado(c)).passo, 5);
+        await ctl(c).concluir();
+        expect((await estado(c)).concluido, isTrue);
+        expect(c.read(passoOnboardingProvider), 5);
+        expect(amb.conta.chamadas, contains('reavaliar'));
+      },
+    );
   });
 
   test('cache é por usuário', () async {

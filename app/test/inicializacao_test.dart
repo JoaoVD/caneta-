@@ -315,22 +315,28 @@ void main() {
   });
 
   group('consulta guardada no aparelho', () {
-    test('conta pronta ao abrir: a data guardada entra nos lembretes', () async {
-      amb.tratamentoNoServidor = {
-        'id': 't1',
-        'medicamento': 'Semaglutida',
-        'dose_texto': '0,5 mg',
-        'frequencia': 'semanal',
-        'dia_semana': 4,
-        'horario': '20:00:00',
-        'inicio': '2026-10-01',
-      };
-      await RetornoLocal(amb.banco).gravar('u1', DateTime(2026, 12, 15));
-      c.read(lembretesDaContaProvider);
-      await emitir(EstadoConta.pronto);
-      await _fluxo();
-      await _fluxo();
-      expect(amb.notificacoes.ativos[IdsLembrete.retornoNoDia]?.quando.day, 15);
-    });
+    test(
+      'conta pronta ao abrir: a data guardada entra nos lembretes',
+      () async {
+        amb.tratamentoNoServidor = {
+          'id': 't1',
+          'medicamento': 'Semaglutida',
+          'dose_texto': '0,5 mg',
+          'frequencia': 'semanal',
+          'dia_semana': 4,
+          'horario': '20:00:00',
+          'inicio': '2026-10-01',
+        };
+        await RetornoLocal(amb.banco).gravar('u1', DateTime(2026, 12, 15));
+        c.read(lembretesDaContaProvider);
+        await emitir(EstadoConta.pronto);
+        await _fluxo();
+        await _fluxo();
+        expect(
+          amb.notificacoes.ativos[IdsLembrete.retornoNoDia]?.quando.day,
+          15,
+        );
+      },
+    );
   });
 }

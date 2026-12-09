@@ -84,13 +84,7 @@ class _Ambiente {
       initialLocation: '/hoje',
       routes: [
         GoRoute(path: '/hoje', builder: (_, _) => const HojeTela()),
-        for (final r in [
-          '/sintomas',
-          '/peso',
-          '/agua',
-          '/caneta',
-          '/comer',
-        ])
+        for (final r in ['/sintomas', '/peso', '/agua', '/caneta', '/comer'])
           GoRoute(
             path: r,
             builder: (_, _) => Scaffold(body: Text('rota:$r')),
