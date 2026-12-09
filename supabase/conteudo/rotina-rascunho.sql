@@ -60,33 +60,3 @@ cross join lateral jsonb_each_text(r.ingredientes::jsonb) i
 join alimentos a on a.nome = i.key
 group by r.codigo, r.nome, r.momentos, r.padroes, r.leve, r.minutos, r.preparo, r.ingredientes
 on conflict (codigo) do nothing;
-
-insert into public.exercicios
-  (codigo, nome, grupo, descricao, locais, niveis, contraindicacoes, series, repeticoes, descanso_s)
-values
-  ('flexao-parede', 'Flexão na parede', 'empurrar', 'Apoie as mãos na parede e, de forma controlada, aproxime e afaste o tronco.',
-   '{casa_sem_equipamento,casa_com_equipamento,academia}', '{iniciante,intermediario,60_mais}', '{ombro}', 2, '8', 60),
-  ('sentar-levantar', 'Sentar e levantar da cadeira', 'pernas', 'Use uma cadeira firme. Sente e levante de forma controlada.',
-   '{casa_sem_equipamento,casa_com_equipamento,academia}', '{iniciante,intermediario,60_mais}', '{joelho,lombar}', 2, '8', 60),
-  ('ponte', 'Ponte de glúteos', 'quadril', 'Deite de costas com os pés apoiados. Eleve o quadril e volte devagar.',
-   '{casa_sem_equipamento,casa_com_equipamento,academia}', '{iniciante,intermediario}', '{lombar}', 2, '10', 60),
-  ('panturrilha-apoio', 'Elevação de calcanhares com apoio', 'panturrilha', 'Segure um apoio firme. Eleve e abaixe os calcanhares com controle.',
-   '{casa_sem_equipamento,casa_com_equipamento,academia}', '{iniciante,intermediario,60_mais}', '{}', 2, '10', 45),
-  ('remada-elastico', 'Remada com elástico', 'puxar', 'Com o elástico preso em um apoio estável, puxe mantendo os cotovelos perto do tronco.',
-   '{casa_com_equipamento,academia}', '{iniciante,intermediario}', '{ombro,lombar}', 2, '8', 60),
-  ('remada-maquina', 'Remada sentada na máquina', 'puxar', 'Ajuste o apoio da máquina. Puxe e devolva os pegadores de maneira controlada.',
-   '{academia}', '{iniciante,intermediario,60_mais}', '{ombro,lombar}', 2, '8', 60),
-  ('supino-maquina', 'Supino na máquina', 'empurrar', 'Ajuste o assento para apoiar bem as costas. Empurre os pegadores e retorne com controle.',
-   '{academia}', '{iniciante,intermediario}', '{ombro}', 2, '8', 60),
-  ('leg-press', 'Leg press', 'pernas', 'Apoie os pés na plataforma e siga a amplitude definida pelo profissional.',
-   '{academia}', '{intermediario}', '{joelho,lombar}', 2, '8', 75),
-  ('prancha-parede', 'Prancha na parede', 'tronco', 'Com as mãos na parede, mantenha o tronco alinhado durante o tempo da série.',
-   '{casa_sem_equipamento,casa_com_equipamento,academia}', '{iniciante,intermediario,60_mais}', '{ombro,lombar}', 2, '15 s', 45),
-  ('abducao-apoio', 'Abertura lateral da perna com apoio', 'quadril', 'Segure um apoio firme e mova uma perna para o lado com controle.',
-   '{casa_sem_equipamento,casa_com_equipamento,academia}', '{iniciante,intermediario,60_mais}', '{joelho,lombar}', 2, '8 por lado', 45)
-on conflict (codigo) do nothing;
-
-update public.exercicios e set alternativa_codigo = v.alternativa
-from (values ('supino-maquina','flexao-parede'), ('leg-press','sentar-levantar'),
-             ('ponte','abducao-apoio')) v(codigo, alternativa)
-where e.codigo = v.codigo and e.status = 'rascunho' and e.alternativa_codigo is null;

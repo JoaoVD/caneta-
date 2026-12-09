@@ -24,7 +24,7 @@ begin
   end if;
 end $$;
 select tests.espera_erro(
-  $comando$insert into public.registros_treino (paciente_id, dia, resultado)
-    values ('cccccccc-0000-0000-0000-000000000002', current_date, 'feito')$comando$,
+  $comando$insert into public.registros_refeicao (paciente_id, dia, momento, resultado, proteina_g, atualizado_em)
+    values ('cccccccc-0000-0000-0000-000000000002', current_date, 'almoco', 'outra', 20, now())$comando$,
   'row-level security');
 rollback;

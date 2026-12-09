@@ -1,10 +1,10 @@
 begin;
 
--- ===== Setup: pacientes A (e1) e B (e2), médicos verificados M (e3) e Q (e4, será rejeitado), admin e5 =====
+-- ===== Setup: pacientes A (e1) e B (e2), conta O (e3) sem cadastro de paciente, admin e5 =====
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000e1', 'a@x.com', 'paciente', 'Paula');
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000e2', 'b@x.com', 'paciente', 'Pedro');
-select tests.criar_usuario('00000000-0000-0000-0000-0000000000e3', 'm@x.com', 'medico', 'Ana Ribeiro');
-select tests.criar_usuario('00000000-0000-0000-0000-0000000000e4', 'q@x.com', 'medico', 'Bruno Lima');
+select tests.criar_usuario('00000000-0000-0000-0000-0000000000e3', 'o@x.com', 'paciente', 'Outra Conta');
+select tests.criar_usuario('00000000-0000-0000-0000-0000000000e4', 'o2@x.com', 'paciente', 'Mais Uma');
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000e5', 'adm@x.com', 'paciente', 'Admin');
 update perfis set papel = 'admin' where id = '00000000-0000-0000-0000-0000000000e5';
 
@@ -16,35 +16,6 @@ select tests.como('00000000-0000-0000-0000-0000000000e2');
 set local role authenticated;
 insert into pacientes (id, data_nascimento, sexo, altura_cm) values (auth.uid(), '1985-01-01', 'masculino', 175);
 reset role;
-
-do $$
-declare m uuid; i int := 0;
-begin
-  for m in select unnest(array['00000000-0000-0000-0000-0000000000e3','00000000-0000-0000-0000-0000000000e4']::uuid[]) loop
-    i := i + 1;
-    perform set_config('request.jwt.claim.sub', m::text, true);
-    set local role authenticated;
-    insert into medicos (id, crm, uf, especialidade) values (m, '3000' || i, 'SP', 'Endocrinologia');
-    reset role;
-  end loop;
-end $$;
-
-select tests.como('00000000-0000-0000-0000-0000000000e5');
-set local role authenticated;
-select admin_verificar_medico(id, true) from medicos;
-reset role;
-
--- A vincula M e Q
-select set_config('t.cod_m', (select codigo from medicos where id = '00000000-0000-0000-0000-0000000000e3'), false);
-select set_config('t.cod_q', (select codigo from medicos where id = '00000000-0000-0000-0000-0000000000e4'), false);
-select tests.como('00000000-0000-0000-0000-0000000000e1');
-set local role authenticated;
-select vincular_medico(current_setting('t.cod_m'), 'v1');
-select vincular_medico(current_setting('t.cod_q'), 'v1');
-reset role;
-
-
-
 
 -- Tratamento semanal: quinta (dow 4) às 20h, início em 2026-10-01. Em novembro de 2026: 5, 12, 19 e 26.
 insert into tratamentos (paciente_id, medicamento, dose_texto, frequencia, dia_semana, horario, inicio)
@@ -183,29 +154,12 @@ do $$ begin
   assert (current_setting('t.d30')::jsonb ->> 'agua_ml')::int = 500, 'diario agua 30/11 local';
 end $$;
 
--- paciente não grava acesso
-do $$ begin assert (select count(*) from acessos_medico) = 0, 'paciente não gera acesso'; end $$;
-
--- ===== médico vinculado: lê e gera um registro por chamada =====
+-- ===== outra conta logada não lê relatório de A =====
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
-select set_config('t.m', public.resumo_mensal('00000000-0000-0000-0000-0000000000e1', '2026-11-01', '2026-12-05T12:00:00Z')::text, false);
+select tests.espera_erro($q$select public.resumo_mensal('00000000-0000-0000-0000-0000000000e1', '2026-11-01')$q$, 'relatório não encontrado');
+select tests.espera_erro($q$select public.resumo_diario('00000000-0000-0000-0000-0000000000e1', '2026-11-03')$q$, 'relatório não encontrado');
 reset role;
-do $$ begin
-  assert (current_setting('t.m')::jsonb -> 'aplicacoes' ->> 'registradas')::int = 4, 'médico lê mensal';
-  assert (select count(*) from acessos_medico where recurso = 'relatorio_mensal'
-            and medico_id = '00000000-0000-0000-0000-0000000000e3'
-            and paciente_id = '00000000-0000-0000-0000-0000000000e1') = 1, 'acesso mensal registrado';
-end $$;
-select tests.como('00000000-0000-0000-0000-0000000000e3');
-set local role authenticated;
-select set_config('t.m', public.resumo_diario('00000000-0000-0000-0000-0000000000e1', '2026-11-03')::text, false);
-reset role;
-do $$ begin
-  assert (current_setting('t.m')::jsonb ->> 'agua_ml')::int = 3000, 'médico lê diário';
-  assert (select count(*) from acessos_medico where recurso = 'relatorio_diario') = 1, 'acesso diário registrado';
-  assert (select count(*) from acessos_medico) = 2, 'dois acessos no total';
-end $$;
 
 -- ===== erros =====
 -- paciente sem premium lendo o próprio
@@ -220,23 +174,6 @@ select tests.espera_erro($q$select public.resumo_diario('00000000-0000-0000-0000
 select tests.espera_erro($q$select public.resumo_mensal('00000000-0000-0000-0000-0000000000ff', '2026-11-01')$q$, 'relatório não encontrado');
 select tests.espera_erro($q$select public.resumo_diario('00000000-0000-0000-0000-0000000000ff', '2026-11-03')$q$, 'relatório não encontrado');
 reset role;
-
--- médico sem vínculo com B
-select tests.como('00000000-0000-0000-0000-0000000000e3');
-set local role authenticated;
-select tests.espera_erro($q$select public.resumo_mensal('00000000-0000-0000-0000-0000000000e2', '2026-11-01')$q$, 'relatório não encontrado');
-reset role;
-
--- médico desvinculado: perde o acesso
-select tests.como('00000000-0000-0000-0000-0000000000e1');
-set local role authenticated;
-select desvincular_medico('00000000-0000-0000-0000-0000000000e3');
-reset role;
-select tests.como('00000000-0000-0000-0000-0000000000e3');
-set local role authenticated;
-select tests.espera_erro($q$select public.resumo_diario('00000000-0000-0000-0000-0000000000e1', '2026-11-03')$q$, 'relatório não encontrado');
-reset role;
-do $$ begin assert (select count(*) from acessos_medico) = 2, 'erros não geram acesso'; end $$;
 
 -- anon não executa
 set local role anon;

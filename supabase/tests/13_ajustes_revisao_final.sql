@@ -1,9 +1,8 @@
 begin;
 
--- ===== Setup: A (e1, premium), N (e2, sem premium), médico M (e3) vinculado a ambos, admin e5 =====
+-- ===== Setup: A (e1, premium), N (e2, sem premium), admin e5 =====
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000e1', 'a@x.com', 'paciente', 'Paula');
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000e2', 'n@x.com', 'paciente', 'Nilo');
-select tests.criar_usuario('00000000-0000-0000-0000-0000000000e3', 'm@x.com', 'medico', 'Ana Ribeiro');
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000e5', 'adm@x.com', 'paciente', 'Admin');
 update perfis set papel = 'admin' where id = '00000000-0000-0000-0000-0000000000e5';
 
@@ -16,26 +15,7 @@ begin
     insert into pacientes (id, data_nascimento, sexo, altura_cm) values (p, '1990-01-01', 'feminino', 165);
     reset role;
   end loop;
-  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e3', true);
-  set local role authenticated;
-  insert into medicos (id, crm, uf, especialidade) values ('00000000-0000-0000-0000-0000000000e3', '70001', 'RJ', 'Endocrinologia');
-  reset role;
 end $$;
-
-select tests.como('00000000-0000-0000-0000-0000000000e5');
-set local role authenticated;
-select admin_verificar_medico(id, true) from medicos;
-reset role;
-
-select set_config('t.cod_m', (select codigo from medicos where id = '00000000-0000-0000-0000-0000000000e3'), false);
-select tests.como('00000000-0000-0000-0000-0000000000e1');
-set local role authenticated;
-select vincular_medico(current_setting('t.cod_m'), 'v1');
-reset role;
-select tests.como('00000000-0000-0000-0000-0000000000e2');
-set local role authenticated;
-select vincular_medico(current_setting('t.cod_m'), 'v1');
-reset role;
 
 insert into assinaturas (paciente_id, plano, origem, status, valida_ate)
 values ('00000000-0000-0000-0000-0000000000e1', 'mensal', 'gateway', 'ativa', now() + interval '1 day');
@@ -65,32 +45,6 @@ do $$ begin
     'assinatura ignora titular_hash enviado';
 end $$;
 delete from assinaturas where paciente_id = '00000000-0000-0000-0000-0000000000e2';
-
--- ===== acessos_medico: snapshot do médico =====
-select tests.como('00000000-0000-0000-0000-0000000000e3');
-set local role authenticated;
-select public.painel_ficha('00000000-0000-0000-0000-0000000000e1');
-reset role;
-do $$ begin
-  assert (select medico_hash from acessos_medico where recurso = 'ficha') = public.hash_titular('00000000-0000-0000-0000-0000000000e3'), 'snapshot: medico_hash';
-  assert (select medico_nome from acessos_medico where recurso = 'ficha') = 'Ana Ribeiro', 'snapshot: nome';
-  assert (select medico_crm from acessos_medico where recurso = 'ficha') = '70001', 'snapshot: crm';
-  assert (select medico_uf from acessos_medico where recurso = 'ficha') = 'RJ', 'snapshot: uf';
-end $$;
-
--- inserção direta: valores enviados são ignorados
-insert into acessos_medico (medico_id, paciente_id, titular_hash, recurso, medico_hash, medico_nome, medico_crm, medico_uf)
-values ('00000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-0000000000e1', 'h', 'exportacao', 'x', 'Falso', '1', 'AC');
-insert into acessos_medico (medico_id, paciente_id, titular_hash, recurso, medico_hash, medico_nome, medico_crm, medico_uf)
-values (null, '00000000-0000-0000-0000-0000000000e1', 'h', 'relatorio_diario', 'x', 'Falso', '1', 'AC');
-do $$ begin
-  assert (select medico_nome from acessos_medico where recurso = 'exportacao') = 'Ana Ribeiro', 'gatilho sobrescreve nome enviado';
-  assert (select medico_crm || medico_uf from acessos_medico where recurso = 'exportacao') = '70001RJ', 'gatilho sobrescreve crm/uf enviados';
-  assert (select medico_hash from acessos_medico where recurso = 'exportacao') = public.hash_titular('00000000-0000-0000-0000-0000000000e3'), 'gatilho sobrescreve hash enviado';
-  assert (select medico_hash is null and medico_nome is null and medico_crm is null and medico_uf is null
-            from acessos_medico where recurso = 'relatorio_diario'), 'sem médico, snapshot nulo';
-end $$;
-delete from acessos_medico where recurso in ('exportacao', 'relatorio_diario');
 
 -- ===== resumo_mensal: p_agora =====
 create function tests.resumo(p_pac uuid, p_mes date, p_agora timestamptz) returns jsonb
@@ -181,28 +135,14 @@ set local role authenticated;
 select tests.espera_erro($q$select public.resumo_mensal('00000000-0000-0000-0000-0000000000e1', null)$q$, 'informe o mês');
 reset role;
 
--- mês nulo não grava acesso (nem para médico, nem de médico sem premium do paciente)
-select set_config('t.antes', count(*)::text, false) from acessos_medico;
-select tests.como('00000000-0000-0000-0000-0000000000e3');
+-- quem não tem premium recebe o erro de premium
+select tests.como('00000000-0000-0000-0000-0000000000e2');
 set local role authenticated;
-select tests.espera_erro($q$select public.resumo_mensal('00000000-0000-0000-0000-0000000000e1', null)$q$, 'informe o mês');
--- médico vinculado a paciente sem premium recebe o erro de premium e nada é gravado
 select tests.espera_erro($q$select public.resumo_mensal('00000000-0000-0000-0000-0000000000e2', '2026-11-01')$q$, 'relatório disponível no plano premium');
 select tests.espera_erro($q$select public.resumo_mensal('00000000-0000-0000-0000-0000000000e2', '2026-11-01', '2026-11-20T12:00:00Z')$q$, 'relatório disponível no plano premium');
+-- e ninguém lê o resumo de outra pessoa
+select tests.espera_erro($q$select public.resumo_mensal('00000000-0000-0000-0000-0000000000e1', '2026-11-01', '2026-11-28T15:00:00Z')$q$, 'relatório não encontrado');
 reset role;
-do $$ begin
-  assert (select count(*) from acessos_medico) = current_setting('t.antes')::int, 'erros não gravam acessos_medico';
-end $$;
-
--- médico vinculado a paciente premium: lê e grava um acesso com snapshot
-select tests.como('00000000-0000-0000-0000-0000000000e3');
-set local role authenticated;
-select set_config('t.m', public.resumo_mensal('00000000-0000-0000-0000-0000000000e1', '2026-11-01', '2026-11-28T15:00:00Z')::text, false);
-reset role;
-do $$ begin
-  assert (current_setting('t.m')::jsonb -> 'aplicacoes' ->> 'previstas')::int = 18, 'médico lê o mesmo resumo';
-  assert (select count(*) from acessos_medico where recurso = 'relatorio_mensal' and medico_nome = 'Ana Ribeiro') = 1, 'acesso mensal com snapshot';
-end $$;
 
 -- anon não executa a nova assinatura
 set local role anon;

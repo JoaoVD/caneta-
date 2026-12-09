@@ -15,8 +15,8 @@ begin
   if public.baixar_meus_dados() ->> 'email' <> 'titular@caneta.test' then
     raise exception 'a exportação deve incluir apenas o email próprio';
   end if;
-  if public.baixar_meus_dados() -> 'treinos' is distinct from '[]'::jsonb then
-    raise exception 'treinos devem estar presentes mesmo sem registros';
+  if public.baixar_meus_dados() ? 'treinos' then
+    raise exception 'o backup não tem mais treinos';
   end if;
   if exists (select from public.artigos) then
     raise exception 'paciente não pode ler rascunhos';
@@ -30,8 +30,9 @@ reset role;
 
 do $$
 begin
-  if (select count(*) from public.alertas where tipo = 'tratamento_encerrado') <> 1 then
-    raise exception 'encerrar tratamento deve criar apenas um alerta';
+  if (select encerrado_em from public.tratamentos where id = '00000000-0000-0000-0000-000000000073')
+     is distinct from (now() at time zone 'America/Sao_Paulo')::date then
+    raise exception 'encerrar tratamento deve registrar a data uma vez';
   end if;
 end
 $$;

@@ -1,7 +1,7 @@
 begin;
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000c1', 'p1@x.com', 'paciente', 'Paula');
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000c2', 'p2@x.com', 'paciente', 'Pedro');
-select tests.criar_usuario('00000000-0000-0000-0000-0000000000c3', 'm@x.com', 'medico', 'Ana Ribeiro');
+select tests.criar_usuario('00000000-0000-0000-0000-0000000000c3', 'adm@x.com', 'paciente', 'Ana Admin');
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000c4', 'p3@x.com', 'paciente', 'Jovem');
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000c5', 'p4@x.com', 'paciente', 'Faz18Hoje');
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000c6', 'p5@x.com', 'paciente', 'Faz18Amanha');
@@ -74,7 +74,8 @@ delete from tratamentos where paciente_id = auth.uid() and encerrado_em is not n
 do $$ begin assert (select count(*) from tratamentos) = 1; end $$;
 reset role;
 
--- médico não vira paciente
+-- admin não vira paciente
+update perfis set papel = 'admin' where id = '00000000-0000-0000-0000-0000000000c3';
 select tests.como('00000000-0000-0000-0000-0000000000c3');
 set local role authenticated;
 select tests.espera_erro($q$insert into pacientes (id, data_nascimento, sexo, altura_cm) values (auth.uid(), '1980-01-01', 'feminino', 170)$q$, 'perfil não é de paciente');
