@@ -1,0 +1,4 @@
+{
+  "fmt": { "lineWidth": 110 },
+  "tasks": { "test": "deno test --no-prompt" }
+}
