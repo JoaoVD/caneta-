@@ -128,11 +128,16 @@ Deno.test("limite do gratuito: 429 e o modelo não é chamado", async () => {
   assertEquals(pedidosAoModelo.length, 0);
 });
 
-Deno.test("cadastro incompleto e sessão vencida", async () => {
+Deno.test("cadastro incompleto, sem consentimento e sessão vencida", async () => {
   const a = montar();
   a.banco.erroReserva = { status: 400, mensagem: "conclua seu cadastro para analisar fotos" };
   const r1 = await a.servico(pedir(FOTO));
   assertEquals([r1.status, (await r1.json()).erro], [403, "cadastro"]);
+
+  const c = montar();
+  c.banco.erroReserva = { status: 400, mensagem: "aceite o envio da foto para analisar" };
+  const r3 = await c.servico(pedir(FOTO));
+  assertEquals([r3.status, (await r3.json()).erro], [403, "consentimento"]);
 
   const b = montar();
   b.banco.erroReserva = { status: 401, mensagem: "JWT expired" };

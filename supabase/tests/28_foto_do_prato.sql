@@ -58,6 +58,16 @@ select tests.espera_erro($q$select public.proteina_dos_itens('[{"nome": "x", "gr
 select tests.espera_erro($q$select public.proteina_dos_itens('{"nome": "x"}')$q$, 'itens inválidos');
 reset role;
 
+-- ===== consentimento próprio para enviar a foto =====
+select tests.como('bbbbbbbb-0000-0000-0000-000000000002');
+set local role authenticated;
+select tests.espera_erro($q$select public.reservar_analise_prato()$q$, 'aceite o envio da foto');
+select public.registrar_consentimento('analise_foto', 'foto-2026-12-09');
+do $$ begin
+  assert (select count(*) from public.consentimentos where finalidade = 'analise_foto' and revogado_em is null) = 1;
+end $$;
+reset role;
+
 -- ===== limite do gratuito: 3 por 7 dias =====
 select tests.como('bbbbbbbb-0000-0000-0000-000000000002');
 set local role authenticated;
@@ -90,6 +100,7 @@ reset role;
 select tests.como('bbbbbbbb-0000-0000-0000-000000000001');
 set local role authenticated;
 select public.iniciar_teste_gratis();
+select public.registrar_consentimento('analise_foto', 'foto-2026-12-09');
 do $$
 declare r jsonb;
 begin
@@ -100,6 +111,14 @@ begin
   -- e não vê as análises do gratuito
   assert (select count(*) from public.analises_prato) = 5;
 end $$;
+reset role;
+
+-- ===== consentimento revogado bloqueia de novo =====
+update public.consentimentos set revogado_em = now()
+ where usuario_id = 'bbbbbbbb-0000-0000-0000-000000000001' and finalidade = 'analise_foto';
+select tests.como('bbbbbbbb-0000-0000-0000-000000000001');
+set local role authenticated;
+select tests.espera_erro($q$select public.reservar_analise_prato()$q$, 'aceite o envio da foto');
 reset role;
 
 -- ===== sem cadastro, sem login, anônimo =====

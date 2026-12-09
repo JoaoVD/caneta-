@@ -6,6 +6,10 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Para fotografar o seu prato e estimar a proteína da refeição. A foto não é guardada.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Para escolher a foto do seu prato e estimar a proteína da refeição. A foto não é guardada.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Caneta+</string>
 	<key>CFBundleExecutable</key>

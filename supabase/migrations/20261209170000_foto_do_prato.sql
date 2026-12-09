@@ -76,8 +76,8 @@ insert into public.parametros (chave, valor, unidade, descricao, status) values
   ('fotos_prato_semana_gratis', 3, 'fotos', 'Fotos do prato por 7 dias no plano gratuito.', 'revisado')
 on conflict (chave) do nothing;
 
--- Reserva uma análise: Premium sem limite; gratuito até o parâmetro por 7 dias.
--- Recusada não grava nada.
+-- Reserva uma análise: exige o consentimento `analise_foto`; Premium sem limite;
+-- gratuito até o parâmetro por 7 dias. Recusada não grava nada.
 create function public.reservar_analise_prato(p_agora timestamptz default now())
 returns jsonb
 language plpgsql security definer
@@ -93,6 +93,12 @@ begin
   end if;
   if not exists (select 1 from public.pacientes where id = v_uid) then
     raise exception 'conclua seu cadastro para analisar fotos';
+  end if;
+  if not exists (
+    select 1 from public.consentimentos
+     where usuario_id = v_uid and finalidade = 'analise_foto' and revogado_em is null
+  ) then
+    raise exception 'aceite o envio da foto para analisar';
   end if;
 
   -- uma reserva por vez para a mesma pessoa

@@ -91,8 +91,8 @@ A diferença para um app de registro: o Caneta+ **devolve mais do que pede**. Ca
 └──────┬───────┘     │ Edge Functions · Cron               │     └────────┬─────────┘
        │ push        └───────┬─────────────────────────────┘              │ webhooks
        ▼                     │ foto (sem guardar)                         ▼
-   FCM / APNs           Serviço de reconhecimento          AbacatePay · RevenueCat
-                        de alimentos (a definir)
+   FCM / APNs           Gemini na Vertex AI (São Paulo)    AbacatePay · RevenueCat
+                        via Edge Function analisar-prato
 ```
 
 - **Auth:** e-mail + senha e login com Google/Apple. Papéis na tabela de perfis: `paciente` e `admin`.
@@ -202,7 +202,7 @@ Sem mudança em relação à versão de 30/11: a tabela única de direitos (`ass
 - **Limite de fotos no gratuito:** 3 por semana, ajustável na tabela de parâmetros, para conter o custo do serviço de reconhecimento.
 
 ## 11. Deixado para quem for construir
-- Escolha do serviço de reconhecimento de alimentos (critérios: acerto em comida brasileira, custo por foto, contrato sem treino com os dados, latência).
+- Serviço de reconhecimento: Gemini Flash na Vertex AI em `southamerica-east1`, escolhido em 09/12/2026 (ver `docs/superpowers/notes/2026-12-09-foto-do-prato-decisoes.md`). A IA identifica itens e gramas; a proteína vem da TACO quando o item é conhecido.
 - Detalhes de modelagem das tabelas novas (estados por refeição, orientações de sintoma, metas semanais).
 - Ordem de remoção do código de médico no app, banco e painel.
 

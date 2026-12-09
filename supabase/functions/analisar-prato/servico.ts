@@ -67,6 +67,7 @@ export function criarServico(deps: { banco: Banco; reconhecer: Reconhecedor }) {
       const erro = e as ErroBanco;
       if (erro?.status === 401) return responder(401, { erro: "sem_login" });
       if (erro?.mensagem?.includes("cadastro")) return responder(403, { erro: "cadastro" });
+      if (erro?.mensagem?.includes("aceite")) return responder(403, { erro: "consentimento" });
       console.error("analisar-prato: falha ao reservar");
       return responder(500, { erro: "interno" });
     }
