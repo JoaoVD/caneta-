@@ -12,8 +12,11 @@ abstract final class TextosPrato {
       'Não encontramos comida nesta foto. Tente de novo com o prato inteiro '
       'aparecendo.';
   static const limite =
-      'Você já usou as fotos grátis desta semana. No Premium, as fotos não '
-      'têm limite.';
+      'Você já usou as fotos grátis desta semana. No Premium, dá para usar '
+      'a foto em todas as refeições.';
+  static const limiteDiario =
+      'Você chegou ao limite de fotos de hoje. Amanhã libera de novo; até lá, '
+      'registre sem foto.';
   static const verPremium = 'Ver Premium';
   static const erroModelo = 'Não foi possível analisar a foto agora.';
   static const semConexao = 'Sem conexão. Tente de novo quando estiver online.';
@@ -23,9 +26,10 @@ abstract final class TextosPrato {
   static const consentimentoTitulo = 'Antes da primeira foto';
   static const consentimentoTexto =
       'Para estimar a proteína, a foto do seu prato é enviada ao serviço de '
-      'inteligência artificial do Google, processada no Brasil e descartada '
-      'logo depois. Ela não fica guardada no Caneta+ nem é usada para treinar '
-      'a IA. Você pode registrar refeições sem foto quando quiser.';
+      'inteligência artificial do Google Cloud, em São Paulo. O Caneta+ não '
+      'guarda a foto e o Google não a usa para treinar a IA. Você pode '
+      'registrar refeições sem foto e retirar este aceite em Privacidade '
+      'quando quiser.';
   static const consentimentoAceitar = 'Concordo e analisar';
   static const tentar = 'Tentar de novo';
   static const voltar = 'Voltar';
@@ -48,6 +52,7 @@ abstract final class TextosPrato {
 
   static String erro(MotivoErroPrato m) => switch (m) {
     MotivoErroPrato.limite => limite,
+    MotivoErroPrato.limiteDiario => limiteDiario,
     MotivoErroPrato.conexao => semConexao,
     MotivoErroPrato.foto => fotoRuim,
     MotivoErroPrato.cadastro => cadastro,

@@ -4,6 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('status da função vira um motivo que a tela sabe explicar', () {
     expect(motivoDoErro(429), MotivoErroPrato.limite);
+    expect(
+      motivoDoErro(429, {'erro': 'limite_diario'}),
+      MotivoErroPrato.limiteDiario,
+    );
     expect(motivoDoErro(401), MotivoErroPrato.semLogin);
     expect(motivoDoErro(403), MotivoErroPrato.cadastro);
     expect(

@@ -3,7 +3,6 @@
 // Configuração (secrets das Edge Functions):
 //   GOOGLE_SERVICE_ACCOUNT  JSON da conta de serviço com "Vertex AI User"
 //   GOOGLE_PROJECT_ID       projeto do Google Cloud
-//   GOOGLE_LOCATION         região da Vertex AI (padrão southamerica-east1)
 //   GEMINI_MODELO           modelo (padrão gemini-3.8-flash)
 // SUPABASE_URL e SUPABASE_ANON_KEY já vêm do ambiente do Supabase.
 
@@ -32,7 +31,8 @@ const servico = criarServico({
   }),
   reconhecer: reconhecedorVertex({
     projeto: exigir("GOOGLE_PROJECT_ID"),
-    local: Deno.env.get("GOOGLE_LOCATION") ?? "southamerica-east1",
+    // Região fixa no código: a foto é processada em São Paulo (consentimento e LGPD).
+    local: "southamerica-east1",
     modelo: Deno.env.get("GEMINI_MODELO") ?? "gemini-3.8-flash",
     token,
   }),

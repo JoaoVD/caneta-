@@ -56,6 +56,10 @@ end $$;
 select tests.espera_erro($q$select public.proteina_dos_itens('[{"nome": "x", "gramas": 5000, "proteina_g_ia": 1}]')$q$, 'itens inválidos');
 select tests.espera_erro($q$select public.proteina_dos_itens('[{"nome": "x", "gramas": -1, "proteina_g_ia": 1}]')$q$, 'itens inválidos');
 select tests.espera_erro($q$select public.proteina_dos_itens('{"nome": "x"}')$q$, 'itens inválidos');
+do $$ begin
+  assert length(public.proteina_dos_itens(jsonb_build_array(jsonb_build_object(
+    'nome', repeat('a', 500), 'gramas', 10, 'proteina_g_ia', 1))) -> 0 ->> 'nome') = 80, 'nome cortado em 80';
+end $$;
 reset role;
 
 -- ===== consentimento próprio para enviar a foto =====
@@ -84,9 +88,22 @@ begin
   assert not (r ->> 'permitido')::boolean and (r ->> 'restantes')::int = 0, r;
   -- recusada não conta
   assert (select count(*) from public.analises_prato) = 3, 'a pessoa vê as próprias análises';
-  -- uma semana depois, libera de novo
-  r := public.reservar_analise_prato(now() + interval '7 days 1 minute');
-  assert (r ->> 'permitido')::boolean, r;
+end $$;
+reset role;
+-- uma semana depois, libera de novo (as análises envelhecem; a data é do servidor)
+update public.analises_prato set criado_em = now() - interval '7 days 1 minute'
+ where paciente_id = 'bbbbbbbb-0000-0000-0000-000000000002';
+select tests.como('bbbbbbbb-0000-0000-0000-000000000002');
+set local role authenticated;
+do $$
+declare r jsonb; v_id uuid;
+begin
+  r := public.reservar_analise_prato();
+  assert (r ->> 'permitido')::boolean and (r ->> 'restantes')::int = 2, r;
+  -- análise que falhou volta para a conta
+  v_id := (r ->> 'id')::uuid;
+  perform public.devolver_analise_prato(v_id);
+  assert not exists (select 1 from public.analises_prato where id = v_id), 'reserva devolvida';
 end $$;
 -- só datas: nada de foto ou resultado guardado
 do $$ begin
@@ -96,7 +113,36 @@ do $$ begin
 end $$;
 reset role;
 
--- ===== premium: sem limite =====
+-- ===== não dá para devolver reserva de outra pessoa nem antiga =====
+reset role;
+do $$ begin
+  insert into public.analises_prato (id, paciente_id, criado_em) values
+    ('cccccccc-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001', now()),
+    ('cccccccc-0000-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', now() - interval '11 minutes');
+end $$;
+select tests.como('bbbbbbbb-0000-0000-0000-000000000002');
+set local role authenticated;
+select public.devolver_analise_prato('cccccccc-0000-0000-0000-000000000001');
+select public.devolver_analise_prato('cccccccc-0000-0000-0000-000000000002');
+reset role;
+do $$ begin
+  assert (select count(*) from public.analises_prato
+           where id in ('cccccccc-0000-0000-0000-000000000001', 'cccccccc-0000-0000-0000-000000000002')) = 2,
+         'devolver só a própria e recente';
+  delete from public.analises_prato
+   where id in ('cccccccc-0000-0000-0000-000000000001', 'cccccccc-0000-0000-0000-000000000002');
+end $$;
+
+-- ===== consentimento de versão antiga não vale =====
+insert into public.consentimentos (usuario_id, finalidade, versao_texto)
+values ('bbbbbbbb-0000-0000-0000-000000000001', 'analise_foto', 'foto-antiga');
+select tests.como('bbbbbbbb-0000-0000-0000-000000000001');
+set local role authenticated;
+select tests.espera_erro($q$select public.reservar_analise_prato()$q$, 'aceite o envio da foto');
+do $$ begin assert not public.consentimento_foto_ativo(); end $$;
+reset role;
+
+-- ===== premium: teto diário de custo =====
 select tests.como('bbbbbbbb-0000-0000-0000-000000000001');
 set local role authenticated;
 select public.iniciar_teste_gratis();
@@ -104,18 +150,29 @@ select public.registrar_consentimento('analise_foto', 'foto-2026-12-09');
 do $$
 declare r jsonb;
 begin
-  for i in 1..5 loop
+  assert public.consentimento_foto_ativo();
+  for i in 1..30 loop
     r := public.reservar_analise_prato();
   end loop;
   assert (r ->> 'permitido')::boolean and (r ->> 'premium')::boolean and r ->> 'restantes' is null, r;
   -- e não vê as análises do gratuito
-  assert (select count(*) from public.analises_prato) = 5;
+  assert (select count(*) from public.analises_prato) = 30;
+  r := public.reservar_analise_prato();
+  assert not (r ->> 'permitido')::boolean and r ->> 'motivo' = 'limite_diario', r;
 end $$;
 reset role;
 
--- ===== consentimento revogado bloqueia de novo =====
-update public.consentimentos set revogado_em = now()
- where usuario_id = 'bbbbbbbb-0000-0000-0000-000000000001' and finalidade = 'analise_foto';
+-- ===== a própria pessoa revoga e fica bloqueada de novo =====
+select tests.como('bbbbbbbb-0000-0000-0000-000000000001');
+set local role authenticated;
+select public.revogar_consentimento_foto();
+do $$ begin assert not public.consentimento_foto_ativo(); end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.consentimentos
+           where finalidade = 'analise_foto' and revogado_em is null) = 1,
+         'revogar mexe só no consentimento da própria pessoa';
+end $$;
 select tests.como('bbbbbbbb-0000-0000-0000-000000000001');
 set local role authenticated;
 select tests.espera_erro($q$select public.reservar_analise_prato()$q$, 'aceite o envio da foto');
@@ -133,6 +190,8 @@ reset role;
 set local role anon;
 select tests.espera_erro($q$select public.reservar_analise_prato()$q$, 'permission denied');
 select tests.espera_erro($q$select public.proteina_dos_itens('[]')$q$, 'permission denied');
+select tests.espera_erro($q$select public.revogar_consentimento_foto()$q$, 'permission denied');
+select tests.espera_erro($q$select public.devolver_analise_prato(gen_random_uuid())$q$, 'permission denied');
 reset role;
 
 -- ===== exclusão de conta leva as análises =====

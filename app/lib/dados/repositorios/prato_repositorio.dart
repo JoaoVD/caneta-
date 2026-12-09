@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,10 +39,15 @@ Future<FotoEscolhida?> escolherFotoDoAparelho(OrigemFoto origem) async {
     imageQuality: 80,
   );
   if (arquivo == null) return null;
-  return FotoEscolhida(
+  final foto = FotoEscolhida(
     await arquivo.readAsBytes(),
     tipoDaFoto(arquivo.path, arquivo.mimeType),
   );
+  // A foto não fica no aparelho: apaga a cópia temporária do seletor.
+  try {
+    await File(arquivo.path).delete();
+  } catch (_) {}
+  return foto;
 }
 
 final escolherFotoProvider = Provider<EscolherFoto>(
@@ -50,6 +56,7 @@ final escolherFotoProvider = Provider<EscolherFoto>(
 
 enum MotivoErroPrato {
   limite,
+  limiteDiario,
   semLogin,
   cadastro,
   consentimento,
@@ -70,6 +77,8 @@ class ErroPrato implements Exception {
 MotivoErroPrato motivoDoErro(int status, [Object? detalhes]) =>
     switch (status) {
       0 => MotivoErroPrato.conexao,
+      429 when detalhes is Map && detalhes['erro'] == 'limite_diario' =>
+        MotivoErroPrato.limiteDiario,
       429 => MotivoErroPrato.limite,
       401 => MotivoErroPrato.semLogin,
       403 when detalhes is Map && detalhes['erro'] == 'consentimento' =>
@@ -104,6 +113,27 @@ AnalisarPrato analisarPratoSupabase(SupabaseClient cliente) => (foto) async {
 
 /// Versão do texto de consentimento para enviar a foto à análise.
 const versaoConsentimentoFoto = 'foto-2026-12-09';
+
+/// A pessoa já aceitou (na versão atual) o envio da foto? Consultado antes
+/// de enviar, para a foto não sair do aparelho sem consentimento.
+typedef ConsentimentoFotoAtivo = Future<bool> Function();
+
+final consentimentoFotoAtivoProvider = Provider<ConsentimentoFotoAtivo?>(
+  (ref) => null,
+);
+
+ConsentimentoFotoAtivo consentimentoFotoAtivoSupabase(SupabaseClient cliente) =>
+    () async => await cliente.rpc('consentimento_foto_ativo') == true;
+
+/// Retira o consentimento `analise_foto` (Privacidade).
+typedef RevogarEnvioDaFoto = Future<void> Function();
+
+final revogarEnvioDaFotoProvider = Provider<RevogarEnvioDaFoto?>((ref) => null);
+
+RevogarEnvioDaFoto revogarEnvioDaFotoSupabase(SupabaseClient cliente) =>
+    () async {
+      await cliente.rpc('revogar_consentimento_foto');
+    };
 
 /// Registra o consentimento `analise_foto`.
 typedef AceitarEnvioDaFoto = Future<void> Function();

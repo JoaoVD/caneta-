@@ -22,6 +22,7 @@ final _png = Uint8List.fromList(
 class _Funcao {
   var chamadas = 0;
   var aceites = 0;
+  var consentido = true;
   Object? erro;
   Map<String, dynamic> resposta = analiseTeste();
 
@@ -61,8 +62,12 @@ void main() {
     tamanho: tamanho,
     extras: [
       analisarPratoProvider.overrideWithValue(funcao.analisar),
+      consentimentoFotoAtivoProvider.overrideWithValue(
+        () async => funcao.consentido,
+      ),
       aceitarEnvioDaFotoProvider.overrideWithValue(() async {
         funcao.aceites++;
+        funcao.consentido = true;
         funcao.erro = null;
       }),
     ],
@@ -141,6 +146,27 @@ void main() {
     expect(funcao.aceites, 1);
     expect(funcao.chamadas, 2);
     expect(find.text('Uns 40 g'), findsOneWidget);
+  });
+
+  testeRegistro('sem aceite, a foto não sai do aparelho', (tester) async {
+    funcao.consentido = false;
+    await abrir(tester);
+    expect(find.text(TextosPrato.consentimentoTexto), findsOneWidget);
+    expect(funcao.chamadas, 0);
+    await tocar(tester, find.text(TextosPrato.consentimentoAceitar));
+    await tester.pumpAndSettle();
+    expect(funcao.aceites, 1);
+    expect(funcao.chamadas, 1);
+    expect(find.text('Uns 40 g'), findsOneWidget);
+  });
+
+  testeRegistro('teto diário do Premium: explica sem oferecer o Premium', (
+    tester,
+  ) async {
+    funcao.erro = const ErroPrato(MotivoErroPrato.limiteDiario);
+    await abrir(tester);
+    expect(find.text(TextosPrato.limiteDiario), findsOneWidget);
+    expect(find.text(TextosPrato.verPremium), findsNothing);
   });
 
   testeRegistro('limite do gratuito: oferece o Premium', (tester) async {

@@ -44,7 +44,13 @@ const responder = (status: number, corpo: unknown) =>
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 
-type Reserva = { permitido: boolean; premium: boolean; restantes: number | null };
+type Reserva = {
+  permitido: boolean;
+  premium: boolean;
+  restantes: number | null;
+  id?: string;
+  motivo?: string;
+};
 type ItemCalculado = { proteina_g: number };
 
 export function criarServico(deps: { banco: Banco; reconhecer: Reconhecedor }) {
@@ -71,7 +77,10 @@ export function criarServico(deps: { banco: Banco; reconhecer: Reconhecedor }) {
       console.error("analisar-prato: falha ao reservar");
       return responder(500, { erro: "interno" });
     }
-    if (!reserva.permitido) return responder(429, { erro: "limite", restantes: 0 });
+    if (!reserva.permitido) {
+      const erro = reserva.motivo === "limite_diario" ? "limite_diario" : "limite";
+      return responder(429, { erro, restantes: 0 });
+    }
 
     let resposta;
     try {
@@ -82,6 +91,12 @@ export function criarServico(deps: { banco: Banco; reconhecer: Reconhecedor }) {
       );
     } catch {
       console.error("analisar-prato: falha no modelo");
+      // a análise não aconteceu: devolve a reserva para não contar no limite
+      if (reserva.id) {
+        await deps.banco.rpc(token, "devolver_analise_prato", { p_id: reserva.id }).catch(() => {
+          console.error("analisar-prato: falha ao devolver a reserva");
+        });
+      }
       return responder(502, { erro: "modelo" });
     }
 

@@ -78,7 +78,7 @@ declare
 begin
   -- chaves exatas
   if (select array_agg(x order by x) from jsonb_object_keys(j) x) is distinct from
-     array['agua','aplicacoes','assinaturas','consentimentos','gerado_em','paciente','perfil','pesos','preferencias','sintomas','tratamentos'] then
+     array['agua','analises_prato','aplicacoes','assinaturas','consentimentos','gerado_em','paciente','perfil','pesos','preferencias','sintomas','tratamentos'] then
     raise exception 'chaves inesperadas: %', (select array_agg(x order by x) from jsonb_object_keys(j) x);
   end if;
   if j -> 'gerado_em' is null or jsonb_typeof(j -> 'gerado_em') <> 'string' then raise exception 'gerado_em ausente'; end if;
@@ -148,7 +148,7 @@ reset role;
 do $$
 declare j jsonb := current_setting('t.exp_c')::jsonb; k text;
 begin
-  foreach k in array array['tratamentos','aplicacoes','sintomas','pesos','agua','consentimentos','assinaturas'] loop
+  foreach k in array array['tratamentos','aplicacoes','sintomas','pesos','agua','consentimentos','assinaturas','analises_prato'] loop
     if j -> k is distinct from '[]'::jsonb then raise exception '% deveria ser []: %', k, j -> k; end if;
   end loop;
   if jsonb_typeof(j -> 'preferencias') <> 'null' then raise exception 'preferencias deveria ser null'; end if;

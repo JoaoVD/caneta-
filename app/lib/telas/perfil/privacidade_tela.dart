@@ -1,4 +1,5 @@
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/prato_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/privacidade_repositorio.dart';
 import 'package:caneta_plus/tema/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,6 +45,18 @@ class _PrivacidadeTelaState extends ConsumerState<PrivacidadeTela> {
     );
   });
 
+  Future<void> _revogarFoto(RevogarEnvioDaFoto revogar) => _executar(() async {
+    await revogar();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Pronto. Na próxima foto, vamos pedir o seu aceite de novo.',
+        ),
+      ),
+    );
+  });
+
   Future<String?> _confirmarExclusao() => showDialog<String>(
     context: context,
     builder: (_) => const _ConfirmarExclusao(),
@@ -61,6 +74,7 @@ class _PrivacidadeTelaState extends ConsumerState<PrivacidadeTela> {
   @override
   Widget build(BuildContext context) {
     final repo = ref.watch(privacidadeRepositorioProvider);
+    final revogarFoto = ref.watch(revogarEnvioDaFotoProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Privacidade')),
       body: SafeArea(
@@ -75,6 +89,18 @@ class _PrivacidadeTelaState extends ConsumerState<PrivacidadeTela> {
               ),
               enabled: !_ocupado && repo != null,
               onTap: repo == null ? null : () => _baixar(repo),
+            ),
+            ListTile(
+              leading: const Icon(Icons.no_photography_outlined),
+              title: const Text('Retirar aceite da foto do prato'),
+              subtitle: const Text(
+                'As fotos deixam de ser enviadas para análise até você aceitar '
+                'de novo.',
+              ),
+              enabled: !_ocupado && revogarFoto != null,
+              onTap: revogarFoto == null
+                  ? null
+                  : () => _revogarFoto(revogarFoto),
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline),

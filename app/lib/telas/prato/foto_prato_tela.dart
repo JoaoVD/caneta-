@@ -55,6 +55,10 @@ class _FotoPratoTelaState extends ConsumerState<FotoPratoTela> {
     });
     final analisar = ref.read(analisarPratoProvider);
     try {
+      if (!await _consentiu()) {
+        if (mounted) setState(() => _erro = MotivoErroPrato.consentimento);
+        return;
+      }
       if (analisar == null) throw const ErroPrato(MotivoErroPrato.modelo);
       final a = await analisar(widget.pedido.foto);
       if (mounted) {
@@ -67,6 +71,18 @@ class _FotoPratoTelaState extends ConsumerState<FotoPratoTela> {
       if (mounted) setState(() => _erro = e.motivo);
     } catch (_) {
       if (mounted) setState(() => _erro = MotivoErroPrato.modelo);
+    }
+  }
+
+  /// Sem consentimento ativo, a foto não sai do aparelho. Se a consulta
+  /// falhar, segue: o servidor confere de novo antes de analisar.
+  Future<bool> _consentiu() async {
+    final consultar = ref.read(consentimentoFotoAtivoProvider);
+    if (consultar == null) return true;
+    try {
+      return await consultar();
+    } catch (_) {
+      return true;
     }
   }
 

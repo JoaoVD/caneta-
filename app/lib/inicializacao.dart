@@ -282,6 +282,12 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
     lerRotinaProvider.overrideWithValue(lerRotinaSupabase(cliente)),
     lerSugestaoProvider.overrideWithValue(lerSugestaoSupabase(cliente)),
     analisarPratoProvider.overrideWithValue(analisarPratoSupabase(cliente)),
+    consentimentoFotoAtivoProvider.overrideWithValue(
+      consentimentoFotoAtivoSupabase(cliente),
+    ),
+    revogarEnvioDaFotoProvider.overrideWithValue(
+      revogarEnvioDaFotoSupabase(cliente),
+    ),
     aceitarEnvioDaFotoProvider.overrideWithValue(
       aceitarEnvioDaFotoSupabase(cliente),
     ),

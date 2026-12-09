@@ -9,7 +9,8 @@ const respostaGemini = (json: unknown) => ({
 
 class BancoFalso implements Banco {
   chamadas: string[] = [];
-  reserva: unknown = { permitido: true, premium: false, restantes: 2 };
+  reserva: unknown = { permitido: true, premium: false, restantes: 2, id: "r-1" };
+  devolvidas: unknown[] = [];
   erroReserva: { status: number; mensagem: string } | null = null;
 
   rpc(token: string, nome: string, params: Record<string, unknown>) {
@@ -17,6 +18,10 @@ class BancoFalso implements Banco {
     if (nome === "reservar_analise_prato") {
       if (this.erroReserva) return Promise.reject(this.erroReserva);
       return Promise.resolve(this.reserva);
+    }
+    if (nome === "devolver_analise_prato") {
+      this.devolvidas.push(params.p_id);
+      return Promise.resolve(null);
     }
     if (nome === "proteina_dos_itens") {
       const itens = params.p_itens as {
@@ -128,6 +133,14 @@ Deno.test("limite do gratuito: 429 e o modelo não é chamado", async () => {
   assertEquals(pedidosAoModelo.length, 0);
 });
 
+Deno.test("teto diário do Premium: 429 com motivo próprio", async () => {
+  const { banco, servico, pedidosAoModelo } = montar();
+  banco.reserva = { permitido: false, premium: true, restantes: 0, motivo: "limite_diario" };
+  const r = await servico(pedir(FOTO));
+  assertEquals([r.status, (await r.json()).erro], [429, "limite_diario"]);
+  assertEquals(pedidosAoModelo.length, 0);
+});
+
 Deno.test("cadastro incompleto, sem consentimento e sessão vencida", async () => {
   const a = montar();
   a.banco.erroReserva = { status: 400, mensagem: "conclua seu cadastro para analisar fotos" };
@@ -150,6 +163,8 @@ Deno.test("modelo fora do ar ou resposta estranha: 502 sem detalhes", async () =
   a.falhar();
   const r1 = await a.servico(pedir(FOTO));
   assertEquals([r1.status, await r1.json()], [502, { erro: "modelo" }]);
+  // a análise não aconteceu: a reserva volta
+  assertEquals(a.banco.devolvidas, ["r-1"]);
 
   const b = montar({ candidates: [] });
   const r2 = await b.servico(pedir(FOTO));
