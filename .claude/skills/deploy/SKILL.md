@@ -19,6 +19,12 @@ Leia `deploy-config.md` (nesta pasta) para os ambientes, projetos e pré-requisi
 4. Produção: repita com `<ref-prod>` **somente após confirmação**.
 5. Confira no painel do Supabase que RLS está ligada em todas as tabelas de `public`.
 
+## Edge Functions
+1. `cd supabase/functions && deno test --no-prompt` — tudo OK.
+2. Secrets (uma vez por ambiente): `supabase secrets set GOOGLE_SERVICE_ACCOUNT="$(cat conta.json)" GOOGLE_PROJECT_ID=<projeto> GEMINI_MODELO=<modelo>`. A região é fixa no código (`southamerica-east1`).
+   Antes da primeira publicação em produção, confirmar no projeto do Google Cloud: cache de dados da Vertex AI desligado e retenção zero solicitada.
+3. `supabase functions deploy analisar-prato` (desenvolvimento primeiro; produção **somente após confirmação**).
+
 ## App (Flutter)
 1. `cd app && flutter pub get && flutter analyze && flutter test`.
 2. Aumente `version:` no `pubspec.yaml` (ex.: `1.2.0+14`).

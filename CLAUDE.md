@@ -24,6 +24,7 @@ Em conflito entre um plano e o design, vale o design. Decisões novas vão para 
 - Testes do banco (sobe um Postgres temporário que imita o Supabase): `bash supabase/tests/run.sh`
 - App: `cd app && flutter pub get && flutter analyze && flutter test`
 - Gerar código do drift: `cd app && dart run build_runner build --delete-conflicting-outputs`
+- Testes das Edge Functions: `cd supabase/functions && deno test --no-prompt`
 
 ## Regras inegociáveis
 

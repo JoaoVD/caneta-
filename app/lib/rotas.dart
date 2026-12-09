@@ -19,6 +19,7 @@ import 'telas/onboarding/onboarding_tela.dart';
 import 'telas/perfil/editar_tratamento_tela.dart';
 import 'telas/perfil/perfil_tela.dart';
 import 'telas/peso/peso_tela.dart';
+import 'telas/prato/foto_prato_tela.dart';
 import 'telas/sintomas/sintomas_tela.dart';
 import 'telas/rotina/alimentacao_tela.dart';
 import 'telas/relatorios/relatorios_tela.dart';
@@ -120,6 +121,13 @@ GoRouter rotas(Ref ref) {
       ),
       GoRoute(path: '/peso', builder: (context, estado) => const PesoTela()),
       GoRoute(path: '/agua', builder: (context, estado) => const AguaTela()),
+      GoRoute(
+        path: '/prato',
+        redirect: (_, estado) =>
+            estado.extra is PedidoFotoPrato ? null : '/hoje',
+        builder: (_, estado) =>
+            FotoPratoTela(pedido: estado.extra! as PedidoFotoPrato),
+      ),
       GoRoute(
         path: '/perfil',
         builder: (context, estado) => const PerfilTela(),

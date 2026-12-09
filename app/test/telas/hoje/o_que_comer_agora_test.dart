@@ -2,16 +2,23 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:caneta_plus/dados/conexao.dart';
+import 'package:caneta_plus/dados/repositorios/prato_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/rotina_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/sugestao_repositorio.dart';
 import 'package:caneta_plus/dominio/rotina.dart';
 import 'package:caneta_plus/dominio/sugestao.dart';
+import 'package:caneta_plus/telas/hoje/comi_outra_coisa.dart';
 import 'package:caneta_plus/telas/hoje/o_que_comer_agora.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../dominio/prato_test.dart' show analiseTeste;
 import '../../dominio/sugestao_test.dart' show receitaTeste, respostaTeste;
+
+import 'package:caneta_plus/dominio/prato.dart';
+
 import '../registro_ajuda.dart';
 
 /// Resposta do servidor no dia de `agoraTeste` (01/12, 10h).
@@ -65,6 +72,7 @@ void main() {
     WidgetTester tester, {
     double escala = 1,
     Size tamanho = const Size(390, 844),
+    List<Override> mais = const [],
   }) => abrirRegistro(
     tester,
     amb,
@@ -81,6 +89,7 @@ void main() {
       lerSugestaoProvider.overrideWithValue(servidor.ler),
       conectividadeProvider.overrideWithValue(conexao.stream),
       verificarConexaoProvider.overrideWithValue(() async => redeInicial),
+      ...mais,
     ],
   );
 
@@ -154,12 +163,16 @@ void main() {
     await abrir(tester);
     await tocar(tester, find.text(TextosComerAgora.comiOutra));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '200');
-    await tester.tap(find.text(TextosComerAgora.registrar));
+    // sem a análise de foto disponível, só há "Registrar sem foto"
+    expect(find.text(TextosComiOutra.camera), findsNothing);
+    await tester.tap(find.text(TextosComiOutra.semFoto));
     await tester.pumpAndSettle();
-    expect(find.text(TextosComerAgora.outraInvalida), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '200');
+    await tester.tap(find.text(TextosComiOutra.registrar));
+    await tester.pumpAndSettle();
+    expect(find.text(TextosComiOutra.outraInvalida), findsOneWidget);
     await tester.enterText(find.byType(TextField), '20');
-    await tester.tap(find.text(TextosComerAgora.registrar));
+    await tester.tap(find.text(TextosComiOutra.registrar));
     await tester.pumpAndSettle();
     await esperarBanco(tester);
     await tester.pumpAndSettle();
@@ -176,12 +189,65 @@ void main() {
     await abrir(tester);
     await tocar(tester, find.text(TextosComerAgora.comiOutra));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(TextosComerAgora.semEstimativa));
+    // sem a análise de foto disponível, só há "Registrar sem foto"
+    expect(find.text(TextosComiOutra.camera), findsNothing);
+    await tester.tap(find.text(TextosComiOutra.semFoto));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(TextosComiOutra.semEstimativa));
     await tester.pumpAndSettle();
     await esperarBanco(tester);
     await tester.pumpAndSettle();
     final linha = (await locais())['refeicao:2026-12-01:almoco'] as JsonRotina;
     expect((linha['resultado'], linha['proteina_g']), ('outra', 0));
+  });
+
+  testeRegistro('"Comi outra coisa" com foto: câmera, galeria e aviso', (
+    tester,
+  ) async {
+    final pedidas = <OrigemFoto>[];
+    await abrir(
+      tester,
+      mais: [
+        analisarPratoProvider.overrideWithValue(
+          (_) async => AnalisePrato.fromJson(analiseTeste()),
+        ),
+        escolherFotoProvider.overrideWithValue((origem) async {
+          pedidas.add(origem);
+          return null; // a pessoa desistiu
+        }),
+      ],
+    );
+    await tocar(tester, find.text(TextosComerAgora.comiOutra));
+    await tester.pumpAndSettle();
+    expect(find.text(TextosComiOutra.fotoAviso), findsOneWidget);
+    await tester.tap(find.text(TextosComiOutra.camera));
+    await tester.pumpAndSettle();
+    await tocar(tester, find.text(TextosComerAgora.comiOutra));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(TextosComiOutra.galeria));
+    await tester.pumpAndSettle();
+    expect(pedidas, [OrigemFoto.camera, OrigemFoto.galeria]);
+    // desistir não registra nada
+    expect(await tester0Banco(amb), isNull);
+  });
+
+  testeRegistro('câmera indisponível: explica como liberar', (tester) async {
+    await abrir(
+      tester,
+      mais: [
+        analisarPratoProvider.overrideWithValue(
+          (_) async => AnalisePrato.fromJson(analiseTeste()),
+        ),
+        escolherFotoProvider.overrideWithValue(
+          (_) async => throw Exception('sem permissão'),
+        ),
+      ],
+    );
+    await tocar(tester, find.text(TextosComerAgora.comiOutra));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(TextosComiOutra.camera));
+    await tester.pumpAndSettle();
+    expect(find.text(TextosComiOutra.fotoIndisponivel), findsOneWidget);
   });
 
   testeRegistro('gratuito: convite discreto para mais ideias', (tester) async {

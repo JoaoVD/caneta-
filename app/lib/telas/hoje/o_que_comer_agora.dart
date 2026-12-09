@@ -1,9 +1,9 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../dados/providers.dart';
+import '../../dados/repositorios/prato_repositorio.dart';
 import '../../dados/repositorios/rotina_repositorio.dart';
 import '../../dados/repositorios/sugestao_repositorio.dart';
 import '../../dominio/rotina.dart';
@@ -11,7 +11,9 @@ import '../../dominio/sugestao.dart';
 import '../../tema/tokens.dart';
 import '../comum/botoes.dart';
 import '../comum/cartao.dart';
+import '../prato/foto_prato_tela.dart';
 import '../rotina/componentes_rotina.dart';
+import 'comi_outra_coisa.dart';
 
 /// Textos do cartão "O que eu como agora?" (canvas "Caneta+ — Tela central";
 /// porquês e avisos em revisão).
@@ -32,13 +34,6 @@ abstract final class TextosComerAgora {
       'Ainda não temos ideias seguras para a sua restrição alimentar.';
   static const nenhuma =
       'Nenhuma ideia para este momento agora. Tente outra opção acima.';
-  static const outraTitulo = 'O que você comeu?';
-  static const outraTexto =
-      'Se souber, informe quanto de proteína tinha. Se não, registre assim mesmo.';
-  static const outraCampo = 'Proteína aproximada (g)';
-  static const outraInvalida = 'Use um número de 0 a 150.';
-  static const registrar = 'Registrar';
-  static const semEstimativa = 'Registrar sem estimativa';
 
   static String proteinaDa(int g) => '+$g g de proteína';
   static String registrado(MomentoRefeicao m) => '${m.rotulo} registrado.';
@@ -92,15 +87,33 @@ class _CartaoOQueComerAgoraState extends ConsumerState<CartaoOQueComerAgora> {
   }
 
   Future<void> _comiOutra(SugestaoDoMomento s) async {
-    final proteina = await showModalBottomSheet<int>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (_) => const _FolhaComiOutra(),
-    );
-    if (proteina != null && mounted) {
-      await _registrar(s, 'outra', proteina: proteina);
+    final comFoto = ref.read(analisarPratoProvider) != null;
+    final escolha = await escolherComoRegistrar(context, comFoto: comFoto);
+    if (escolha == null || !mounted) return;
+    final origem = switch (escolha) {
+      ComoRegistrar.camera => OrigemFoto.camera,
+      ComoRegistrar.galeria => OrigemFoto.galeria,
+      ComoRegistrar.semFoto => null,
+    };
+    if (origem == null) {
+      final proteina = await perguntarProteina(context);
+      if (proteina != null && mounted) {
+        await _registrar(s, 'outra', proteina: proteina);
+      }
+      return;
     }
+    final FotoEscolhida? foto;
+    try {
+      foto = await ref.read(escolherFotoProvider)(origem);
+    } catch (_) {
+      if (mounted) avisarFotoIndisponivel(context);
+      return;
+    }
+    if (foto == null || !mounted) return;
+    await context.push(
+      '/prato',
+      extra: PedidoFotoPrato(foto: foto, momento: s.momento, meta: s.meta),
+    );
   }
 
   @override
@@ -255,78 +268,4 @@ class _CartaoOQueComerAgoraState extends ConsumerState<CartaoOQueComerAgora> {
       ],
     ];
   }
-}
-
-/// "Comi outra coisa": proteína aproximada (opcional). Devolve os gramas,
-/// 0 sem estimativa, ou null se fechou sem registrar.
-class _FolhaComiOutra extends StatefulWidget {
-  const _FolhaComiOutra();
-
-  @override
-  State<_FolhaComiOutra> createState() => _FolhaComiOutraState();
-}
-
-class _FolhaComiOutraState extends State<_FolhaComiOutra> {
-  final _gramas = TextEditingController();
-  String? _erro;
-
-  @override
-  void dispose() {
-    _gramas.dispose();
-    super.dispose();
-  }
-
-  void _registrar() {
-    final g = int.tryParse(_gramas.text.trim());
-    if (g == null || g < 0 || g > 150) {
-      setState(() => _erro = TextosComerAgora.outraInvalida);
-      return;
-    }
-    Navigator.of(context).pop(g);
-  }
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(
-        Espacos.s4,
-        0,
-        Espacos.s4,
-        Espacos.s4 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            TextosComerAgora.outraTitulo,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: Espacos.s2),
-          const Text(TextosComerAgora.outraTexto),
-          const SizedBox(height: Espacos.s3),
-          TextField(
-            controller: _gramas,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
-              labelText: TextosComerAgora.outraCampo,
-              errorText: _erro,
-            ),
-            onSubmitted: (_) => _registrar(),
-          ),
-          const SizedBox(height: Espacos.s3),
-          BotaoPrincipal(
-            texto: TextosComerAgora.registrar,
-            onPressed: _registrar,
-          ),
-          const SizedBox(height: Espacos.s2),
-          BotaoSecundario(
-            texto: TextosComerAgora.semEstimativa,
-            onPressed: () => Navigator.of(context).pop(0),
-          ),
-        ],
-      ),
-    ),
-  );
 }

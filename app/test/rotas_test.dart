@@ -144,6 +144,27 @@ void main() {
       );
     });
 
+    testWidgets('/prato sem foto volta para o Hoje', (tester) async {
+      final conta = ContaFalsa();
+      await _abrir(tester, conta);
+      conta.emitir(EstadoConta.pronto);
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(NavigationBar)),
+      );
+      container.read(rotasProvider).go('/prato');
+      await tester.pumpAndSettle();
+      expect(
+        container
+            .read(rotasProvider)
+            .routerDelegate
+            .currentConfiguration
+            .uri
+            .toString(),
+        '/hoje',
+      );
+    });
+
     testWidgets('cada estado de conta leva à tela certa', (tester) async {
       final conta = ContaFalsa();
       await _abrir(tester, conta);
