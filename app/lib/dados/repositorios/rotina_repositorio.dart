@@ -20,6 +20,10 @@ LerRotina lerRotinaSupabase(SupabaseClient cliente) => (dia) async {
 };
 
 String _chave(String paciente, String semana) => 'rotina:$paciente:$semana';
+
+/// Cache dos registros e escolhas feitos no aparelho na semana.
+String chaveRotinaLocal(String paciente, String semana) =>
+    '${_chave(paciente, semana)}:local';
 JsonRotina _decodificar(String? texto) => texto == null
     ? <String, dynamic>{}
     : Map<String, dynamic>.from(jsonDecode(texto) as Map);
