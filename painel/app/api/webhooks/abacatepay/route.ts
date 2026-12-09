@@ -1,6 +1,6 @@
 import { abacate, confirmarWebhook, dataIso, objeto, type AssinaturaAbacate } from "../../../../dados/abacatepay";
 import { bancoCobranca, respostaCobranca } from "../../../../dados/cobranca";
-import { uuidValido } from "../../../../dados/pacientes";
+import { uuidValido } from "../../../../dados/validacao";
 
 const eventos = new Map([
   ["subscription.completed", "pago"], ["subscription.renewed", "pago"],

@@ -6,7 +6,6 @@ import { publicarConteudo } from "./acoes";
 const categorias = {
   artigos: "Artigos",
   receitas: "Receitas",
-  exercicios: "Exercícios",
   parametros: "Parâmetros",
   sinais_alarme: "Sinais de alarme",
 } as const;
@@ -22,7 +21,7 @@ export default async function Conteudo({ searchParams }: {
   const { data, error } = await cliente.rpc("admin_catalogo", { p_tabela: categoria });
   const itens = (data ?? []) as Record<string, unknown>[];
   return <>
-    <p><Link href="/admin">Verificação de CRM</Link></p>
+    <p><Link href="/admin">Painel do admin</Link></p>
     <h1>Revisão de conteúdo</h1>
     <nav aria-label="Categorias" className="linha">
       {Object.entries(categorias).map(([chave, nome]) => <Link key={chave}

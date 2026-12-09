@@ -14,7 +14,6 @@ import 'telas/boas_vindas/boas_vindas_tela.dart';
 import 'telas/conta/criar_conta_tela.dart';
 import 'telas/conta/entrar_tela.dart';
 import 'telas/hoje/hoje_tela.dart';
-import 'telas/medicos/medicos_tela.dart';
 import 'telas/onboarding/onboarding_controlador.dart';
 import 'telas/onboarding/onboarding_tela.dart';
 import 'telas/perfil/editar_tratamento_tela.dart';
@@ -122,10 +121,6 @@ GoRouter rotas(Ref ref) {
       GoRoute(path: '/peso', builder: (context, estado) => const PesoTela()),
       GoRoute(path: '/agua', builder: (context, estado) => const AguaTela()),
       GoRoute(
-        path: '/medicos',
-        builder: (context, estado) => const MedicosTela(),
-      ),
-      GoRoute(
         path: '/perfil',
         builder: (context, estado) => const PerfilTela(),
       ),
@@ -150,7 +145,6 @@ GoRouter rotas(Ref ref) {
           sugerirNausea: estado.uri.queryParameters['nausea'] == '1',
         ),
       ),
-      GoRoute(path: '/treino', redirect: (_, _) => '/hoje'),
     ],
   );
 }

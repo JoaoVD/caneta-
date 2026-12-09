@@ -1,13 +1,13 @@
 # Caneta+
 
-**Caneta+ — Acompanhe sua caneta emagrecedora.** App para quem faz tratamento com canetas GLP-1 acompanhar aplicações, sintomas, água, alimentação e treino entre as consultas, com relatórios para o médico que prescreveu. Esta marca vale para o app do paciente (Flutter) e para o painel web do médico (Next.js).
+**Caneta+ — Acompanhe sua caneta emagrecedora.** Acompanhante pessoal para quem faz tratamento com canetas GLP-1: o que comer agora, foto do prato com foco em proteína, ajuda com sintomas comuns e constância das aplicações. Esta marca vale para o app (Flutter) e para o painel web (Next.js).
 
 Este é o primeiro sistema da marca, criado do zero a partir das escolhas de 30/11/2026: direção visual "Cuidado confiável", cor de destaque coral elétrico. Ainda não há componentes codificados aqui; eles nascem no app e no painel seguindo estes tokens.
 
 ## Essência
 
 - **Proposta clara em um segundo.** O nome e o subtítulo dizem exatamente o que o app faz.
-- **Cuidado confiável.** Precisa passar segurança ao médico que indica e acolhimento ao paciente que está começando, às vezes com náusea e inseguro.
+- **Cuidado confiável.** Precisa passar segurança e acolhimento a quem está começando o tratamento, às vezes com náusea e inseguro.
 - **Saúde, força e constância, nunca "secar".** A marca celebra hábito e cuidado, não números na balança.
 
 ## Nome e assinatura

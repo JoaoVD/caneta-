@@ -1,10 +1,10 @@
 begin;
 
--- ===== Setup: pacientes A (e1) e B (e2), médicos verificados M (e3) e Q (e4, será rejeitado), admin e5 =====
+-- ===== Setup: pacientes A (e1) e B (e2), conta O (e3) sem cadastro de paciente, admin e5 =====
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000e1', 'a@x.com', 'paciente', 'Paula');
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000e2', 'b@x.com', 'paciente', 'Pedro');
-select tests.criar_usuario('00000000-0000-0000-0000-0000000000e3', 'm@x.com', 'medico', 'Ana Ribeiro');
-select tests.criar_usuario('00000000-0000-0000-0000-0000000000e4', 'q@x.com', 'medico', 'Bruno Lima');
+select tests.criar_usuario('00000000-0000-0000-0000-0000000000e3', 'o@x.com', 'paciente', 'Outra Conta');
+select tests.criar_usuario('00000000-0000-0000-0000-0000000000e4', 'o2@x.com', 'paciente', 'Mais Uma');
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000e5', 'adm@x.com', 'paciente', 'Admin');
 update perfis set papel = 'admin' where id = '00000000-0000-0000-0000-0000000000e5';
 
@@ -17,44 +17,14 @@ set local role authenticated;
 insert into pacientes (id, data_nascimento, sexo, altura_cm) values (auth.uid(), '1985-01-01', 'masculino', 175);
 reset role;
 
-do $$
-declare m uuid; i int := 0;
-begin
-  for m in select unnest(array['00000000-0000-0000-0000-0000000000e3','00000000-0000-0000-0000-0000000000e4']::uuid[]) loop
-    i := i + 1;
-    perform set_config('request.jwt.claim.sub', m::text, true);
-    set local role authenticated;
-    insert into medicos (id, crm, uf, especialidade) values (m, '3000' || i, 'SP', 'Endocrinologia');
-    reset role;
-  end loop;
-end $$;
-
-select tests.como('00000000-0000-0000-0000-0000000000e5');
-set local role authenticated;
-select admin_verificar_medico(id, true) from medicos;
-reset role;
-
--- A vincula M e Q
-select set_config('t.cod_m', (select codigo from medicos where id = '00000000-0000-0000-0000-0000000000e3'), false);
-select set_config('t.cod_q', (select codigo from medicos where id = '00000000-0000-0000-0000-0000000000e4'), false);
-select tests.como('00000000-0000-0000-0000-0000000000e1');
-set local role authenticated;
-select vincular_medico(current_setting('t.cod_m'), 'v1');
-select vincular_medico(current_setting('t.cod_q'), 'v1');
-reset role;
-
 -- ===== Paciente grava e lê as próprias preferências =====
 select tests.como('00000000-0000-0000-0000-0000000000e1');
 set local role authenticated;
-insert into preferencias (paciente_id, padrao_alimentar, restricoes, orcamento, refeicoes_por_dia,
-                          local_treino, nivel_treino, dias_treino, duracao_treino, limitacoes)
-values (auth.uid(), 'vegetariano', '{lactose,gluten}', 'economico', 4,
-        'casa_sem_equipamento', '60_mais', 3, 30, '{joelho,lombar}');
+insert into preferencias (paciente_id, padrao_alimentar, restricoes, orcamento, refeicoes_por_dia)
+values (auth.uid(), 'vegetariano', '{lactose,gluten}', 'economico', 4);
 do $$ begin
   assert (select count(*) from preferencias) = 1, 'A lê a própria preferência';
   assert (select restricoes from preferencias) = '{lactose,gluten}', 'restrições fazem round-trip';
-  assert (select limitacoes from preferencias) = '{joelho,lombar}', 'limitações fazem round-trip';
-  assert (select nivel_treino::text from preferencias) = '60_mais', 'nível 60_mais preservado';
 end $$;
 update preferencias set orcamento = 'livre', restricoes = '{}', atualizado_em = now() where paciente_id = auth.uid();
 do $$ begin
@@ -67,17 +37,15 @@ reset role;
 -- B grava a dele e não vê a de A
 select tests.como('00000000-0000-0000-0000-0000000000e2');
 set local role authenticated;
-insert into preferencias (paciente_id, padrao_alimentar, orcamento, refeicoes_por_dia,
-                          local_treino, nivel_treino, dias_treino, duracao_treino)
-values (auth.uid(), 'onivoro', 'livre', 3, 'academia', 'intermediario', 4, 45);
+insert into preferencias (paciente_id, padrao_alimentar, orcamento, refeicoes_por_dia)
+values (auth.uid(), 'onivoro', 'livre', 3);
 do $$ begin
   assert (select count(*) from preferencias) = 1, 'B vê só a própria preferência';
-  assert (select restricoes from preferencias) = '{}' and (select limitacoes from preferencias) = '{}', 'arrays padrão vazios';
+  assert (select restricoes from preferencias) = '{}', 'restrições padrão vazias';
 end $$;
 -- B não grava em nome de A, não move a dele para A, não mexe na de A
-select tests.espera_erro($q$insert into preferencias (paciente_id, padrao_alimentar, orcamento, refeicoes_por_dia,
-  local_treino, nivel_treino, dias_treino, duracao_treino)
-  values ('00000000-0000-0000-0000-0000000000e1', 'vegano', 'livre', 3, 'academia', 'iniciante', 2, 20)$q$, 'row-level security');
+select tests.espera_erro($q$insert into preferencias (paciente_id, padrao_alimentar, orcamento, refeicoes_por_dia)
+  values ('00000000-0000-0000-0000-0000000000e1', 'vegano', 'livre', 3)$q$, 'row-level security');
 select tests.espera_erro($q$update preferencias set paciente_id = '00000000-0000-0000-0000-0000000000e1'$q$, 'row-level security');
 update preferencias set orcamento = 'economico' where paciente_id = '00000000-0000-0000-0000-0000000000e1';
 delete from preferencias where paciente_id = '00000000-0000-0000-0000-0000000000e1';
@@ -90,56 +58,28 @@ end $$;
 -- ===== Constraints =====
 select tests.como('00000000-0000-0000-0000-0000000000e1');
 set local role authenticated;
-select tests.espera_erro($q$update preferencias set duracao_treino = 25$q$, 'check constraint');
 select tests.espera_erro($q$update preferencias set refeicoes_por_dia = 2$q$, 'check constraint');
 select tests.espera_erro($q$update preferencias set refeicoes_por_dia = 7$q$, 'check constraint');
-select tests.espera_erro($q$update preferencias set dias_treino = 1$q$, 'check constraint');
-select tests.espera_erro($q$update preferencias set dias_treino = 5$q$, 'check constraint');
-select tests.espera_erro($q$update preferencias set nivel_treino = 'avancado'$q$, 'invalid input value for enum');
-update preferencias set duracao_treino = 20, refeicoes_por_dia = 6, dias_treino = 2;
+select tests.espera_erro($q$update preferencias set padrao_alimentar = 'carnivoro'$q$, 'invalid input value for enum');
+update preferencias set refeicoes_por_dia = 6;
 reset role;
 
--- ===== Médico vinculado (M) lê, nunca escreve =====
+-- ===== Outra conta logada (O) não lê nem escreve =====
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
 do $$ begin
   assert (select count(*) from preferencias) = 0, 'registro direto restrito ao titular';
-  assert (select count(*) from preferencias where paciente_id = '00000000-0000-0000-0000-0000000000e2') = 0, 'M não vê a de B';
+  assert (select count(*) from preferencias where paciente_id = '00000000-0000-0000-0000-0000000000e2') = 0, 'O não vê a de B';
 end $$;
-select tests.espera_erro($q$insert into preferencias (paciente_id, padrao_alimentar, orcamento, refeicoes_por_dia,
-  local_treino, nivel_treino, dias_treino, duracao_treino)
-  values ('00000000-0000-0000-0000-0000000000e1', 'vegano', 'livre', 3, 'academia', 'iniciante', 2, 20)$q$, 'row-level security');
+select tests.espera_erro($q$insert into preferencias (paciente_id, padrao_alimentar, orcamento, refeicoes_por_dia)
+  values ('00000000-0000-0000-0000-0000000000e1', 'vegano', 'livre', 3)$q$, 'row-level security');
 update preferencias set orcamento = 'economico';
 delete from preferencias;
 reset role;
 do $$ begin
-  assert (select count(*) from preferencias) = 2, 'delete do médico afeta 0 linhas';
-  assert (select orcamento::text from preferencias where paciente_id = '00000000-0000-0000-0000-0000000000e1') = 'livre', 'update do médico afeta 0 linhas';
+  assert (select count(*) from preferencias) = 2, 'delete de O afeta 0 linhas';
+  assert (select orcamento::text from preferencias where paciente_id = '00000000-0000-0000-0000-0000000000e1') = 'livre', 'update de O afeta 0 linhas';
 end $$;
-
--- ===== Médico rejeitado depois do vínculo (Q) não vê nada =====
-select tests.como('00000000-0000-0000-0000-0000000000e5');
-set local role authenticated;
-select admin_verificar_medico('00000000-0000-0000-0000-0000000000e4', false);
-reset role;
-select tests.como('00000000-0000-0000-0000-0000000000e4');
-set local role authenticated;
-do $$ begin
-  assert (select count(*) from preferencias) = 0, 'Q não verificado vê 0 preferências';
-end $$;
-reset role;
-
--- ===== Depois de A desvincular M, ele perde o acesso =====
-select tests.como('00000000-0000-0000-0000-0000000000e1');
-set local role authenticated;
-select desvincular_medico('00000000-0000-0000-0000-0000000000e3');
-reset role;
-select tests.como('00000000-0000-0000-0000-0000000000e3');
-set local role authenticated;
-do $$ begin
-  assert (select count(*) from preferencias) = 0, 'M desvinculado vê 0 preferências';
-end $$;
-reset role;
 
 -- ===== Anônimo não lê nada =====
 set local role anon;
@@ -178,11 +118,11 @@ select tests.espera_erro($q$update sinais_alarme set texto = 'adulterado'$q$, 'p
 select tests.espera_erro($q$delete from sinais_alarme$q$, 'permission denied');
 select tests.espera_erro($q$insert into sinais_alarme (codigo, texto, ordem) values ('x', 'x', 9)$q$, 'permission denied');
 reset role;
--- médico também lê, mas não escreve
+-- outra conta logada também lê o conteúdo, mas não escreve
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
 do $$ begin
-  assert (select count(*) from parametros where chave like 'agua\_%') = 3 and (select count(*) from sinais_alarme) = 3, 'médico lê o conteúdo';
+  assert (select count(*) from parametros where chave like 'agua\_%') = 3 and (select count(*) from sinais_alarme) = 3, 'O lê o conteúdo';
 end $$;
 select tests.espera_erro($q$update parametros set valor = 1$q$, 'permission denied');
 reset role;

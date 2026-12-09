@@ -143,8 +143,7 @@ void main() {
       'Dor forte na barriga que não passa',
       _alarmeVomito,
       'Dor forte com febre ou pele amarelada',
-      'Marcou algum? Procure atendimento médico agora. Seu médico vinculado '
-          'também será avisado.',
+      'Marcou algum? Procure atendimento médico agora.',
       'Salvar registro',
     ]) {
       await tester.scrollUntilVisible(find.text(t), 100);

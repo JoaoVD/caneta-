@@ -266,10 +266,7 @@ void main() {
       expect(exigeAtendimento(['dor_abdominal_intensa']), true);
     });
     test('texto fixo', () {
-      expect(
-        textoAlarme,
-        'Procure atendimento médico agora. Seu médico vinculado também será avisado.',
-      );
+      expect(textoAlarme, 'Procure atendimento médico agora.');
     });
     test('sugerirModoNausea', () {
       expect(sugerirModoNausea(2), true);

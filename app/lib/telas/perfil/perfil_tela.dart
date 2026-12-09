@@ -13,7 +13,6 @@ import 'package:material_ui/material_ui.dart';
 abstract final class TextosPerfil {
   static const titulo = 'Perfil';
   static const tratamento = 'Seu tratamento';
-  static const medicos = 'Meus médicos';
   static const sair = 'Sair da conta';
   static const confirmarTitulo = 'Sair da conta?';
   static const semPendencias =
@@ -29,7 +28,7 @@ abstract final class TextosPerfil {
             'perdidos.';
 }
 
-/// Perfil (provisório nesta etapa): tratamento, Meus médicos e sair.
+/// Perfil (provisório nesta etapa): tratamento, relatórios, assinatura e sair.
 class PerfilTela extends ConsumerStatefulWidget {
   const PerfilTela({super.key});
 
@@ -134,13 +133,6 @@ class _PerfilTelaState extends ConsumerState<PerfilTela> {
               title: const Text(TextosPerfil.tratamento),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/perfil/tratamento'),
-            ),
-            ListTile(
-              minTileHeight: 56,
-              leading: const Icon(Icons.medical_services_outlined),
-              title: const Text(TextosPerfil.medicos),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/medicos'),
             ),
             if (ref.watch(relatoriosRepositorioProvider) != null)
               ListTile(

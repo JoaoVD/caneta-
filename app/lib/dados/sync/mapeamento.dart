@@ -73,7 +73,6 @@ String onConflictDe(String tabela) => switch (tabela) {
   NomeTabela.sintomas => 'paciente_id,dia',
   NomeTabela.pesos => 'paciente_id,medido_em',
   NomeTabela.refeicoes => 'paciente_id,dia,momento',
-  NomeTabela.treinos => 'paciente_id,dia',
   _ => 'id',
 };
 

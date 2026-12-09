@@ -17,7 +17,6 @@ abstract final class NomeTabela {
   static const pesos = 'pesos';
   static const agua = 'agua';
   static const refeicoes = 'registros_refeicao';
-  static const treinos = 'registros_treino';
 }
 
 /// Banco local. Instantes são gravados em UTC (o drift devolve horário local);
@@ -412,7 +411,7 @@ class BancoLocal extends _$BancoLocal {
   /// Linha atual como objeto de dados, ou null se não existe mais.
   Future<Object?> linhaAtual(String tabela, String id) async {
     switch (tabela) {
-      case NomeTabela.refeicoes || NomeTabela.treinos:
+      case NomeTabela.refeicoes:
         final json = await lerCache('registro_rotina:$id');
         return json == null ? null : jsonDecode(json) as Map<String, dynamic>;
       case NomeTabela.aplicacoes:
@@ -433,7 +432,7 @@ class BancoLocal extends _$BancoLocal {
 
   Future<void> marcarSincronizado(String tabela, String id) async {
     switch (tabela) {
-      case NomeTabela.refeicoes || NomeTabela.treinos:
+      case NomeTabela.refeicoes:
         break;
       case NomeTabela.aplicacoes:
         await (update(aplicacoes)..where((t) => t.id.equals(id))).write(

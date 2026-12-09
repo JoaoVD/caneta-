@@ -16,8 +16,8 @@ import 'package:caneta_plus/telas/comum/barra_navegacao.dart';
 import 'package:caneta_plus/telas/comum/cartao.dart';
 import 'package:caneta_plus/telas/comum/logo_caneta.dart';
 import 'package:caneta_plus/telas/hoje/cartao_agua_hoje.dart';
-import 'package:caneta_plus/telas/hoje/cartoes_rotina_hoje.dart';
 import 'package:caneta_plus/telas/hoje/hoje_cartoes.dart';
+import 'package:caneta_plus/telas/hoje/o_que_comer_agora.dart';
 import 'package:caneta_plus/telas/hoje/textos_hoje.dart';
 import 'package:caneta_plus/tema/tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,6 +70,8 @@ class HojeTela extends ConsumerWidget {
               const AvisoSemConexao(),
             ],
             const SizedBox(height: Espacos.s3),
+            const CartaoOQueComerAgora(),
+            const SizedBox(height: Espacos.s3),
             if (!tratamento.hasValue || !aplicacoes.hasValue)
               const _Carregando()
             else if (t == null)
@@ -85,13 +87,10 @@ class HojeTela extends ConsumerWidget {
             if (resumoAgua == null)
               const _Carregando()
             else
-              ResumoHabitosHoje(
-                hoje: agora,
-                agua: CartaoAgua(
-                  resumo: resumoAgua,
-                  aoAdicionar: () => adicionarAgua(context, ref, 250),
-                  aoAbrir: () => context.push('/agua'),
-                ),
+              CartaoAgua(
+                resumo: resumoAgua,
+                aoAdicionar: () => adicionarAgua(context, ref, 250),
+                aoAbrir: () => context.push('/agua'),
               ),
             const SizedBox(height: Espacos.s3),
             CartaoSintomas(aoTocar: () => context.push('/sintomas')),

@@ -60,8 +60,8 @@ class BoasVindasTela extends StatelessWidget {
                   const SizedBox(height: Espacos.s4),
                   const _Beneficio(
                     icone: Icons.show_chart,
-                    titulo: 'Relatório para o seu médico',
-                    descricao: 'Ele acompanha sua evolução, se você autorizar.',
+                    titulo: 'Resumo para levar à consulta',
+                    descricao: 'Você exporta em PDF e mostra a quem quiser.',
                   ),
                   const SizedBox(height: Espacos.s8),
                   BotaoPrincipal(

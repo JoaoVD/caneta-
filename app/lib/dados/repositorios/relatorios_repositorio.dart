@@ -26,18 +26,6 @@ class RelatoriosRepositorio {
     );
     return Map<String, dynamic>.from(resposta as Map);
   }
-
-  Future<Set<String>> autorizados() async {
-    final resposta = await _cliente.rpc('habitos_medicos_autorizados');
-    return (resposta as List).cast<String>().toSet();
-  }
-
-  Future<void> autorizar(String medico, bool autorizar) async {
-    await _cliente.rpc(
-      'autorizar_habitos_medico',
-      params: {'p_medico': medico, 'p_autorizar': autorizar},
-    );
-  }
 }
 
 final relatoriosRepositorioProvider = Provider<RelatoriosRepositorio?>(
@@ -51,12 +39,3 @@ final relatorioProvider = FutureProvider.autoDispose
       if (paciente == null || repo == null) return null;
       return repo.ler(paciente, pedido);
     });
-
-final habitosAutorizadosProvider = FutureProvider.autoDispose<Set<String>>((
-  ref,
-) async {
-  final paciente = ref.watch(pacienteIdAtualProvider);
-  final repo = ref.watch(relatoriosRepositorioProvider);
-  if (paciente == null || repo == null) return {};
-  return repo.autorizados();
-});

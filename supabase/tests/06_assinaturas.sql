@@ -1,10 +1,10 @@
 begin;
 
--- ===== Setup: pacientes A (d1) e B (d2), médicos verificados M (d3) e N (d4) =====
+-- ===== Setup: pacientes A (e1) e B (e2), contas O (e3) e Q (e4) sem cadastro de paciente =====
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000e1', 'a@x.com', 'paciente', 'Paula');
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000e2', 'b@x.com', 'paciente', 'Pedro');
-select tests.criar_usuario('00000000-0000-0000-0000-0000000000e3', 'm@x.com', 'medico', 'Ana Ribeiro');
-select tests.criar_usuario('00000000-0000-0000-0000-0000000000e4', 'n@x.com', 'medico', 'Bruno Lima');
+select tests.criar_usuario('00000000-0000-0000-0000-0000000000e3', 'o@x.com', 'paciente', 'Outra Conta');
+select tests.criar_usuario('00000000-0000-0000-0000-0000000000e4', 'o2@x.com', 'paciente', 'Mais Uma');
 select tests.criar_usuario('00000000-0000-0000-0000-0000000000e5', 'adm@x.com', 'paciente', 'Admin');
 update perfis set papel = 'admin' where id = '00000000-0000-0000-0000-0000000000e5';
 
@@ -16,31 +16,6 @@ select tests.como('00000000-0000-0000-0000-0000000000e2');
 set local role authenticated;
 insert into pacientes (id, data_nascimento, sexo, altura_cm) values (auth.uid(), '1985-01-01', 'masculino', 175);
 reset role;
-
-do $$
-declare m uuid; i int := 0;
-begin
-  for m in select unnest(array['00000000-0000-0000-0000-0000000000e3','00000000-0000-0000-0000-0000000000e4']::uuid[]) loop
-    i := i + 1;
-    perform set_config('request.jwt.claim.sub', m::text, true);
-    set local role authenticated;
-    insert into medicos (id, crm, uf, especialidade) values (m, '2000' || i, 'SP', 'Endocrinologia');
-    reset role;
-  end loop;
-end $$;
-
-select tests.como('00000000-0000-0000-0000-0000000000e5');
-set local role authenticated;
-select admin_verificar_medico(id, true) from medicos;
-reset role;
-
--- A vincula o médico M (N fica sem vínculo)
-select set_config('t.cod', (select codigo from medicos where id = '00000000-0000-0000-0000-0000000000e3'), false);
-select tests.como('00000000-0000-0000-0000-0000000000e1');
-set local role authenticated;
-select vincular_medico(current_setting('t.cod'), 'v1');
-reset role;
-
 
 -- ===== precos: leitura pública e valores do seed =====
 set local role anon;
@@ -94,22 +69,22 @@ end $$;
 select tests.espera_erro('select iniciar_teste_gratis()', 'teste grátis já utilizado');
 reset role;
 
--- ===== Médico não inicia teste =====
+-- ===== Conta sem cadastro de paciente não inicia teste =====
 select tests.como('00000000-0000-0000-0000-0000000000e3');
 set local role authenticated;
 select tests.espera_erro('select iniciar_teste_gratis()', 'apenas pacientes iniciam o teste grátis');
--- ===== Médico vinculado vê premium de A; sem vínculo não =====
+-- ===== Ninguém consulta o premium de outra pessoa =====
 do $$ begin
-  assert e_premium('00000000-0000-0000-0000-0000000000e1') = true, 'M vinculado vê premium de A';
-  assert e_premium('00000000-0000-0000-0000-0000000000e2') = false, 'M sem vínculo com B: false';
-  assert (select count(*) from assinaturas) = 0, 'médico não lê assinaturas';
+  assert e_premium('00000000-0000-0000-0000-0000000000e1') = false, 'O não vê premium de A';
+  assert e_premium('00000000-0000-0000-0000-0000000000e2') = false, 'O não vê premium de B';
+  assert (select count(*) from assinaturas) = 0, 'O não lê assinaturas alheias';
 end $$;
 reset role;
 
 select tests.como('00000000-0000-0000-0000-0000000000e4');
 set local role authenticated;
 do $$ begin
-  assert e_premium('00000000-0000-0000-0000-0000000000e1') = false, 'N sem vínculo: false';
+  assert e_premium('00000000-0000-0000-0000-0000000000e1') = false, 'Q não vê premium de A';
 end $$;
 reset role;
 

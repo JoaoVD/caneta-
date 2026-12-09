@@ -136,9 +136,7 @@ class BlocoAlarmes extends StatelessWidget {
   });
 
   static const titulo = 'Sinais de alarme';
-  static const dica =
-      'Marcou algum? Procure atendimento médico agora. Seu médico vinculado '
-      'também será avisado.';
+  static const dica = 'Marcou algum? Procure atendimento médico agora.';
   static const ligar = 'Ligar 192';
 
   final List<SinalAlarme> sinais;

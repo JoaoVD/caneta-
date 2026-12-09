@@ -154,7 +154,7 @@ void main() {
 
       conta.emitir(EstadoConta.onboardingPendente);
       await tester.pumpAndSettle();
-      expect(find.text('Passo 1 de 6'), findsOneWidget);
+      expect(find.text('Passo 1 de 5'), findsOneWidget);
 
       conta.emitir(EstadoConta.pronto);
       await tester.pumpAndSettle();

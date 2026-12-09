@@ -3,7 +3,7 @@ import 'package:caneta_plus/telas/onboarding/onboarding_controlador.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Passo 7: fim. Apaga o rascunho local e leva ao "Hoje" (o roteador muda
+/// Passo 5: fim. Apaga o rascunho local e leva ao "Hoje" (o roteador muda
 /// de tela quando a conta fica `pronto`).
 class PassoConcluido extends ConsumerStatefulWidget {
   const PassoConcluido({super.key});

@@ -1,14 +1,14 @@
 # Caneta+
 
-**Acompanhe sua caneta emagrecedora.** App para quem faz tratamento com canetas GLP-1 acompanhar aplicações, sintomas, água, alimentação e treino entre as consultas, com relatórios para o médico que prescreveu.
+**Acompanhe sua caneta emagrecedora.** Acompanhante pessoal para quem faz tratamento com canetas GLP-1: o que comer agora, foto do prato com foco em proteína, ajuda com sintomas comuns e constância das aplicações.
 
 ## Partes do projeto
 
 | Parte | Tecnologia | Pasta |
 |---|---|---|
-| App do paciente (iOS e Android) | Flutter | `app/` (a criar) |
-| Painel do médico e admin | Next.js | `painel/` (a criar) |
-| Backend | Supabase (São Paulo) | `supabase/` (a criar) |
+| App (iOS e Android) | Flutter | `app/` |
+| Painel do admin (conteúdo e pagamentos) | Next.js | `painel/` |
+| Backend | Supabase (São Paulo) | `supabase/` |
 
 ## Documentos
 
@@ -17,5 +17,4 @@
 
 ## Catálogo
 
-- [Geração e revisão das fichas de alimentação e treino](supabase/conteudo/catalogos/README.md)
-- Exercise data by [RepDB (repdb.co)](https://repdb.co)
+- [Geração e revisão das fichas de alimentação](supabase/conteudo/catalogos/README.md)

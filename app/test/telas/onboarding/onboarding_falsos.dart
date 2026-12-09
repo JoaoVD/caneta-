@@ -5,14 +5,12 @@ import 'package:caneta_plus/dados/repositorios/onboarding_remoto.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
 import 'package:caneta_plus/dominio/onboarding.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
-import 'package:caneta_plus/dados/repositorios/vinculos_repositorio.dart';
 import 'package:caneta_plus/notificacoes/lembretes_providers.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:timezone/data/latest.dart' as tzdados;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../dados/repositorios/conta_falsa.dart';
-import '../../dados/repositorios/vinculos_falso.dart';
 import '../../notificacoes/plugin_falso.dart';
 
 /// Remoto falso: guarda cada chamada (método e linha) e pode falhar por método.
@@ -90,14 +88,6 @@ class AmbienteOnboarding {
   final remoto = OnboardingRemotoFalso();
   final conta = ContaFalsa(EstadoConta.onboardingPendente);
 
-  /// Remoto dos vínculos: o passo 6 usa o mesmo `VinculosRepositorio` da
-  /// tela Meus médicos. Códigos aceitos: `ABC123` e `abc123`.
-  final vinculos = VinculosRemotoFalso()
-    ..porCodigo['ABC123'] = medicoTeste('m1', 'Ana Ribeiro')
-    ..porCodigo['abc123'] = medicoTeste('m1', 'Ana Ribeiro');
-
-  /// Códigos enviados a `vincular_medico`.
-  List<String> get codigos => [for (final (c, _) in vinculos.vinculos) c];
   var registrosAvisados = 0;
   String? usuario;
   final notificacoes = PluginFalso();
@@ -128,7 +118,6 @@ class AmbienteOnboarding {
     relogioProvider.overrideWithValue(() => hojeTeste),
     contaRepositorioProvider.overrideWithValue(conta),
     aposRegistroProvider.overrideWithValue(() => registrosAvisados++),
-    vinculosRemotoProvider.overrideWithValue(vinculos),
   ];
 }
 

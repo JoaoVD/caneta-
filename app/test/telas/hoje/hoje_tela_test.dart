@@ -8,6 +8,7 @@ import 'package:caneta_plus/dados/providers.dart';
 import 'package:caneta_plus/dados/repositorios/conta_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/conteudo_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/sugestao_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dados/sync/historico.dart';
 import 'package:caneta_plus/dominio/modelos.dart';
@@ -16,6 +17,7 @@ import 'package:caneta_plus/telas/comum/barra_navegacao.dart';
 import 'package:caneta_plus/telas/comum/logo_caneta.dart';
 import 'package:caneta_plus/telas/comum/marca_caneta.dart';
 import 'package:caneta_plus/telas/hoje/hoje_tela.dart';
+import 'package:caneta_plus/telas/hoje/o_que_comer_agora.dart';
 import 'package:caneta_plus/tema/tema.dart';
 import 'package:caneta_plus/tema/tokens.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -27,6 +29,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../dados/historico_falso.dart';
 import '../../dados/repositorios/conta_falsa.dart';
 import '../../dados/repositorios/conteudo_falso.dart';
+import '../../dominio/sugestao_test.dart' show respostaTeste;
 import '../registro_ajuda.dart';
 
 /// Quinta 20h desde quinta, 22/10/2026: hoje (terça, 01/12) é a semana 6.
@@ -46,6 +49,7 @@ class _Ambiente {
   var conexaoInicial = [ConnectivityResult.wifi];
   String? usuario = 'u1';
   final conta = ContaFalsa(EstadoConta.pronto);
+  LerSugestao? lerSugestao;
   late GoRouter roteador;
 
   Future<void> preparar(
@@ -84,14 +88,7 @@ class _Ambiente {
       initialLocation: '/hoje',
       routes: [
         GoRoute(path: '/hoje', builder: (_, _) => const HojeTela()),
-        for (final r in [
-          '/sintomas',
-          '/peso',
-          '/agua',
-          '/caneta',
-          '/comer',
-          '/treino',
-        ])
+        for (final r in ['/sintomas', '/peso', '/agua', '/caneta', '/comer'])
           GoRoute(
             path: r,
             builder: (_, _) => Scaffold(body: Text('rota:$r')),
@@ -107,6 +104,8 @@ class _Ambiente {
           contaRepositorioProvider.overrideWithValue(conta),
           relogioProvider.overrideWithValue(() => agoraTeste),
           aposRegistroProvider.overrideWithValue(() {}),
+          if (lerSugestao != null)
+            lerSugestaoProvider.overrideWithValue(lerSugestao!),
           conteudoRemotoProvider.overrideWithValue(
             ConteudoRemotoFalso()..erro = Exception('sem internet'),
           ),
@@ -422,8 +421,8 @@ void main() {
     });
   });
 
-  testeRegistro('barra de navegação com Hoje selecionado; sem proteína, '
-      'almoço nem treino', (tester) async {
+  testeRegistro('barra de navegação com Hoje selecionado; sem proteína '
+      'nem almoço', (tester) async {
     await amb.preparar(tester);
     await amb.abrir(tester);
     final barra = tester.widget<BarraNavegacao>(find.byType(BarraNavegacao));
@@ -456,5 +455,20 @@ void main() {
       expect(tester.takeException(), isNull, reason: t);
     }
     await conferirAlvos(tester);
+  });
+
+  testeRegistro('"O que eu como agora?" fica no topo, antes da aplicação', (
+    tester,
+  ) async {
+    amb.lerSugestao = (estado) async => {
+      ...respostaTeste(estado: estado),
+      'dia': '2026-12-01',
+    };
+    await amb.preparar(tester);
+    await amb.abrir(tester);
+    final comer = tester.getTopLeft(find.text(TextosComerAgora.comoEsta));
+    final aplicacao = tester.getTopLeft(find.text(TextosHoje.proxima));
+    expect(comer.dy, lessThan(aplicacao.dy));
+    expect(find.text('Receita frango'), findsOneWidget);
   });
 }
