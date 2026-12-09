@@ -94,7 +94,10 @@ final sugestaoProvider = FutureProvider.autoDispose
       final ler = ref.watch(lerSugestaoProvider);
       final paciente = ref.watch(pacienteIdAtualProvider);
       if (ler == null || paciente == null) return null;
-      final offline = ref.watch(semConexaoProvider).value == true;
+      // Só a mudança de online para offline (e de volta) refaz o pedido.
+      final offline = ref.watch(
+        semConexaoProvider.select((s) => s.value == true),
+      );
       final repo = SugestaoRepositorio(
         ref.watch(bancoLocalProvider),
         ler,

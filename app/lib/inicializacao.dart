@@ -19,6 +19,7 @@ import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/lembretes_habitos_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/rotina_repositorio.dart';
+import 'package:caneta_plus/dados/repositorios/sugestao_repositorio.dart';
 import 'package:caneta_plus/dados/sync/gatilhos.dart';
 import 'package:caneta_plus/dados/sync/historico.dart';
 import 'package:caneta_plus/dados/sync/remoto.dart';
@@ -278,6 +279,7 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
       AssinaturaRepositorio(cliente),
     ),
     lerRotinaProvider.overrideWithValue(lerRotinaSupabase(cliente)),
+    lerSugestaoProvider.overrideWithValue(lerSugestaoSupabase(cliente)),
     relatoriosRepositorioProvider.overrideWithValue(
       RelatoriosRepositorio(cliente),
     ),

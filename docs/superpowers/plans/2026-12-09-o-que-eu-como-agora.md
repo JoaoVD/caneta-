@@ -18,8 +18,15 @@ A tela Hoje ganha, no topo, a pergunta "Como você está agora?" e uma sugestão
 
 ## Tarefas
 
-1. [ ] Teste `supabase/tests/27_sugestao_do_momento.sql` (estados, filtros, gratuito × premium, outra pessoa, anônimo) e migração.
-2. [ ] Domínio `lib/dominio/sugestao.dart` com testes (estados, leitura da resposta, proteína do dia com registros locais).
-3. [ ] Repositório `lib/dados/repositorios/sugestao_repositorio.dart` com cache e testes.
-4. [ ] Cartão `lib/telas/hoje/o_que_comer_agora.dart` na tela Hoje, com testes de widget (estados, outra ideia, comi isso, comi outra coisa, sem preferências, sem conexão, fonte grande).
-5. [ ] `flutter analyze`, `flutter test`, `bash supabase/tests/run.sh`.
+1. [x] Teste `supabase/tests/27_sugestao_do_momento.sql` (estados, filtros, gratuito × premium, outra pessoa, anônimo) e migração.
+2. [x] Domínio `lib/dominio/sugestao.dart` com testes (estados, leitura da resposta, proteína do dia com registros locais).
+3. [x] Repositório `lib/dados/repositorios/sugestao_repositorio.dart` com cache e testes.
+4. [x] Cartão `lib/telas/hoje/o_que_comer_agora.dart` na tela Hoje, com testes de widget (estados, outra ideia, comi isso, comi outra coisa, sem preferências, sem conexão, fonte grande).
+5. [x] `flutter analyze`, `flutter test`, `bash supabase/tests/run.sh`.
+
+## Resultado
+
+- `bash supabase/tests/run.sh`: tudo passa, com o novo `27_sugestao_do_momento.sql`.
+- `flutter analyze`: sem avisos. `flutter test`: tudo passa (novos: domínio, repositório, cartão e posição na Hoje).
+- Textos novos para revisão em `docs/superpowers/notes/2026-12-09-textos-o-que-eu-como-agora.md`.
+- Próximo: foto do prato (escolher o serviço de reconhecimento) ligada ao "Comi outra coisa".
