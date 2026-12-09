@@ -3,7 +3,7 @@ import Link from "next/link";
 import "./estilos.css";
 
 export const metadata: Metadata = {
-  title: "Caneta+ | Painel médico",
+  title: "Caneta+ | Painel",
   robots: { index: false, follow: false },
 };
 
@@ -13,7 +13,7 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
       <header className="barra">
         <div className="largura">
           <Link href="/" prefetch={false} className="marca" aria-label="Caneta+, início">Caneta<span>+</span></Link>
-          <span className="produto">Painel médico</span>
+          <span className="produto">Painel</span>
         </div>
       </header>
       <main className="largura corpo">{children}</main>

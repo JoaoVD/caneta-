@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { entrar } from "../acoes";
 
 export default async function Entrar({ searchParams }: { searchParams: Promise<{ erro?: string; confirme?: string }> }) {
@@ -12,6 +11,5 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
       <label>Senha<input name="senha" type="password" autoComplete="current-password" required /></label>
       <button>Entrar</button>
     </form>
-    <Link href="/cadastro">Criar conta de médico</Link>
   </section>;
 }

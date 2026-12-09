@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { uuidValido } from "../../../../dados/pacientes";
+import { uuidValido } from "../../../../dados/validacao";
 import { sincronizarLoja } from "../../../../dados/revenuecat";
 
 export async function POST(pedido: Request) {
