@@ -19,7 +19,6 @@ import 'package:caneta_plus/dados/repositorios/perfil_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/lembretes_habitos_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/tratamento_repositorio.dart';
 import 'package:caneta_plus/dados/repositorios/rotina_repositorio.dart';
-import 'package:caneta_plus/dados/repositorios/vinculos_repositorio.dart';
 import 'package:caneta_plus/dados/sync/gatilhos.dart';
 import 'package:caneta_plus/dados/sync/historico.dart';
 import 'package:caneta_plus/dados/sync/remoto.dart';
@@ -231,35 +230,6 @@ final perfilDaContaProvider = Provider<void>((ref) {
   }, fireImmediately: true);
 });
 
-/// Médicos vinculados: quando a conta fica `pronto` (ao abrir o app ou ao
-/// fim do onboarding), ao retomar ou recuperar conexão, busca o retorno e guarda no
-/// aparelho; um retorno novo reagenda os lembretes. Sem internet, fica a
-/// lista guardada; nunca lança erro.
-final medicosDaContaProvider = Provider<void>((ref) {
-  void atualizar() {
-    if (ref.read(estadoContaProvider).value == EstadoConta.pronto) {
-      unawaited(ref.read(vinculosRepositorioProvider).atualizar());
-    }
-  }
-
-  ref.listen<EstadoConta?>(estadoContaProvider.select((e) => e.value), (
-    antes,
-    agora,
-  ) {
-    if (agora == EstadoConta.pronto && antes != EstadoConta.pronto) {
-      atualizar();
-    }
-  }, fireImmediately: true);
-
-  ref.listen(semConexaoProvider, (antes, agora) {
-    if (antes?.value == true && agora.value == false) atualizar();
-  });
-  final voltas = ref.watch(cicloDeVidaProvider).listen((estado) {
-    if (estado == AppLifecycleState.resumed) atualizar();
-  });
-  ref.onDispose(voltas.cancel);
-});
-
 /// Monta o container do app: um [BancoLocal], um [Sincronizador] e a conta
 /// no Supabase, com a sincronização ligada.
 ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
@@ -295,7 +265,6 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
     onboardingRemotoProvider.overrideWithValue(
       OnboardingRemotoSupabase(cliente),
     ),
-    vinculosRemotoProvider.overrideWithValue(VinculosRemotoSupabase(cliente)),
     rodadaSyncProvider.overrideWithValue(sincronizador.sincronizar),
     pluginNotificacoesProvider.overrideWithValue(PluginNotificacoesLocal()),
     fusoHorarioProvider.overrideWithValue(fusoDoAparelho),
@@ -322,7 +291,6 @@ ProviderContainer criarContainerDoApp(SupabaseClient cliente) {
   container.read(lembretesDaContaProvider);
   container.read(conteudoDaContaProvider);
   container.read(perfilDaContaProvider);
-  container.read(medicosDaContaProvider);
   container.read(historicoDaContaProvider);
   return container;
 }

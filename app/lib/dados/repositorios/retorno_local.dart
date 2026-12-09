@@ -1,9 +1,9 @@
 import 'package:caneta_plus/dados/local/banco.dart';
 
-/// Próximo retorno guardado no aparelho (`Cache`, chave
-/// `proximo_retorno:<pacienteId>`, texto "AAAA-MM-DD"): o mais próximo entre
-/// os médicos vinculados. Todo reagendamento dos lembretes lê daqui, para os
-/// lembretes de retorno nunca se perderem.
+/// Próxima consulta guardada no aparelho (`Cache`, chave
+/// `proximo_retorno:<pacienteId>`, texto "AAAA-MM-DD"), informada pela própria
+/// pessoa como lembrete pessoal. Todo reagendamento dos lembretes lê daqui,
+/// para os lembretes de consulta nunca se perderem.
 class RetornoLocal {
   RetornoLocal(this._banco);
 

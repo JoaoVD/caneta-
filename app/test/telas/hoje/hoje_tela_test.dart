@@ -90,7 +90,6 @@ class _Ambiente {
           '/agua',
           '/caneta',
           '/comer',
-          '/treino',
         ])
           GoRoute(
             path: r,
@@ -422,8 +421,8 @@ void main() {
     });
   });
 
-  testeRegistro('barra de navegação com Hoje selecionado; sem proteína, '
-      'almoço nem treino', (tester) async {
+  testeRegistro('barra de navegação com Hoje selecionado; sem proteína '
+      'nem almoço', (tester) async {
     await amb.preparar(tester);
     await amb.abrir(tester);
     final barra = tester.widget<BarraNavegacao>(find.byType(BarraNavegacao));

@@ -10,8 +10,7 @@ class SinalAlarme {
   final int ordem;
 }
 
-const textoAlarme =
-    'Procure atendimento médico agora. Seu médico vinculado também será avisado.';
+const textoAlarme = 'Procure atendimento médico agora.';
 
 bool exigeAtendimento(List<String> alarmesMarcados) =>
     alarmesMarcados.isNotEmpty;

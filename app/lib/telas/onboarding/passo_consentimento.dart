@@ -20,8 +20,8 @@ const textosConsentimento = [
   ),
   (
     'Com quem compartilhamos',
-    'Com ninguém. Um médico só vê seus dados se você informar o código dele '
-        'e autorizar.',
+    'Com ninguém. Se quiser mostrar seus registros a alguém, você mesmo '
+        'exporta o resumo em PDF.',
   ),
   (
     'Seus direitos',

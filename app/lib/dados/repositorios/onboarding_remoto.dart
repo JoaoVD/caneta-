@@ -1,4 +1,3 @@
-import 'package:caneta_plus/dados/repositorios/vinculos_repositorio.dart';
 import 'package:caneta_plus/dados/sync/remoto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -22,11 +21,9 @@ class ErroOnboarding implements Exception {
   String toString() => 'ErroOnboarding: $mensagem';
 }
 
-/// Mensagem para qualquer erro do onboarding (nunca texto técnico). Os
-/// erros do vínculo (passo 5) já vêm prontos de `VinculosRepositorio`.
+/// Mensagem para qualquer erro do onboarding (nunca texto técnico).
 String mensagemErroOnboarding(Object erro) => switch (erro) {
   ErroOnboarding(:final mensagem) => mensagem,
-  ErroVinculo(:final mensagem) => mensagem,
   _ => const ErroOnboarding.generico().mensagem,
 };
 

@@ -268,7 +268,7 @@ void main() {
     test('texto fixo', () {
       expect(
         textoAlarme,
-        'Procure atendimento médico agora. Seu médico vinculado também será avisado.',
+        'Procure atendimento médico agora.',
       );
     });
     test('sugerirModoNausea', () {

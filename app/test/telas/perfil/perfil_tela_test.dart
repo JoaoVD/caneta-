@@ -23,7 +23,7 @@ Widget _app(ContaFalsa conta, {double escala = 1, String? nome}) =>
           initialLocation: '/perfil',
           routes: [
             GoRoute(path: '/perfil', builder: (_, _) => const PerfilTela()),
-            for (final r in ['/medicos', '/perfil/tratamento'])
+            for (final r in ['/perfil/tratamento'])
               GoRoute(
                 path: r,
                 builder: (_, _) => Scaffold(body: Text('rota:$r')),
@@ -56,12 +56,10 @@ void main() {
     expect(find.widgetWithText(AppBar, 'João Vitor'), findsOneWidget);
   });
 
-  testWidgets('Perfil leva a Meus médicos', (tester) async {
+  testWidgets('Perfil não tem mais Meus médicos', (tester) async {
     await tester.pumpWidget(_app(conta));
     expect(find.text('Perfil'), findsWidgets);
-    await tester.tap(find.text('Meus médicos'));
-    await tester.pumpAndSettle();
-    expect(find.text('rota:/medicos'), findsOneWidget);
+    expect(find.text('Meus médicos'), findsNothing);
   });
 
   testWidgets('Perfil leva a Seu tratamento', (tester) async {

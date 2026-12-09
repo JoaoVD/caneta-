@@ -19,7 +19,6 @@ Future<void> _prepararAte(AmbienteOnboarding amb, int passo) async {
     () => ctl.salvarDados(dadosValidos),
     () => ctl.salvarTratamento(tratamentoValido),
     () => ctl.salvarAlimentacao(alimentacaoValida),
-    ctl.pularMedico,
   ];
   for (var i = 0; i < passo - 1; i++) {
     await etapas[i]();
@@ -85,12 +84,12 @@ void main() {
   group('passo 1: consentimento', () {
     testWidgets('não avança sem marcar o consentimento', (tester) async {
       await _abrir(tester, amb);
-      expect(find.text('Passo 1 de 6'), findsOneWidget);
+      expect(find.text('Passo 1 de 5'), findsOneWidget);
       await _tocar(tester, _continuar());
       expect(find.text('Marque a caixa para continuar.'), findsOneWidget);
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
       expect(amb.remoto.chamadas, isEmpty);
-      expect(find.text('Passo 1 de 6'), findsOneWidget);
+      expect(find.text('Passo 1 de 5'), findsOneWidget);
     });
 
     testWidgets('marcado: registra e vai ao passo 2', (tester) async {
@@ -98,7 +97,7 @@ void main() {
       await _tocar(tester, find.byType(Checkbox));
       await _tocar(tester, _continuar());
       expect(amb.remoto.de('consentimento'), hasLength(1));
-      expect(find.text('Passo 2 de 6'), findsOneWidget);
+      expect(find.text('Passo 2 de 5'), findsOneWidget);
     });
 
     testWidgets('offline: mostra a mensagem e fica no passo 1', (tester) async {
@@ -110,14 +109,14 @@ void main() {
         find.text('Sem conexão. Tente de novo quando estiver online.'),
         findsOneWidget,
       );
-      expect(find.text('Passo 1 de 6'), findsOneWidget);
+      expect(find.text('Passo 1 de 5'), findsOneWidget);
     });
   });
 
   testWidgets('passo 2: menor de 18 vê o aviso e não avança', (tester) async {
     await _prepararAte(amb, 2);
     await _abrir(tester, amb);
-    expect(find.text('Passo 2 de 6'), findsOneWidget);
+    expect(find.text('Passo 2 de 5'), findsOneWidget);
     await _tocar(tester, find.text('Feminino'));
     await _digitar(tester, 'Data de nascimento', '01/12/2008');
     await _digitar(tester, 'Altura (cm)', '160');
@@ -125,7 +124,7 @@ void main() {
     await _tocar(tester, _continuar());
     expect(find.text('O Caneta+ é para maiores de 18 anos.'), findsOneWidget);
     expect(amb.remoto.de('paciente'), isEmpty);
-    expect(find.text('Passo 2 de 6'), findsOneWidget);
+    expect(find.text('Passo 2 de 5'), findsOneWidget);
   });
 
   testWidgets('passo 2: peso e cintura com as regras do registro de peso', (
@@ -152,7 +151,7 @@ void main() {
       await _prepararAte(amb, 3);
       await _abrir(tester, amb);
       for (final t in [
-        'Passo 3 de 6',
+        'Passo 3 de 5',
         'Seu tratamento',
         'Usamos isso só para lembrar você das aplicações. Nada aqui muda sua '
             'prescrição.',
@@ -217,7 +216,7 @@ void main() {
       expect(envio['frequencia'], 'diaria');
       expect(envio['dia_semana'], isNull);
       expect(envio['dose_texto'], '0,25 mg');
-      expect(find.text('Passo 4 de 6'), findsOneWidget);
+      expect(find.text('Passo 4 de 5'), findsOneWidget);
     });
 
     testWidgets('fonte a 200% em 320 px: sem estouro e alvos ≥ 44', (
@@ -246,71 +245,27 @@ void main() {
     await _prepararAte(amb, 4);
     amb.remoto.chamadas.clear();
     await _abrir(tester, amb);
-    expect(find.text('Passo 4 de 6'), findsOneWidget);
+    expect(find.text('Passo 4 de 5'), findsOneWidget);
     await _tocar(tester, find.bySemanticsLabel('Voltar'));
-    expect(find.text('Passo 3 de 6'), findsOneWidget);
+    expect(find.text('Passo 3 de 5'), findsOneWidget);
     final dose = tester.widget<TextFormField>(
       find.byKey(const ValueKey('campo:Dose atual prescrita')),
     );
     expect(dose.controller!.text, '2,5 mg');
   });
 
-  group('passos 5 e 6', () {
-    testWidgets('código com erro mostra a mensagem com ícone', (tester) async {
-      await _prepararAte(amb, 5);
-      await _abrir(tester, amb);
-      await _tocar(tester, find.text('Tenho um código'));
-      await _digitar(tester, 'Código do médico', 'XYZ999');
-      await _tocar(tester, find.byType(Checkbox));
-      await _tocar(tester, find.text('Vincular'));
-      expect(
-        find.text('Código inválido ou médico não verificado'),
-        findsOneWidget,
-      );
-      expect(find.byIcon(Icons.error_outline), findsOneWidget);
-      expect(find.text('Passo 5 de 6'), findsOneWidget);
-    });
-
-    testWidgets('código exige a autorização de compartilhamento', (
-      tester,
-    ) async {
-      await _prepararAte(amb, 5);
-      await _abrir(tester, amb);
-      await _tocar(tester, find.text('Tenho um código'));
-      expect(
-        find.text(
-          'Ao vincular, este médico poderá ver seus registros de aplicações, '
-          'sintomas, peso e água desde o início do tratamento. Você pode '
-          'desvincular quando quiser.',
-        ),
-        findsOneWidget,
-      );
-      await _digitar(tester, 'Código do médico', 'ABC123');
-      await _tocar(tester, find.text('Vincular'));
-      expect(find.text('Marque a caixa para vincular.'), findsOneWidget);
-      expect(amb.codigos, isEmpty);
-      await _tocar(tester, find.byType(Checkbox));
-      await _tocar(tester, find.text('Vincular'));
-      expect(amb.codigos, ['ABC123']);
-      expect(find.text('Passo 6 de 6'), findsOneWidget);
-    });
-
-    testWidgets('pular leva ao fim; "Ir para o início" conclui', (
-      tester,
-    ) async {
-      await _prepararAte(amb, 5);
-      await _abrir(tester, amb);
-      await _tocar(tester, find.text('Pular'));
-      expect(find.text('Passo 6 de 6'), findsOneWidget);
-      await tester.ensureVisible(find.text('Ir para o início'));
-      await tester.tap(find.text('Ir para o início'));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-      expect(amb.conta.chamadas, contains('reavaliar'));
-      // Espera a conta ficar `pronto` (o roteador leva a /hoje).
-      expect(find.bySemanticsLabel('Carregando'), findsOneWidget);
-    });
+  testWidgets('último passo: "Ir para o início" conclui', (tester) async {
+    await _prepararAte(amb, 5);
+    await _abrir(tester, amb);
+    expect(find.text('Passo 5 de 5'), findsOneWidget);
+    await tester.ensureVisible(find.text('Ir para o início'));
+    await tester.tap(find.text('Ir para o início'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump();
+    expect(amb.conta.chamadas, contains('reavaliar'));
+    // Espera a conta ficar `pronto` (o roteador leva a /hoje).
+    expect(find.bySemanticsLabel('Carregando'), findsOneWidget);
   });
 }

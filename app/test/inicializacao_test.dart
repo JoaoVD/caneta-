@@ -17,7 +17,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'dados/historico_falso.dart';
 import 'dados/repositorios/conteudo_falso.dart';
-import 'dados/repositorios/vinculos_falso.dart';
 import 'telas/onboarding/onboarding_falsos.dart';
 
 Future<void> _fluxo() => Future<void>.delayed(const Duration(milliseconds: 10));
@@ -315,9 +314,8 @@ void main() {
     });
   });
 
-  group('médicos vinculados', () {
-    test('conta pronta ao abrir: atualiza a lista e o retorno, que entra '
-        'nos lembretes', () async {
+  group('consulta guardada no aparelho', () {
+    test('conta pronta ao abrir: a data guardada entra nos lembretes', () async {
       amb.tratamentoNoServidor = {
         'id': 't1',
         'medicamento': 'Semaglutida',
@@ -327,33 +325,12 @@ void main() {
         'horario': '20:00:00',
         'inicio': '2026-10-01',
       };
-      amb.vinculos.ativos.add(
-        medicoTeste('m1', 'Ana Ribeiro', retorno: DateTime(2026, 12, 15)),
-      );
+      await RetornoLocal(amb.banco).gravar('u1', DateTime(2026, 12, 15));
       c.read(lembretesDaContaProvider);
-      c.read(medicosDaContaProvider);
       await emitir(EstadoConta.pronto);
       await _fluxo();
       await _fluxo();
-      expect(amb.vinculos.listagens, 1);
-      expect(await RetornoLocal(amb.banco).ler('u1'), DateTime(2026, 12, 15));
       expect(amb.notificacoes.ativos[IdsLembrete.retornoNoDia]?.quando.day, 15);
-    });
-
-    test('deslogado ou cadastro pendente: não busca', () async {
-      c.read(medicosDaContaProvider);
-      await emitir(EstadoConta.onboardingPendente);
-      amb.conta.emitir(EstadoConta.deslogado);
-      await _fluxo();
-      expect(amb.vinculos.listagens, 0);
-    });
-
-    test('offline: não lança', () async {
-      amb.vinculos.erroListar = Exception('offline');
-      c.read(medicosDaContaProvider);
-      await emitir(EstadoConta.pronto);
-      await _fluxo();
-      expect(amb.vinculos.listagens, 1);
     });
   });
 }
