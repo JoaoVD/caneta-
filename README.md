@@ -17,5 +17,4 @@
 
 ## Catálogo
 
-- [Geração e revisão das fichas de alimentação e treino](supabase/conteudo/catalogos/README.md)
-- Exercise data by [RepDB (repdb.co)](https://repdb.co)
+- [Geração e revisão das fichas de alimentação](supabase/conteudo/catalogos/README.md)

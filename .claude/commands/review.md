@@ -8,7 +8,7 @@ Revise as mudanças desta branch em relação a `${ARGUMENTS:-main}`.
 1. Liste os commits e arquivos alterados (`git log --oneline <base>..HEAD` e `git diff --stat <base>...HEAD`).
 2. Rode os testes que se aplicam: `bash supabase/tests/run.sh` se mudou algo em `supabase/`; `cd app && flutter analyze && flutter test` se mudou algo em `app/`.
 3. Leia o diff e confira contra `CLAUDE.md` e `.claude/rules/`, com atenção a:
-   - RLS: toda tabela nova com dado de paciente tem política de leitura do dono e do médico vinculado, e nenhuma escrita do médico;
+   - RLS: toda tabela nova com dado de paciente tem política só do dono, e ninguém lê ou escreve o dado de outra pessoa;
    - nenhuma sugestão ou cálculo de dose;
    - textos em português, no tom da marca, iguais às telas aprovadas;
    - cores e espaços só de `design/tokens.json`;

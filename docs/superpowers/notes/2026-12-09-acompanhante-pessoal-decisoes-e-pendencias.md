@@ -17,13 +17,14 @@ Data: 09/12/2026
 
 ## Pendências
 
-- [ ] Plano de remoção do código de médico (app, banco, painel) em `docs/superpowers/plans/`.
+- [x] Remoção do código de médico e treino (app, banco, painel): `docs/superpowers/plans/2026-12-09-remover-medico-e-treino.md`.
+- [ ] Tela para a pessoa informar a data da próxima consulta (o lembrete já existe).
 - [ ] Plano da tela "O que eu como agora?" e das tags de estado na biblioteca de refeições.
 - [ ] Escolher o serviço de reconhecimento de alimentos e o contrato de dados.
 - [ ] Escrever as orientações de sintoma (rascunho) e definir com médico consultor os limites dos três níveis.
 - [ ] Revisão por nutricionista das sugestões por estado.
 - [ ] Atualizar textos de privacidade e termos (sem médico; envio da foto).
-- [ ] Atualizar a ficha do design system Caneta+, que ainda cita o médico e o treino.
+- [x] Ficha do design system Caneta+ atualizada (sem médico e sem treino).
 - [ ] Definir o canal de aquisição sem o médico.
 - [ ] Validar a tela central com 5 pessoas em tratamento.
 

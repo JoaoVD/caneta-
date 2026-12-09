@@ -8,7 +8,7 @@ paths:
 # Estilo de código
 
 ## Geral
-- Identificadores em português, sem acento: `proximaAplicacao`, `registros_repositorio.dart`, `medico_ve_paciente`.
+- Identificadores em português, sem acento: `proximaAplicacao`, `registros_repositorio.dart`, `registrar_consentimento`.
 - Textos visíveis ao usuário em português do Brasil, com acentos, no tom de `design/README.md` (Voz e tom).
 - Arquivos pequenos e com uma responsabilidade; se passar de ~300 linhas, divida.
 - Nada de código morto, `print` de depuração ou TODO sem dono.
